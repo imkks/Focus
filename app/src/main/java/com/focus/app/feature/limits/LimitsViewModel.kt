@@ -93,6 +93,10 @@ class LimitsViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             limitRepository.saveLimit(appId, limitMins.coerceAtLeast(1), difficulty, strictMode)
+            if (!monitorStateHolder.isMonitorServiceRunning) {
+                runCatching { FocusMonitorService.start(context) }
+                isMonitorRunningFlow.value = true
+            }
         }
     }
 

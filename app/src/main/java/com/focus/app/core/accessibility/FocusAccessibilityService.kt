@@ -1,9 +1,13 @@
 package com.focus.app.core.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Rect
 import android.os.Bundle
+import android.os.PowerManager
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.focus.app.core.config.FocusDefaults
@@ -77,9 +81,14 @@ class FocusAccessibilityService : AccessibilityService() {
     private var lastShortsNumbers: List<Double> = emptyList()
     private var shortsFirstReelSeen = false
     private var lastPmAppId: String? = null
+    private var lastLoggedTickPkg: String? = null
+    @Volatile private var lastWindowPkg: String? = null
+    @Volatile private var lastWindowClass: String = ""
+    @Volatile private var lastWindowTs: Long = 0L
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     companion object {
+        private const val TAG = "FocusBlock"
         const val FEATURE_PM_YOUTUBE = "PM_YT"
         const val FEATURE_PM_BROWSER = "PM_BROWSER"
         private const val MINI_PLAYER_CLOSE_ID = "com.google.android.youtube:id/floaty_close_button"
@@ -87,7 +96,15 @@ class FocusAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Intentional no-op matching Regain's 900ms polling architecture
+        if (event == null) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString()
+            if (!pkg.isNullOrBlank() && pkg != packageName && pkg != "com.android.systemui") {
+                lastWindowPkg = pkg
+                lastWindowClass = event.className?.toString().orEmpty()
+                lastWindowTs = System.currentTimeMillis()
+            }
+        }
     }
 
     override fun onInterrupt() = Unit
@@ -106,11 +123,14 @@ class FocusAccessibilityService : AccessibilityService() {
     private fun startPollingLoop() {
         if (loopJob?.isActive == true) return
         loopJob = scope.launch {
+            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
             while (isActive) {
                 val now = System.currentTimeMillis()
                 monitorStateHolder.accessibilityLastHeartBeat = now
-                if (!phoneLockUnlockReceiver.isScreenOff && !monitorStateHolder.isGlobalPaused) {
+                val screenOn = powerManager?.isInteractive ?: !phoneLockUnlockReceiver.isScreenOff
+                if (screenOn && !monitorStateHolder.isGlobalPaused) {
                     runCatching { tick(now) }
+                        .onFailure { Log.e(TAG, "Accessibility tick error", it) }
                 }
                 delay(FocusDefaults.CHECK_APP_INTERVAL_MS)
             }
@@ -121,10 +141,29 @@ class FocusAccessibilityService : AccessibilityService() {
         // 1. Split-screen / floating-window protection
         if (checkWindowBypass(now)) return
 
-        val event = foregroundAppDetector.detectForegroundApp(now) ?: return
-        if (event.eventType == 2) return
-        val appId = event.appId
-        if (appId == packageName) return
+        val liveRootPkg = withContext(Dispatchers.Main) {
+            runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+        }
+        val usageEvent = foregroundAppDetector.detectForegroundApp(now)
+
+        val resolvedPkg = when {
+            !liveRootPkg.isNullOrBlank() &&
+                liveRootPkg != packageName &&
+                liveRootPkg != "com.android.systemui" -> liveRootPkg
+            usageEvent != null && usageEvent.eventType != 2 -> usageEvent.appId
+            !lastWindowPkg.isNullOrBlank() && (now - lastWindowTs) < 10_000L -> lastWindowPkg!!
+            else -> return
+        }
+        if (resolvedPkg == packageName) return
+        val appId = resolvedPkg
+        val resolvedClass = if (usageEvent?.appId == appId && usageEvent.className.isNotBlank()) {
+            usageEvent.className
+        } else if (lastWindowPkg == appId) {
+            lastWindowClass
+        } else {
+            ""
+        }
+        val eventTs = if (usageEvent?.appId == appId) usageEvent.usageTimeStamp else lastWindowTs
 
         // Close PM event if user switched away from previous PM app
         if (lastPmAppId != null && lastPmAppId != appId) {
@@ -149,9 +188,9 @@ class FocusAccessibilityService : AccessibilityService() {
 
         val decision = overlayDecisionEngine.evaluate(
             appId = appId,
-            className = event.className,
+            className = resolvedClass,
             ownPkg = packageName,
-            eventTs = event.usageTimeStamp,
+            eventTs = eventTs,
             now = now,
             nextMidnightMs = nextMidnight,
             isGlobalPaused = monitorStateHolder.isGlobalPaused,
@@ -174,22 +213,33 @@ class FocusAccessibilityService : AccessibilityService() {
             },
         )
 
+        if (decision.action != OverlayAction.DO_NOTHING || appId != lastLoggedTickPkg) {
+            lastLoggedTickPkg = appId
+            Log.d(
+                TAG,
+                "A11y decision pkg=$appId action=${decision.action} focus=${focusSnapshot.isActive} " +
+                    "limitMins=${refreshedLimit?.appLimitMins} canLaunch=${monitorStateHolder.canLaunchOverlay(appId, now)}",
+            )
+        }
+
         if (decision.action == OverlayAction.SHOW_FT_OVERLAY) {
-            if (event.usageTimeStamp > monitorStateHolder.lastOverlayLaunchTs) {
-                monitorStateHolder.lastOverlayLaunchTs = now
-                startActivity(FTOverlayActivity.createIntent(this, decision.appId))
+            if (monitorStateHolder.canLaunchOverlay(decision.appId, now)) {
+                monitorStateHolder.markOverlayLaunched(decision.appId, now)
+                launchOverlayOnMain(
+                    intent = FTOverlayActivity.createIntent(this, decision.appId),
+                )
             }
             return
         }
 
-        if (event.usageTimeStamp > monitorStateHolder.lastOverlayLaunchTs &&
+        if (monitorStateHolder.canLaunchOverlay(decision.appId, now) &&
             (decision.action == OverlayAction.SHOW_GAME_OVERLAY ||
                 decision.action == OverlayAction.SHOW_GAME_REGA_OVERLAY ||
                 decision.action == OverlayAction.SHOW_LE_OVERLAY)
         ) {
-            monitorStateHolder.lastOverlayLaunchTs = now
-            startActivity(
-                OverlayActivity.createIntent(
+            monitorStateHolder.markOverlayLaunched(decision.appId, now)
+            launchOverlayOnMain(
+                intent = OverlayActivity.createIntent(
                     context = this,
                     appId = decision.appId,
                     action = decision.action,
@@ -273,9 +323,8 @@ class FocusAccessibilityService : AccessibilityService() {
             (bypass == WindowBypassType.FLOATING_WINDOW && floatEnabled)
         if (shouldTrigger && (now - lastProtectionOverlayTs) > 2_000L) {
             lastProtectionOverlayTs = now
-            withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
-            startActivity(
-                BlockProtectionActivity.createIntent(
+            launchOverlayOnMain(
+                intent = BlockProtectionActivity.createIntent(
                     context = this,
                     reason = if (bypass == WindowBypassType.SPLIT_SCREEN) {
                         "Split-Screen Protection Active"
@@ -283,6 +332,7 @@ class FocusAccessibilityService : AccessibilityService() {
                         "Floating Window Protection Active"
                     },
                 ),
+                goHomeFirst = true,
             )
             return true
         }
@@ -300,7 +350,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (isProtected && (now - lastProtectionOverlayTs) > 2_000L) {
             lastProtectionOverlayTs = now
             withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
-            startActivity(
+            launchOverlayOnMain(
                 BlockProtectionActivity.createIntent(
                     context = this,
                     reason = "Uninstall & Permission Protection Active",
@@ -346,7 +396,7 @@ class FocusAccessibilityService : AccessibilityService() {
         lastShortsNumbers = emptyList()
 
         withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
-        startActivity(
+        launchOverlayOnMain(
             ContentBlockActivity.createIntent(
                 context = this,
                 title = "Short-Form Content Blocked",
@@ -376,7 +426,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (!explicitlyBlocked && !isCategoryBlocked) return false
 
         performCoveredWebsiteExit(appId)
-        startActivity(
+        launchOverlayOnMain(
             ContentBlockActivity.createIntent(
                 context = this,
                 title = "Website Blocked",
@@ -430,7 +480,7 @@ class FocusAccessibilityService : AccessibilityService() {
                 }
             } else {
                 performCoveredWebsiteExit(appId)
-                startActivity(
+                launchOverlayOnMain(
                     ContentBlockActivity.createIntent(
                         context = this,
                         title = "Browser Study Mode",
@@ -458,7 +508,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
             if (productiveModeEngine.isYouTubeHomePage(spatialMap, nodes)) {
                 withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
-                startActivity(
+                launchOverlayOnMain(
                     ContentBlockActivity.createIntent(
                         context = this,
                         title = "YouTube Study Mode",
@@ -500,7 +550,7 @@ class FocusAccessibilityService : AccessibilityService() {
             } else if (extracted.channelName != null || extracted.handles.isNotEmpty()) {
                 val display = extracted.channelName ?: extracted.handles.first()
                 withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
-                startActivity(
+                launchOverlayOnMain(
                     ContentBlockActivity.createIntent(
                         context = this,
                         title = "Non-Study YouTube Channel Blocked",
@@ -519,6 +569,26 @@ class FocusAccessibilityService : AccessibilityService() {
             in FocusDefaults.YOUTUBE_PACKAGES -> featureStatusDao.getById(FEATURE_PM_YOUTUBE)?.isEnabled == true
             in FocusDefaults.BROWSER_PACKAGES -> featureStatusDao.getById(FEATURE_PM_BROWSER)?.isEnabled == true
             else -> false
+        }
+    }
+
+    private suspend fun launchOverlayOnMain(
+        intent: Intent,
+        goHomeFirst: Boolean = false,
+    ) {
+        if (goHomeFirst) {
+            withContext(Dispatchers.Main) {
+                performGlobalAction(GLOBAL_ACTION_HOME)
+            }
+            delay(350L)
+        }
+        withContext(Dispatchers.Main) {
+            runCatching {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                startActivity(intent)
+            }.onFailure {
+                Log.e(TAG, "Failed to start overlay activity", it)
+            }
         }
     }
 

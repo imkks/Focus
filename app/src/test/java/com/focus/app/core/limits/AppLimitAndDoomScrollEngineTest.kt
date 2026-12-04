@@ -2,6 +2,7 @@ package com.focus.app.core.limits
 
 import com.focus.app.core.database.entity.AppLimitEntity
 import com.focus.app.core.monitor.ActiveFocusSessionSnapshot
+import com.focus.app.core.monitor.MonitorStateHolder
 import com.focus.app.core.monitor.OverlayDecisionEngine
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -160,5 +161,38 @@ class AppLimitAndDoomScrollEngineTest {
             onUpdateSnoozeExpiry = {},
         )
         assertEquals(OverlayAction.SHOW_LE_OVERLAY, strictDuringFocus.action)
+    }
+
+    @Test
+    fun `monitor state cooldown allows re-trigger after snooze and fresh restricted event is handled`() = runTest {
+        val stateHolder = MonitorStateHolder()
+        val now = 100_000L
+        assertTrue(stateHolder.canLaunchOverlay("com.instagram.android", now))
+        stateHolder.markOverlayLaunched("com.instagram.android", now)
+        assertFalse(stateHolder.canLaunchOverlay("com.instagram.android", now + 1_000L))
+        assertTrue(stateHolder.canLaunchOverlay("com.instagram.android", now + 3_000L))
+        stateHolder.isOverlayCurrentlyVisible = true
+        assertFalse(stateHolder.canLaunchOverlay("com.instagram.android", now + 10_000L))
+
+        val freshRestricted = decisionEngine.evaluate(
+            appId = "com.google.android.youtube",
+            className = "WatchActivity",
+            ownPkg = "com.focus.app",
+            eventTs = now,
+            now = now,
+            nextMidnightMs = now + 86_400_000L,
+            isGlobalPaused = false,
+            focusSession = ActiveFocusSessionSnapshot(
+                isActive = true,
+                restrictedApps = setOf("com.google.android.youtube"),
+            ),
+            isStandalonePmEnabledForApp = false,
+            appLimit = null,
+            regaCooldownExpiryMs = 0L,
+            queryTodayUsageMs = { Pair(0L, 0L) },
+            queryUsageSinceMs = { 0L },
+            onUpdateSnoozeExpiry = {},
+        )
+        assertEquals(OverlayAction.HANDLE_FT_BLOCK_SHORTS, freshRestricted.action)
     }
 }

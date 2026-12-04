@@ -86,10 +86,21 @@ class OverlayDecisionEngine @Inject constructor(
             }
         }
 
-        // 3. Active Focus / Schedule session (wired in full in M4; strict limit still respected)
+        // 3. Active Focus / Schedule session
         if (focusSession.isActive) {
+            val isLauncherBlockedForPkg = isLauncherOrRecentsBlocked(
+                appId = appId,
+                className = className,
+                ownPkg = ownPkg,
+                isFocusActive = true,
+                isLauncherBlocked = focusSession.isLauncherBlocked,
+            )
             val isFreshEvent = (now - eventTs) <= 2_000L
-            if (isFreshEvent && appId !in focusSession.blockedApps) {
+            if (isFreshEvent &&
+                appId !in focusSession.blockedApps &&
+                appId !in focusSession.restrictedApps &&
+                !isLauncherBlockedForPkg
+            ) {
                 return OverlayDecision(OverlayAction.DO_NOTHING, appId = appId)
             }
             if (focusSession.isOnBreak) {
@@ -107,14 +118,7 @@ class OverlayDecisionEngine @Inject constructor(
                 return OverlayDecision(action, appId = appId)
             } else if (appId in focusSession.blockedApps) {
                 return OverlayDecision(OverlayAction.SHOW_FT_OVERLAY, appId = appId)
-            } else if (isLauncherOrRecentsBlocked(
-                    appId = appId,
-                    className = className,
-                    ownPkg = ownPkg,
-                    isFocusActive = true,
-                    isLauncherBlocked = focusSession.isLauncherBlocked,
-                )
-            ) {
+            } else if (isLauncherBlockedForPkg) {
                 return OverlayDecision(OverlayAction.SHOW_FT_OVERLAY, appId = appId)
             } else if (appLimit != null && appLimitEngine.isStrictModeActive(appLimit, now)) {
                 // Fall through to Step 7 (App Limit Strict Mode)

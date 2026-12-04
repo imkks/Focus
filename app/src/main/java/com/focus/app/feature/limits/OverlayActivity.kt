@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,8 @@ import com.focus.app.core.limits.LimitRepository
 import com.focus.app.core.limits.OverlayAction
 import com.focus.app.core.limits.SnoozeChip
 import com.focus.app.core.monitor.FocusMonitorService
+import com.focus.app.core.monitor.ForegroundAppDetector
+import com.focus.app.core.monitor.MonitorStateHolder
 import com.focus.app.core.usage.formatDurationMillis
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -60,6 +63,8 @@ class OverlayActivity : ComponentActivity() {
     @Inject lateinit var appLimitDao: AppLimitDao
     @Inject lateinit var appLimitEngine: AppLimitEngine
     @Inject lateinit var aiCoachHelper: AICoachDatabaseHelper
+    @Inject lateinit var monitorStateHolder: MonitorStateHolder
+    @Inject lateinit var foregroundAppDetector: ForegroundAppDetector
     @Inject lateinit var prefs: SharedPreferences
 
     companion object {
@@ -93,7 +98,25 @@ class OverlayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) {
+            goHomeAndFinish()
+        }
         renderIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        monitorStateHolder.isOverlayCurrentlyVisible = true
+    }
+
+    override fun onPause() {
+        monitorStateHolder.isOverlayCurrentlyVisible = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        monitorStateHolder.isOverlayCurrentlyVisible = false
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -163,18 +186,24 @@ class OverlayActivity : ComponentActivity() {
                                     System.currentTimeMillis() + FocusDefaults.REGA_OVERLAY_COOLDOWN_MS,
                                 ).apply()
                             }
+                            foregroundAppDetector.invalidateCache()
+                            monitorStateHolder.lastOverlayLaunchTs = System.currentTimeMillis()
                             finish()
                         }
                     },
                     onEmergencyUse = {
                         lifecycleScope.launch {
                             limitRepository.useEmergencyUse(appId)
+                            foregroundAppDetector.invalidateCache()
+                            monitorStateHolder.lastOverlayLaunchTs = System.currentTimeMillis()
                             finish()
                         }
                     },
                     onIgnoreLimit = {
                         lifecycleScope.launch {
                             limitRepository.applyIgnoreLimit(appId)
+                            foregroundAppDetector.invalidateCache()
+                            monitorStateHolder.lastOverlayLaunchTs = System.currentTimeMillis()
                             finish()
                         }
                     },
@@ -185,6 +214,8 @@ class OverlayActivity : ComponentActivity() {
     }
 
     private fun goHomeAndFinish() {
+        foregroundAppDetector.invalidateCache()
+        monitorStateHolder.lastOverlayLaunchTs = System.currentTimeMillis()
         val homeIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK

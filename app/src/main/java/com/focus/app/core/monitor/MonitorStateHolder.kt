@@ -17,6 +17,12 @@ class MonitorStateHolder @Inject constructor() {
     var lastOverlayLaunchTs: Long = 0L
 
     @Volatile
+    var lastOverlayAppId: String? = null
+
+    @Volatile
+    var isOverlayCurrentlyVisible: Boolean = false
+
+    @Volatile
     var accessibilityLastHeartBeat: Long = 0L
 
     @Volatile
@@ -24,5 +30,20 @@ class MonitorStateHolder @Inject constructor() {
 
     fun shouldYieldToAccessibility(now: Long = System.currentTimeMillis()): Boolean {
         return (now - accessibilityLastHeartBeat) < FocusDefaults.ACCESSIBILITY_HEARTBEAT_STALE_MS
+    }
+
+    fun canLaunchOverlay(
+        appId: String,
+        now: Long = System.currentTimeMillis(),
+        cooldownMs: Long = 2_500L,
+    ): Boolean {
+        if (isOverlayCurrentlyVisible) return false
+        if (appId == lastOverlayAppId && (now - lastOverlayLaunchTs) < cooldownMs) return false
+        return true
+    }
+
+    fun markOverlayLaunched(appId: String, now: Long = System.currentTimeMillis()) {
+        lastOverlayAppId = appId
+        lastOverlayLaunchTs = now
     }
 }

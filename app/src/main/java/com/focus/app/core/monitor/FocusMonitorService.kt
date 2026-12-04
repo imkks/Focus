@@ -11,6 +11,8 @@ import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.focus.app.MainActivity
@@ -34,6 +36,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -60,6 +63,7 @@ class FocusMonitorService : Service() {
     private var lastDbHeartbeatTs = 0L
 
     companion object {
+        private const val TAG = "FocusBlock"
         const val NOTIFICATION_ID = 101
         const val CHANNEL_ID = "focus_monitor_channel"
         const val KEY_REGA_OVERLAY_EXPIRY = "rega_overlay_expiry_time"
@@ -113,6 +117,7 @@ class FocusMonitorService : Service() {
     private fun startPollingLoop() {
         if (monitorJob?.isActive == true) return
         monitorJob = serviceScope.launch {
+            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
             while (isActive) {
                 val now = System.currentTimeMillis()
                 runCatching {
@@ -129,7 +134,8 @@ class FocusMonitorService : Service() {
                         )
                     }
 
-                    if (!phoneLockUnlockReceiver.isScreenOff &&
+                    val screenOn = powerManager?.isInteractive ?: !phoneLockUnlockReceiver.isScreenOff
+                    if (screenOn &&
                         !monitorStateHolder.shouldYieldToAccessibility(now) &&
                         permissionManager.hasUsageStatsPermission()
                     ) {
@@ -144,8 +150,8 @@ class FocusMonitorService : Service() {
     private suspend fun evaluateCurrentForegroundApp(now: Long) {
         val event = foregroundAppDetector.detectForegroundApp(now) ?: return
         if (event.eventType == 2) return
-        if (event.usageTimeStamp <= monitorStateHolder.lastOverlayLaunchTs) return
         if (event.appId == packageName) return
+        if (!monitorStateHolder.canLaunchOverlay(event.appId, now)) return
 
         val appLimit = appLimitDao.getByAppId(event.appId)
         val nextMidnight = usageSyncManager.endOfDayMillis(now) + 1L
@@ -183,14 +189,18 @@ class FocusMonitorService : Service() {
             },
         )
 
+        if (decision.action != OverlayAction.DO_NOTHING) {
+            Log.d(TAG, "Monitor decision for ${event.appId}: ${decision.action} (focus=${focusSnapshot.isActive})")
+        }
+
         if (decision.action == OverlayAction.SHOW_FT_OVERLAY) {
-            monitorStateHolder.lastOverlayLaunchTs = now
-            startActivity(FTOverlayActivity.createIntent(this, decision.appId))
+            monitorStateHolder.markOverlayLaunched(decision.appId, now)
+            launchOverlayOnMain(FTOverlayActivity.createIntent(this, decision.appId))
         } else if (decision.action == OverlayAction.SHOW_GAME_OVERLAY ||
             decision.action == OverlayAction.SHOW_GAME_REGA_OVERLAY ||
             decision.action == OverlayAction.SHOW_LE_OVERLAY
         ) {
-            monitorStateHolder.lastOverlayLaunchTs = now
+            monitorStateHolder.markOverlayLaunched(decision.appId, now)
             val overlayIntent = OverlayActivity.createIntent(
                 context = this,
                 appId = decision.appId,
@@ -200,7 +210,16 @@ class FocusMonitorService : Service() {
                 openWaitTimeSecs = decision.openWaitTimeSecs,
                 isIgnoreLimitActive = decision.isIgnoreLimitActive,
             )
-            startActivity(overlayIntent)
+            launchOverlayOnMain(overlayIntent)
+        }
+    }
+
+    private suspend fun launchOverlayOnMain(intent: Intent) = withContext(Dispatchers.Main) {
+        runCatching {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            startActivity(intent)
+        }.onFailure {
+            Log.e(TAG, "Monitor failed to launch overlay", it)
         }
     }
 

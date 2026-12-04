@@ -27,6 +27,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.focus.app.core.monitor.FocusMonitorService
+import com.focus.app.core.monitor.MonitorStateHolder
 import com.focus.app.core.monitor.ProxyLauncherManager
 import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.feature.blocking.BlocksHostScreen
@@ -50,6 +52,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var proxyLauncherManager: ProxyLauncherManager
 
+    @Inject
+    lateinit var monitorStateHolder: MonitorStateHolder
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -63,6 +68,9 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         proxyLauncherManager.syncProxyLauncherEnabledState()
+        if (permissionManager.hasUsageStatsPermission() && !monitorStateHolder.isMonitorServiceRunning) {
+            runCatching { FocusMonitorService.start(this) }
+        }
     }
 }
 

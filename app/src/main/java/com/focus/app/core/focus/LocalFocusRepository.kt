@@ -20,6 +20,8 @@ import com.focus.app.core.database.entity.FocusTimerSessionStatsEntity
 import com.focus.app.core.database.entity.FtUserTagEntity
 import com.focus.app.core.database.entity.MusicFileLastPlayedEntity
 import com.focus.app.core.monitor.ActiveFocusSessionSnapshot
+import com.focus.app.core.monitor.FocusMonitorService
+import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.core.usage.UsageSyncManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -48,6 +50,7 @@ class LocalFocusRepository @Inject constructor(
     private val scheduleEngine: FocusScheduleEngine,
     private val alarmScheduler: FocusAlarmScheduler,
     private val usageSyncManager: UsageSyncManager,
+    private val permissionManager: PermissionManager,
     private val gson: Gson,
 ) : FocusRepository {
 
@@ -235,9 +238,17 @@ class LocalFocusRepository @Inject constructor(
                 AppAccessControl.ALLOWED -> allowedSet.add(entry.appId)
             }
         }
-        // Fallback default distracting apps if table wasn't populated
-        if (allowedEntries.isEmpty()) {
-            blocked.addAll(FocusDefaults.PRE_SELECTED_DISTRACTING_APPS)
+
+        // Default Regain behavior: block installed non-system/distracting apps not explicitly ALLOWED or RESTRICTED
+        val installedIds = usageDao.getAllInstalledApps().map { it.appId }
+        val candidatePool = (installedIds + FocusDefaults.PRE_SELECTED_DISTRACTING_APPS).distinct()
+        for (appId in candidatePool) {
+            if (appId !in allowedSet &&
+                appId !in restricted &&
+                !isExemptFromAutoFocusBlock(appId)
+            ) {
+                blocked.add(appId)
+            }
         }
 
         val activeSession = focusDao.getActiveSession()
@@ -333,6 +344,9 @@ class LocalFocusRepository @Inject constructor(
         val triggerAt = if (mode == FocusMode.STOPWATCH) null else expectedEnd
         alarmScheduler.scheduleSessionAlarms(savedSession, triggerAt)
         startTimerNotificationService()
+        if (permissionManager.hasUsageStatsPermission()) {
+            runCatching { FocusMonitorService.start(context) }
+        }
         savedSession
     }
 
@@ -627,5 +641,18 @@ class LocalFocusRepository @Inject constructor(
         runCatching {
             context.stopService(Intent(context, FocusTimerNotificationService::class.java))
         }
+    }
+
+    private fun isExemptFromAutoFocusBlock(appId: String): Boolean {
+        val lower = appId.lowercase(Locale.ROOT)
+        if (lower == context.packageName.lowercase(Locale.ROOT)) return true
+        if (appId in FocusDefaults.UNSUPPORTED_APPS) return true
+        if (FocusDefaults.LAUNCHER_PACKAGE_TOKENS.any { lower.contains(it) }) return true
+        return lower == "com.android.settings" ||
+            lower.contains("dialer") ||
+            lower.contains("telecom") ||
+            lower.contains("packageinstaller") ||
+            lower.contains("permissioncontroller") ||
+            lower.contains("inputmethod")
     }
 }

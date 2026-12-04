@@ -31,6 +31,13 @@ class ForegroundAppDetector @Inject constructor(
     private val lookbackWindowsSec = listOf(60L, 600L, 1200L, 3600L, 86400L)
 
     @Synchronized
+    fun invalidateCache() {
+        cachedApp = null
+        lastQueryTs = 0L
+        lastFullScanTs = 0L
+    }
+
+    @Synchronized
     fun detectForegroundApp(now: Long = System.currentTimeMillis()): ForegroundAppEvent? {
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             ?: return null
@@ -93,7 +100,7 @@ class ForegroundAppDetector @Inject constructor(
 
             val normalFlow = activeResumed.values.lastOrNull()
             val candidate = normalFlow ?: (if (distinctApps.size <= 3) quickSwitchFlow else null) ?: finalFlow
-            if (candidate != null && (distinctApps.size > 3 || windowSec > 600L || normalFlow != null)) {
+            if (candidate != null && (candidate.eventType == 1 || windowSec > 600L || distinctApps.size > 3)) {
                 cachedApp = candidate
                 lastQueryTs = now
                 lastFullScanTs = now

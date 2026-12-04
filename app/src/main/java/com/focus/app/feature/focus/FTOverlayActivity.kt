@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,8 @@ import com.focus.app.core.focus.FocusRepository
 import com.focus.app.core.focus.FocusSessionStatsEngine
 import com.focus.app.core.focus.PomodoroEngine
 import com.focus.app.core.focus.PomodoroPhase
+import com.focus.app.core.monitor.ForegroundAppDetector
+import com.focus.app.core.monitor.MonitorStateHolder
 import com.focus.app.core.usage.formatDurationMillis
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -49,6 +52,8 @@ class FTOverlayActivity : ComponentActivity() {
     @Inject lateinit var focusRepository: FocusRepository
     @Inject lateinit var statsEngine: FocusSessionStatsEngine
     @Inject lateinit var pomodoroEngine: PomodoroEngine
+    @Inject lateinit var monitorStateHolder: MonitorStateHolder
+    @Inject lateinit var foregroundAppDetector: ForegroundAppDetector
 
     companion object {
         private const val EXTRA_APP_ID = "extra_app_id"
@@ -63,7 +68,25 @@ class FTOverlayActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) {
+            returnToFocusApp()
+        }
         renderUi(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        monitorStateHolder.isOverlayCurrentlyVisible = true
+    }
+
+    override fun onPause() {
+        monitorStateHolder.isOverlayCurrentlyVisible = false
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        monitorStateHolder.isOverlayCurrentlyVisible = false
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -166,6 +189,8 @@ class FTOverlayActivity : ComponentActivity() {
     }
 
     private fun returnToFocusApp() {
+        foregroundAppDetector.invalidateCache()
+        monitorStateHolder.lastOverlayLaunchTs = System.currentTimeMillis()
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
