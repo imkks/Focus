@@ -7,20 +7,35 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.ThumbDownOffAlt
+import androidx.compose.material.icons.rounded.ThumbUpOffAlt
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +45,21 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.RegaMascotVector
+import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
+import com.focus.app.ui.theme.FocusTheme
 import androidx.lifecycle.lifecycleScope
 import com.focus.app.core.coach.AICoachDatabaseHelper
 import com.focus.app.core.coach.CoachSelectionResult
@@ -136,7 +164,7 @@ class OverlayActivity : ComponentActivity() {
         val chips = appLimitEngine.computeSnoozeChips(limitLeftMs, ignoreActive)
 
         setContent {
-            MaterialTheme {
+            FocusTheme {
                 var euLeft by remember { mutableStateOf(0) }
                 var limitMins by remember { mutableStateOf(0) }
                 var coachPrompt by remember { mutableStateOf<CoachSelectionResult?>(null) }
@@ -244,116 +272,259 @@ private fun OverlayContent(
     onIgnoreLimit: () -> Unit,
     onCloseApp: () -> Unit,
 ) {
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
+    val shortAppName = appId.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { "App" }
+    val warmGlow = Brush.radialGradient(
+        colors = listOf(
+            FocusPalette.Coral.copy(alpha = 0.14f),
+            FocusPalette.Canvas,
+        ),
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(FocusPalette.Canvas)
+            .background(warmGlow)
+            .statusBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 22.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // 1. Top Pill Badge
+        StatusPillBadge(
+            text = when (action) {
+                OverlayAction.SHOW_LE_OVERLAY -> "BLOCK APPS · DAILY LIMIT"
+                OverlayAction.SHOW_GAME_REGA_OVERLAY -> "REALITY CHECK · PAUSE"
+                else -> "MINDFUL CHECK-IN"
+            },
+            accentColor = FocusPalette.Coral,
+            containerColor = FocusPalette.CoralContainer,
+            borderColor = FocusPalette.CoralBorder,
+            showDot = true,
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 2. Rega Mascot + App Lock Badge
+        Box(contentAlignment = Alignment.BottomEnd) {
+            RegaMascotVector(
+                size = 112.dp,
+                mood = RegaMood.HAPPY,
+                showHalo = true,
+            )
+            Surface(
+                shape = CircleShape,
+                color = FocusPalette.CardSurface,
+                border = BorderStroke(1.5.dp, FocusPalette.Gold),
+                modifier = Modifier.size(34.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = FocusPalette.Gold,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 3. Elevated Speech Bubble (#1B222D)
+        BentoCard(
+            containerColor = FocusPalette.ElevatedSurface,
+            borderColor = FocusPalette.BorderHairline,
+            contentPadding = PaddingValues(18.dp),
         ) {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = when (action) {
-                            OverlayAction.SHOW_LE_OVERLAY -> "Daily Limit Reached"
-                            OverlayAction.SHOW_GAME_REGA_OVERLAY -> "Reality Check — Pause & Breathe"
-                            else -> "Mindful App Check-In"
-                        },
-                        style = MaterialTheme.typography.headlineSmall,
+            val bubbleMessage = coachPrompt?.message
+                ?: "You have spent ${formatDurationMillis(todayUsageMs)} on $shortAppName today. Close it now to protect your focus streak!"
+            Text(
+                text = bubbleMessage,
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+
+            val ctaPkg = coachPrompt?.action?.resolvedPackage
+            if (ctaPkg != null && coachPrompt.action.text.isNotBlank()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                StatusPillBadge(
+                    text = coachPrompt.action.text,
+                    accentColor = FocusPalette.Mint,
+                    containerColor = FocusPalette.MintContainer,
+                    borderColor = FocusPalette.MintBorder,
+                    onClick = { onLaunchCoachApp(ctaPkg) },
+                )
+            }
+
+            if (coachPrompt != null && !coachPrompt.isWelcome && !coachPrompt.isMoneyPrompt) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ThumbUpOffAlt,
+                        contentDescription = "Helpful",
+                        tint = FocusPalette.TextMuted,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clickable { onRateCoach(coachPrompt.message, true) },
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("App: $appId", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        text = "Used today: ${formatDurationMillis(todayUsageMs)}" +
-                            if (limitMins > 0) " / ${limitMins}m limit" else "",
-                        style = MaterialTheme.typography.bodyMedium,
+                    Spacer(modifier = Modifier.padding(horizontal = 8.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.ThumbDownOffAlt,
+                        contentDescription = "Not Helpful",
+                        tint = FocusPalette.TextMuted,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clickable { onRateCoach(coachPrompt.message, false) },
                     )
-                    if (limitLeftMs > 0L) {
-                        Text(
-                            text = "Remaining: ${formatDurationMillis(limitLeftMs)}",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+                }
+            }
+        }
 
-                    if (coachPrompt != null) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text("Rega Coach:", style = MaterialTheme.typography.labelMedium)
-                                Text(coachPrompt.message, style = MaterialTheme.typography.bodySmall)
-                                val ctaPkg = coachPrompt.action?.resolvedPackage
-                                if (ctaPkg != null && coachPrompt.action.text.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    OutlinedButton(onClick = { onLaunchCoachApp(ctaPkg) }) {
-                                        Text(coachPrompt.action.text)
-                                    }
-                                }
-                                if (!coachPrompt.isWelcome && !coachPrompt.isMoneyPrompt) {
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    androidx.compose.foundation.layout.Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        OutlinedButton(onClick = { onRateCoach(coachPrompt.message, true) }) {
-                                            Text("Helpful")
-                                        }
-                                        OutlinedButton(onClick = { onRateCoach(coachPrompt.message, false) }) {
-                                            Text("Not Helpful")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+        Spacer(modifier = Modifier.height(14.dp))
 
-                    Spacer(modifier = Modifier.height(16.dp))
+        // 4. Breathing Countdown & Daily Limit BentoCard
+        BentoCard(contentPadding = PaddingValues(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, FocusPalette.Mint, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "${openWaitTimeSecs.coerceAtLeast(1)}s",
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
+                Text(
+                    text = "Take a deep breath before you decide",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
 
-                    Button(
-                        onClick = onCloseApp,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Close App")
-                    }
+            Spacer(modifier = Modifier.height(14.dp))
 
-                    Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Daily $shortAppName limit",
+                    color = FocusPalette.TextMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = buildString {
+                        append(formatDurationMillis(todayUsageMs))
+                        if (limitMins > 0) append(" / ${limitMins}m")
+                    },
+                    color = FocusPalette.Gold,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                )
+            }
 
-                    if (action == OverlayAction.SHOW_LE_OVERLAY) {
-                        if (euLeft > 0) {
-                            OutlinedButton(
-                                onClick = onEmergencyUse,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text("Emergency Use: 5 mins ($euLeft left today)")
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = onIgnoreLimit,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text("Continue for 10 more mins (resets streak)")
-                            }
-                        }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            val ratio = if (limitMins > 0) {
+                (todayUsageMs.toFloat() / (limitMins * 60_000f)).coerceIn(0.05f, 1f)
+            } else {
+                1f
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(FocusPalette.ElevatedSurface),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(ratio)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(FocusPalette.Coral, FocusPalette.Gold),
+                            ),
+                        ),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // 5. Primary Silk Alabaster CTA + Emergency / Snooze Options
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SilkAlabasterButton(
+                text = "Close $shortAppName",
+                onClick = onCloseApp,
+            )
+
+            if (action == OverlayAction.SHOW_LE_OVERLAY) {
+                if (euLeft > 0) {
+                    Text(
+                        text = "Open for 5 mins ($euLeft emergency uses left)",
+                        color = FocusPalette.Coral,
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onEmergencyUse)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                    Text(
+                        text = "Using emergency bypass risks your streak",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                } else {
+                    Text(
+                        text = "Continue for 10 more mins (resets streak)",
+                        color = FocusPalette.Coral,
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onIgnoreLimit)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            } else {
+                Text(
+                    text = if (openWaitTimeSecs > 0) {
+                        "Choose a mindful reminder (lock countdown active)"
                     } else {
-                        Text(
-                            text = if (openWaitTimeSecs > 0) {
-                                "Choose a time reminder (lock countdown active):"
-                            } else {
-                                "How long will you use this app?"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
+                        "How long will you use $shortAppName?"
+                    },
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    chips.forEach { chip ->
+                        SnoozeChipButton(
+                            chip = chip,
+                            waitGateEnabled = openWaitTimeSecs > 0,
+                            onClick = { onSelectSnooze(chip.minutes) },
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            chips.forEach { chip ->
-                                SnoozeChipButton(
-                                    chip = chip,
-                                    waitGateEnabled = openWaitTimeSecs > 0,
-                                    onClick = { onSelectSnooze(chip.minutes) },
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -383,17 +554,31 @@ private fun SnoozeChipButton(
     }
 
     val unlocked = !waitGateEnabled || progress <= 0.03f
-    Column {
-        OutlinedButton(
-            onClick = onClick,
-            enabled = unlocked,
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = if (unlocked) FocusPalette.ElevatedSurface else FocusPalette.CardSurface,
+            border = BorderStroke(1.dp, if (unlocked) FocusPalette.MintBorder else FocusPalette.BorderHairline),
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .clickable(enabled = unlocked, onClick = onClick),
         ) {
-            Text("${chip.minutes}m")
+            Text(
+                text = "${chip.minutes}m",
+                color = if (unlocked) FocusPalette.TextPrimary else FocusPalette.TextMuted,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
         if (waitGateEnabled && !unlocked) {
             LinearProgressIndicator(
                 progress = { progress },
-                modifier = Modifier.padding(top = 2.dp),
+                color = FocusPalette.Coral,
+                trackColor = FocusPalette.ElevatedSurface,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .size(width = 48.dp, height = 3.dp)
+                    .clip(RoundedCornerShape(999.dp)),
             )
         }
     }

@@ -1,25 +1,37 @@
 package com.focus.app.feature.limits
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +42,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,6 +56,9 @@ import com.focus.app.core.database.entity.InstalledAppMetaEntity
 import com.focus.app.core.limits.AppLimitDifficulty
 import com.focus.app.core.limits.AppLimitWithUsage
 import com.focus.app.core.usage.formatDurationMillis
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
 
 @Composable
 fun LimitsScreen(
@@ -64,51 +82,99 @@ fun LimitsScreen(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // Monitor & Proxy Launcher Status Card
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Foreground Monitor & Proxy Launcher", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Monitor Service: ${if (state.isMonitorRunning) "Running (900ms)" else "Stopped"} · " +
-                            "Proxy Launcher: ${if (state.isProxyLauncherActive) "Active" else "Off"}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = viewModel::toggleMonitorService) {
-                            Text(if (state.isMonitorRunning) "Stop Monitor" else "Start Monitor")
-                        }
-                        OutlinedButton(onClick = viewModel::openProxyLauncherChooser) {
-                            Text("Proxy Launcher")
-                        }
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Guardrail Engine",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "Monitor: ${if (state.isMonitorRunning) "Running (900ms)" else "Stopped"} · Proxy: ${if (state.isProxyLauncherActive) "Active" else "Off"}",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
+                    StatusPillBadge(
+                        text = if (state.isMonitorRunning) "Active" else "Start",
+                        accentColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
+                        containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
+                        borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
+                        onClick = viewModel::toggleMonitorService,
+                    )
                 }
+                Spacer(modifier = Modifier.height(10.dp))
+                StatusPillBadge(
+                    text = "Configure Proxy Launcher",
+                    accentColor = FocusPalette.Indigo,
+                    containerColor = FocusPalette.IndigoContainer,
+                    borderColor = FocusPalette.IndigoBorder,
+                    onClick = viewModel::openProxyLauncherChooser,
+                )
             }
         }
 
+        // Section Header + Add Limit
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("App Limits (${state.limits.size})", style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { showAddDialog = true }) {
-                    Text("+ Add Limit")
+                Text(
+                    text = "App Limits (${state.limits.size})",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { showAddDialog = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        tint = FocusPalette.Mint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Add limit",
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             }
         }
 
         if (state.limits.isEmpty()) {
             item {
-                Text(
-                    text = "No app limits yet. Tap + Add Limit to set a daily limit with snooze & doom-scroll guards.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                    Text(
+                        text = "No app limits configured",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Tap + Add limit to set daily quotas with mindful breathing delays and strict emergency limits.",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         } else {
             items(state.limits, key = { it.limit.appId }) { item ->
@@ -145,31 +211,131 @@ private fun AppLimitRow(
     onDelete: () -> Unit,
 ) {
     val paused = (item.limit.pauseExpiryTime ?: 0L) > System.currentTimeMillis()
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(item.appName, style = MaterialTheme.typography.titleSmall)
-                Text("${item.limit.appLimitMins}m/day", style = MaterialTheme.typography.labelLarge)
+    val limitMs = (item.limit.appLimitMins.coerceAtLeast(1) * 60_000f)
+    val ratio = (item.todayUsageMs / limitMs).coerceIn(0f, 1f)
+    val pct = (ratio * 100f).toInt()
+    val isWarning = pct >= 75 || item.limit.isStrictModeEnabled
+
+    BentoCard(contentPadding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                Text(
+                    text = item.appName,
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (item.limit.isStrictModeEnabled) {
+                        StatusPillBadge(
+                            text = "Strict · ${item.euLeftToday} left",
+                            accentColor = FocusPalette.Coral,
+                            containerColor = FocusPalette.CoralContainer,
+                            borderColor = FocusPalette.CoralBorder,
+                        )
+                    } else {
+                        StatusPillBadge(
+                            text = item.limit.difficulty,
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                        )
+                    }
+                    if (paused) {
+                        StatusPillBadge(
+                            text = "Paused 30m",
+                            accentColor = FocusPalette.Gold,
+                            containerColor = FocusPalette.GoldContainer,
+                            borderColor = FocusPalette.GoldBorder,
+                        )
+                    }
+                }
             }
-            Text(
-                text = "Today: ${formatDurationMillis(item.todayUsageMs)} · " +
-                    "Mode: ${item.limit.difficulty} · EU left: ${item.euLeftToday}/${item.limit.euTotal}" +
-                    (if (item.limit.isStrictModeEnabled) " · Strict" else "") +
-                    (if (paused) " · Paused 30m" else ""),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onTogglePause) {
-                    Text(if (paused) "Resume" else "Pause 30m")
+                Surface(
+                    shape = CircleShape,
+                    color = FocusPalette.ElevatedSurface,
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onTogglePause),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                            contentDescription = if (paused) "Resume" else "Pause 30m",
+                            tint = FocusPalette.TextSecondary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
-                TextButton(onClick = onDelete) {
-                    Text("Delete")
+                Surface(
+                    shape = CircleShape,
+                    color = FocusPalette.ElevatedSurface,
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onDelete),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Delete",
+                            tint = FocusPalette.Coral,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = "${formatDurationMillis(item.todayUsageMs)} / ${item.limit.appLimitMins}m daily limit",
+                color = FocusPalette.TextSecondary,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            )
+            Text(
+                text = "$pct%",
+                color = if (isWarning) FocusPalette.Coral else FocusPalette.Mint,
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(7.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(FocusPalette.ElevatedSurface),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(ratio.coerceAtLeast(0.03f))
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        if (isWarning) {
+                            Brush.horizontalGradient(listOf(FocusPalette.Coral, FocusPalette.Gold))
+                        } else {
+                            Brush.horizontalGradient(listOf(FocusPalette.Mint, FocusPalette.MintBright))
+                        },
+                    ),
+            )
         }
     }
 }
@@ -196,6 +362,9 @@ private fun AddLimitDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = FocusPalette.CardSurface,
+        titleContentColor = FocusPalette.TextPrimary,
+        textContentColor = FocusPalette.TextSecondary,
         title = { Text("Add App Limit") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,7 +380,8 @@ private fun AddLimitDialog(
                         val isSelected = selectedApp?.appId == app.appId
                         Text(
                             text = (if (isSelected) "✓ " else "") + app.appName,
-                            style = if (isSelected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                            color = if (isSelected) FocusPalette.Mint else FocusPalette.TextPrimary,
+                            style = if (isSelected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -232,10 +402,13 @@ private fun AddLimitDialog(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppLimitDifficulty.entries.forEach { d ->
-                        FilterChip(
-                            selected = difficulty == d,
+                        val selected = difficulty == d
+                        StatusPillBadge(
+                            text = d.raw,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Mint else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
                             onClick = { difficulty = d },
-                            label = { Text(d.raw) },
                         )
                     }
                 }
@@ -244,7 +417,7 @@ private fun AddLimitDialog(
                     modifier = Modifier.clickable { strictMode = !strictMode },
                 ) {
                     Checkbox(checked = strictMode, onCheckedChange = { strictMode = it })
-                    Text("Strict Mode", style = MaterialTheme.typography.bodyMedium)
+                    Text("Strict Mode", color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
@@ -256,13 +429,17 @@ private fun AddLimitDialog(
                     onSave(pkg, mins, difficulty, strictMode)
                 },
                 enabled = selectedApp != null,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FocusPalette.SilkAlabaster,
+                    contentColor = FocusPalette.SilkAlabasterInk,
+                ),
             ) {
                 Text("Save")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = FocusPalette.TextSecondary)
             }
         },
     )

@@ -4,10 +4,14 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,9 +21,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,6 +39,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +48,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -51,26 +64,43 @@ import com.focus.app.feature.tools.BackupRestoreSection
 import com.focus.app.feature.tools.NotificationInboxSection
 import com.focus.app.feature.tools.OnboardingExamSection
 import com.focus.app.feature.tools.ToolsViewModel
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.RegaMascotVector
+import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
 
 @Composable
 fun GrowthHostScreen(
     modifier: Modifier = Modifier,
+    initialTab: Int = 0,
+    showHeaderTabs: Boolean = true,
     viewModel: GrowthViewModel = hiltViewModel(),
     toolsViewModel: ToolsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val toolsState by toolsViewModel.uiState.collectAsStateWithLifecycle()
-    var subTab by rememberSaveable { mutableIntStateOf(0) }
+    var subTab by rememberSaveable { mutableIntStateOf(initialTab) }
     val tabs = listOf("Streaks", "Stamps", "Coach", "Inbox", "Exams", "Backup")
 
-    Column(modifier = modifier.fillMaxSize()) {
-        ScrollableTabRow(selectedTabIndex = subTab) {
-            tabs.forEachIndexed { idx, title ->
-                Tab(
-                    selected = subTab == idx,
-                    onClick = { subTab = idx },
-                    text = { Text(title) },
-                )
+    LaunchedEffect(initialTab) {
+        subTab = initialTab
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(FocusPalette.Canvas),
+    ) {
+        if (showHeaderTabs) {
+            ScrollableTabRow(selectedTabIndex = subTab) {
+                tabs.forEachIndexed { idx, title ->
+                    Tab(
+                        selected = subTab == idx,
+                        onClick = { subTab = idx },
+                        text = { Text(title) },
+                    )
+                }
             }
         }
         when (subTab) {
@@ -94,79 +124,153 @@ private fun StreaksTab(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // 1. Hero Streak Card with clean top-right Rega Mascot
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Study Streak: ${streak.currentStreak} days (Best: ${streak.longestStreak}d)",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Weekly Freezes: ${streak.freezesLeftThisWeek} / ${FocusDefaults.STREAK_FREEZES_PER_ISO_WEEK} left this ISO week · 5m min session",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    if (streak.pendingRepair != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
+            BentoCard(
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
+                contentPadding = PaddingValues(18.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = null,
+                                tint = FocusPalette.Gold,
+                                modifier = Modifier.size(28.dp),
+                            )
+                            Text(
+                                text = "${streak.currentStreak}",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Repair Window Open! Complete a 30m session to restore your ${streak.pendingRepair.lostStreak}-day streak.",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.error,
+                            text = "day streak · Best ${streak.longestStreak}d",
+                            color = FocusPalette.Gold,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+
+                    RegaMascotVector(
+                        size = 64.dp,
+                        mood = RegaMood.HAPPY,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                StatusPillBadge(
+                    text = "${streak.freezesLeftThisWeek} of ${FocusDefaults.STREAK_FREEZES_PER_ISO_WEEK} freezes left this week",
+                    accentColor = FocusPalette.Cyan,
+                    containerColor = FocusPalette.CyanContainer,
+                    borderColor = FocusPalette.CyanBorder,
+                    leadingIcon = Icons.Rounded.AcUnit,
+                )
+
+                if (streak.pendingRepair != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StatusPillBadge(
+                        text = "Repair available · 30m session restores ${streak.pendingRepair.lostStreak}d streak",
+                        accentColor = FocusPalette.Indigo,
+                        containerColor = FocusPalette.IndigoContainer,
+                        borderColor = FocusPalette.IndigoBorder,
+                        leadingIcon = Icons.Rounded.Bolt,
+                    )
+                }
+            }
+        }
+
+        // 2. Daily Study Goal Stepper
+        item {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = "Daily Study Goal",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "${uiState.dailyGoalMinutes} min/day · ${uiState.recentGoals.size} days synced",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "-15m",
+                            accentColor = FocusPalette.TextSecondary,
+                            containerColor = FocusPalette.ElevatedSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            onClick = { viewModel.adjustDailyGoal(-15) },
+                        )
+                        StatusPillBadge(
+                            text = "+15m",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { viewModel.adjustDailyGoal(15) },
                         )
                     }
                 }
             }
         }
 
+        // 3. Last 14 Days Calendar Rings
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Last 14 Days",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column {
-                        Text("Daily Study Goal", style = MaterialTheme.typography.titleSmall)
-                        Text("${uiState.dailyGoalMinutes} min/day · ${uiState.recentGoals.size} recent days synced", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { viewModel.adjustDailyGoal(-15) }) { Text("-15m") }
-                        OutlinedButton(onClick = { viewModel.adjustDailyGoal(15) }) { Text("+15m") }
-                    }
-                }
-            }
-        }
-
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Last 14 Days Status", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        val today = uiState.todayEpochDay
-                        for (offset in -13..0) {
-                            val day = today + offset
-                            val status = streak.dayStatuses[day] ?: StreakDayStatus.INACTIVE
-                            val tag = when (status) {
-                                StreakDayStatus.COMPLETED -> "Done"
-                                StreakDayStatus.FROZEN -> "Frozen"
-                                StreakDayStatus.REPAIRED -> "Repaired"
-                                StreakDayStatus.OPEN_TODAY -> "Today"
-                                StreakDayStatus.MISSED -> "Missed"
-                                StreakDayStatus.INACTIVE -> "-"
-                            }
-                            FilterChip(
-                                selected = status == StreakDayStatus.COMPLETED || status == StreakDayStatus.REPAIRED,
-                                onClick = {},
-                                label = { Text("${if (offset == 0) "D0" else "D$offset"}: $tag") },
+                    val today = uiState.todayEpochDay
+                    for (offset in -13..0) {
+                        val day = today + offset
+                        val status = streak.dayStatuses[day] ?: StreakDayStatus.INACTIVE
+                        val (ringColor, bgColor) = when (status) {
+                            StreakDayStatus.COMPLETED -> FocusPalette.Mint to FocusPalette.MintContainer
+                            StreakDayStatus.FROZEN -> FocusPalette.Cyan to FocusPalette.CyanContainer
+                            StreakDayStatus.REPAIRED -> FocusPalette.Gold to FocusPalette.GoldContainer
+                            StreakDayStatus.OPEN_TODAY -> FocusPalette.Indigo to FocusPalette.IndigoContainer
+                            StreakDayStatus.MISSED -> FocusPalette.Coral to FocusPalette.CoralContainer
+                            StreakDayStatus.INACTIVE -> FocusPalette.TextMuted to FocusPalette.ElevatedSurface
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(bgColor)
+                                .border(1.5.dp, ringColor, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = if (offset == 0) "T" else "${14 + offset}",
+                                color = ringColor,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
                     }
@@ -174,29 +278,44 @@ private fun StreaksTab(
             }
         }
 
+        // 4. Dynamic Launcher Icon
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Dynamic Launcher Icon (${StreakIconAlias.entries.size} Aliases)",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Current: ${uiState.activeIconAlias.displayName}",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (uiState.iconStatusMessage.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Dynamic Launcher Icon (${StreakIconAlias.entries.size} Aliases)",
-                        style = MaterialTheme.typography.titleSmall,
+                        text = uiState.iconStatusMessage,
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelSmall,
                     )
-                    Text(
-                        text = "Current: ${uiState.activeIconAlias.displayName} (.StreakIcon_${uiState.activeIconAlias.aliasSuffix})",
-                        style = MaterialTheme.typography.bodySmall,
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusPillBadge(
+                        text = "Auto-Evaluate",
+                        accentColor = FocusPalette.SilkAlabasterInk,
+                        containerColor = FocusPalette.SilkAlabaster,
+                        borderColor = FocusPalette.SilkAlabaster,
+                        onClick = { viewModel.evaluateDynamicIcon(0) },
                     )
-                    if (uiState.iconStatusMessage.isNotBlank()) {
-                        Text(uiState.iconStatusMessage, style = MaterialTheme.typography.labelSmall)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.evaluateDynamicIcon(0) }) {
-                            Text("Auto-Evaluate")
-                        }
-                        OutlinedButton(onClick = { viewModel.applyIconNow(StreakIconAlias.DEFAULT) }) {
-                            Text("Reset Default")
-                        }
-                    }
+                    StatusPillBadge(
+                        text = "Reset Default",
+                        accentColor = FocusPalette.TextSecondary,
+                        containerColor = FocusPalette.ElevatedSurface,
+                        borderColor = FocusPalette.BorderHairline,
+                        onClick = { viewModel.applyIconNow(StreakIconAlias.DEFAULT) },
+                    )
                 }
             }
         }

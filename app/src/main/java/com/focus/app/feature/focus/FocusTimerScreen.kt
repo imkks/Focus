@@ -1,38 +1,83 @@
 package com.focus.app.feature.focus
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Coffee
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.focus.app.core.focus.AfterSessionResult
 import com.focus.app.core.focus.AppAccessControl
 import com.focus.app.core.focus.AppRestrictionType
-import com.focus.app.core.focus.CelebrationTier
 import com.focus.app.core.focus.FocusMode
 import com.focus.app.core.focus.PomodoroPhase
 import com.focus.app.core.usage.formatDurationMillis
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.NocturnalSwitch
+import com.focus.app.ui.components.RegaMascotVector
+import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.SegmentedPillTabs
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -42,268 +87,384 @@ fun FocusTimerScreen(
     modifier: Modifier = Modifier,
 ) {
     val active = uiState.activeSession
-    val cfg = uiState.config
-    val goalMs = cfg.dailyStudyGoalMins.coerceAtLeast(1) * 60_000L
-    val goalProgress = (uiState.todayNetFocusMs.toFloat() / goalMs.toFloat()).coerceIn(0f, 1f)
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "Today's Focus: ${formatDurationMillis(uiState.todayNetFocusMs)} / ${cfg.dailyStudyGoalMins}m",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    LinearProgressIndicator(
-                        progress = { goalProgress },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-
-        if (active != null) {
-            item {
-                ActiveSessionCard(uiState = uiState, viewModel = viewModel)
-            }
-        } else {
-            item {
-                TimerSetupCard(uiState = uiState, viewModel = viewModel)
-            }
-        }
-
-        item {
-            FocusMusicCard(uiState = uiState, viewModel = viewModel)
-        }
-
-        item {
-            RestrictionsCard(uiState = uiState, viewModel = viewModel)
-        }
-
-        if (uiState.recentSessions.isNotEmpty()) {
-            item {
-                Text("Recent Sessions", style = MaterialTheme.typography.titleSmall)
-            }
-            items(uiState.recentSessions.take(8), key = { it.id }) { session ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column {
-                            Text("${session.mode} (${session.status})", style = MaterialTheme.typography.bodyMedium)
-                            val elapsed = (session.endTime ?: System.currentTimeMillis()) - session.startTime
-                            Text("Span: ${formatDurationMillis(elapsed.coerceAtLeast(0L))}", style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (session.scheduleId != null) {
-                            Text("Scheduled", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-        }
+    if (active != null) {
+        ActiveSanctuaryView(
+            uiState = uiState,
+            viewModel = viewModel,
+            modifier = modifier,
+        )
+    } else {
+        QuickFocusSetupView(
+            uiState = uiState,
+            viewModel = viewModel,
+            modifier = modifier,
+        )
     }
 
     val afterResult = uiState.afterSessionResult
     if (afterResult != null) {
-        AfterSessionDialog(
+        AfterFocusCelebrationModal(
             result = afterResult,
+            todayTotalFocusMs = uiState.todayNetFocusMs,
+            dailyGoalMins = uiState.config.dailyStudyGoalMins,
+            tagLabel = uiState.tags.firstOrNull { it.id == uiState.config.selectedTagId }?.tagName ?: "Deep Work",
             onDismiss = viewModel::dismissAfterSessionDialog,
         )
     }
 }
 
 @Composable
-private fun ActiveSessionCard(
+private fun ActiveSanctuaryView(
     uiState: FocusUiState,
     viewModel: FocusViewModel,
+    modifier: Modifier = Modifier,
 ) {
     val active = uiState.activeSession ?: return
     val pomState = uiState.pomodoroState
     val timing = uiState.liveTiming
     val mode = FocusMode.fromString(active.mode)
+    val selectedTag = uiState.tags.firstOrNull { it.id == active.tagId }?.tagName ?: "Deep Work"
+    val blockedCount = uiState.allowedApps.count { it.accessControl == AppAccessControl.BLOCKED.name }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            val phaseText = pomState?.phase?.name ?: "FOCUS"
-            Text(
-                text = if (mode == FocusMode.POMODORO && pomState != null) {
-                    "POMODORO · Round ${pomState.currentRound} (${phaseText})"
-                } else {
-                    "${mode.name} · $phaseText"
-                },
-                style = MaterialTheme.typography.titleMedium,
+    val remainingMs = when (mode) {
+        FocusMode.POMODORO -> pomState?.remainingPhaseMs ?: 0L
+        FocusMode.TIMER -> timing?.remainingMs ?: 0L
+        FocusMode.STOPWATCH -> timing?.elapsedFocusMs ?: 0L
+    }
+    val totalTargetMs = when (mode) {
+        FocusMode.POMODORO -> active.durationMs.takeIf { it > 0L } ?: (25 * 60_000L)
+        FocusMode.TIMER -> active.durationMs.takeIf { it > 0L } ?: (25 * 60_000L)
+        FocusMode.STOPWATCH -> 60 * 60_000L
+    }
+    val dialProgress = if (mode == FocusMode.STOPWATCH) {
+        ((timing?.elapsedFocusMs ?: 0L).toFloat() / totalTargetMs.toFloat()).coerceIn(0.06f, 1f)
+    } else {
+        (1f - remainingMs.toFloat() / totalTargetMs.toFloat()).coerceIn(0.06f, 1f)
+    }
+
+    val auroraBrush = Brush.verticalGradient(
+        colors = listOf(
+            FocusPalette.IndigoDeep,
+            FocusPalette.Canvas,
+            FocusPalette.MintContainer.copy(alpha = 0.7f),
+        ),
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(auroraBrush)
+            .statusBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // 1. Top Status Pills (#Tag, Round X/Y, Strict Mode)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatusPillBadge(
+                text = "#$selectedTag",
+                accentColor = FocusPalette.Gold,
+                containerColor = FocusPalette.GoldContainer,
+                borderColor = FocusPalette.GoldBorder,
+                showDot = true,
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            val timeLabel = if (mode == FocusMode.STOPWATCH && pomState?.phase == PomodoroPhase.FOCUS) {
-                "Elapsed: ${formatDurationMillis(timing?.elapsedFocusMs ?: 0L)}"
+
+            val roundText = if (mode == FocusMode.POMODORO && pomState != null) {
+                "${pomState.phase.name.lowercase().replaceFirstChar { it.uppercase() }} · Round ${pomState.currentRound}"
             } else {
-                "Remaining: ${formatDurationMillis(pomState?.remainingPhaseMs ?: 0L)}"
+                mode.name.lowercase().replaceFirstChar { it.uppercase() }
             }
-            Text(timeLabel, style = MaterialTheme.typography.headlineMedium)
-            Text(
-                text = "Net focused: ${formatDurationMillis(timing?.elapsedFocusMs ?: 0L)}",
-                style = MaterialTheme.typography.bodySmall,
+            StatusPillBadge(
+                text = roundText,
+                accentColor = FocusPalette.Indigo,
+                containerColor = FocusPalette.IndigoContainer,
+                borderColor = FocusPalette.IndigoBorder,
             )
-            Spacer(modifier = Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (pomState?.phase == PomodoroPhase.PAUSED ||
-                    pomState?.phase == PomodoroPhase.SHORT_BREAK ||
-                    pomState?.phase == PomodoroPhase.LONG_BREAK
+            if (active.isStrictMode) {
+                StatusPillBadge(
+                    text = "Strict",
+                    accentColor = FocusPalette.Mint,
+                    containerColor = FocusPalette.MintContainer,
+                    borderColor = FocusPalette.MintBorder,
+                    leadingIcon = Icons.Rounded.Shield,
+                )
+            }
+        }
+
+        // 2. Center Translucent Countdown Dial
+        Box(
+            modifier = Modifier.size(264.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val strokePx = 10.dp.toPx()
+                val inset = strokePx / 2f + 10.dp.toPx()
+                val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                val topLeft = Offset(inset, inset)
+
+                drawCircle(
+                    color = FocusPalette.CardSurface.copy(alpha = 0.55f),
+                    radius = arcSize.width / 2f,
+                )
+
+                drawArc(
+                    color = FocusPalette.BorderHairline,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx),
+                )
+
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(FocusPalette.Indigo, FocusPalette.Cyan, FocusPalette.Mint),
+                    ),
+                    startAngle = -90f,
+                    sweepAngle = 360f * dialProgress,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = formatClockCountdown(remainingMs),
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 52.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (timing?.isPaused == true) {
+                        "Session paused"
+                    } else {
+                        "Net focus ${formatDurationMillis(timing?.elapsedFocusMs ?: 0L)}"
+                    },
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = FocusPalette.ElevatedSurface.copy(alpha = 0.8f),
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
                 ) {
-                    Button(onClick = viewModel::resumeSession) {
-                        Text("Resume Focus")
-                    }
-                } else {
-                    OutlinedButton(onClick = viewModel::pauseSession) {
-                        Text("Pause")
-                    }
-                    OutlinedButton(onClick = { viewModel.takeBreak(isLongBreak = false) }) {
-                        Text("Short Break")
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = viewModel::finishSession) {
-                    Text("Finish & Save")
-                }
-                if (!active.isStrictMode) {
-                    TextButton(onClick = viewModel::giveUpSession) {
-                        Text("Give Up")
-                    }
-                } else {
-                    Text("Strict Mode Active", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TimerSetupCard(
-    uiState: FocusUiState,
-    viewModel: FocusViewModel,
-) {
-    val cfg = uiState.config
-    val selectedMode = FocusMode.fromString(cfg.defaultMode)
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Start a Focus Session", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FocusMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = selectedMode == mode,
-                        onClick = { viewModel.setMode(mode) },
-                        label = { Text(mode.name) },
+                    Text(
+                        text = "$blockedCount apps blocked",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Tag", style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                uiState.tags.forEach { tag ->
-                    FilterChip(
-                        selected = cfg.selectedTagId == tag.id,
-                        onClick = { viewModel.selectTag(tag.id) },
-                        label = { Text(tag.tagName) },
-                    )
-                }
-            }
-
-            if (selectedMode != FocusMode.STOPWATCH) {
-                Spacer(modifier = Modifier.height(8.dp))
-                StepperRow(
-                    label = "Focus Duration",
-                    valueText = "${cfg.timerDurationMs / 60_000L} min",
-                    onMinus = { viewModel.adjustTimerMinutes(-5) },
-                    onPlus = { viewModel.adjustTimerMinutes(5) },
-                )
-            }
-
-            if (selectedMode == FocusMode.POMODORO) {
-                StepperRow(
-                    label = "Short Break",
-                    valueText = "${cfg.breakDurationMs / 60_000L} min",
-                    onMinus = { viewModel.adjustBreakMinutes(-1) },
-                    onPlus = { viewModel.adjustBreakMinutes(1) },
-                )
-                StepperRow(
-                    label = "Long Break",
-                    valueText = "${cfg.longBreakDurationMs / 60_000L} min",
-                    onMinus = { viewModel.adjustLongBreakMinutes(-5) },
-                    onPlus = { viewModel.adjustLongBreakMinutes(5) },
-                )
-                StepperRow(
-                    label = "Rounds / Cycle",
-                    valueText = "${cfg.pomodoroRoundsPerCycle}",
-                    onMinus = { viewModel.adjustPomodoroRounds(-1) },
-                    onPlus = { viewModel.adjustPomodoroRounds(1) },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            ToggleRow("Strict Mode (lock Give Up)", cfg.isStrictMode, viewModel::setStrictMode)
-            ToggleRow("Block Launcher & Recents", cfg.isLauncherBlocked, viewModel::setLauncherBlocked)
-            ToggleRow("Uninstall Guard", cfg.isUninstallBlocked, viewModel::setUninstallBlocked)
-            ToggleRow("Block Notifications", cfg.isNotificationsBlocked, viewModel::setNotificationsBlocked)
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = viewModel::startSession,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Start ${selectedMode.name}")
-            }
         }
-    }
-}
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FocusMusicCard(
-    uiState: FocusUiState,
-    viewModel: FocusViewModel,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        // 3. Soundscape & Theme Dock
+        BentoCard(
+            containerColor = FocusPalette.CardSurface.copy(alpha = 0.85f),
+            borderColor = FocusPalette.BorderHairline,
+            cornerRadius = 20.dp,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Focus Music", style = MaterialTheme.typography.titleSmall)
-                if (uiState.musicPlayback.isPlaying) {
-                    TextButton(onClick = viewModel::stopMusic) {
-                        Text("Stop")
+                val track = uiState.musicCatalog.firstOrNull { it.id == uiState.config.selectedMusicId }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = FocusPalette.CyanContainer,
+                        border = BorderStroke(1.dp, FocusPalette.CyanBorder),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                if (uiState.musicPlayback.isPlaying) {
+                                    viewModel.stopMusic()
+                                } else if (track != null && track.id != "NO_SOUND") {
+                                    viewModel.selectMusicTrack(track)
+                                }
+                            },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (uiState.musicPlayback.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = "Toggle Music",
+                                tint = FocusPalette.Cyan,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+
+                    Column {
+                        Text(
+                            text = uiState.musicPlayback.statusMessage.ifBlank { track?.title ?: "No Sound" },
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = if (uiState.musicPlayback.isPlaying) "Ambient sound playing" else "Tap icon to play sound",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                }
+
+                StatusPillBadge(
+                    text = "Nocturnal Aurora",
+                    accentColor = FocusPalette.Gold,
+                    containerColor = FocusPalette.ElevatedSurface,
+                    borderColor = FocusPalette.BorderHairline,
+                    leadingIcon = Icons.Rounded.AutoAwesome,
+                )
+            }
+        }
+
+        // 4. Bottom Action Dock (Pause / Break / Complete or Give Up)
+        BentoCard(
+            containerColor = FocusPalette.CardSurface.copy(alpha = 0.9f),
+            borderColor = FocusPalette.BorderHairline,
+            cornerRadius = 24.dp,
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = FocusPalette.ElevatedSurface,
+                    border = BorderStroke(1.dp, FocusPalette.GoldBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable {
+                            if (timing?.isPaused == true) viewModel.resumeSession() else viewModel.pauseSession()
+                        },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = if (timing?.isPaused == true) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                            contentDescription = null,
+                            tint = FocusPalette.Gold,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (timing?.isPaused == true) "Resume" else "Pause",
+                            color = FocusPalette.Gold,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+
+                if (mode == FocusMode.POMODORO && pomState?.phase == PomodoroPhase.FOCUS) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = FocusPalette.CyanContainer,
+                        border = BorderStroke(1.dp, FocusPalette.CyanBorder),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { viewModel.takeBreak(false) },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Coffee,
+                                contentDescription = null,
+                                tint = FocusPalette.Cyan,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "5m Break",
+                                color = FocusPalette.Cyan,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = FocusPalette.SilkAlabaster,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { viewModel.finishSession() },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Stop,
+                            contentDescription = null,
+                            tint = FocusPalette.SilkAlabasterInk,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Finish",
+                            color = FocusPalette.SilkAlabasterInk,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
             }
-            Text(uiState.musicPlayback.statusMessage, style = MaterialTheme.typography.bodySmall)
-            Spacer(modifier = Modifier.height(8.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                uiState.musicCatalog.forEach { track ->
-                    FilterChip(
-                        selected = uiState.config.selectedMusicId == track.id,
-                        onClick = { viewModel.selectMusicTrack(track) },
-                        label = { Text(track.title) },
+
+            if (!active.isStrictMode) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { viewModel.giveUpSession() }
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = FocusPalette.Coral,
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Discard session",
+                        color = FocusPalette.Coral,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
             }
@@ -313,51 +474,585 @@ private fun FocusMusicCard(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RestrictionsCard(
+private fun QuickFocusSetupView(
     uiState: FocusUiState,
     viewModel: FocusViewModel,
+    modifier: Modifier = Modifier,
 ) {
-    val enabledYtTypes = uiState.restrictions
-        .filter { it.isEnabled }
-        .mapNotNull { AppRestrictionType.fromString(it.restrictionType) }
-        .toSet()
+    val cfg = uiState.config
+    val mode = FocusMode.fromString(cfg.defaultMode)
+    val goalMs = cfg.dailyStudyGoalMins.coerceAtLeast(1) * 60_000L
+    val goalProgress = (uiState.todayNetFocusMs.toFloat() / goalMs.toFloat()).coerceIn(0f, 1f)
 
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text("Focus Mode App & YouTube Rules", style = MaterialTheme.typography.titleSmall)
-            Spacer(modifier = Modifier.height(6.dp))
-            ToggleRow(
-                label = "YouTube Shorts Blocked",
-                checked = AppRestrictionType.YOUTUBE_SHORTS in enabledYtTypes ||
-                    AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS in enabledYtTypes,
-                onCheckedChange = { viewModel.toggleYouTubeRestriction(AppRestrictionType.YOUTUBE_SHORTS, it) },
-            )
-            ToggleRow(
-                label = "YouTube Homepage Hidden",
-                checked = AppRestrictionType.YOUTUBE_HOMEPAGE in enabledYtTypes,
-                onCheckedChange = { viewModel.toggleYouTubeRestriction(AppRestrictionType.YOUTUBE_HOMEPAGE, it) },
-            )
-            ToggleRow(
-                label = "YouTube Distracting Channels Blocked",
-                checked = AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS in enabledYtTypes,
-                onCheckedChange = {
-                    viewModel.toggleYouTubeRestriction(AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS, it)
-                },
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Tap app chip to cycle BLOCKED → RESTRICTED → ALLOWED:", style = MaterialTheme.typography.labelSmall)
-            Spacer(modifier = Modifier.height(4.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                uiState.allowedApps.take(12).forEach { app ->
-                    val ctrl = AppAccessControl.fromString(app.accessControl)
-                    val shortName = app.appId.substringAfterLast('.')
-                    FilterChip(
-                        selected = ctrl == AppAccessControl.BLOCKED,
-                        onClick = { viewModel.cycleAppAccess(app.appId, ctrl) },
-                        label = { Text("$shortName: ${ctrl.name}") },
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        // 1. Daily Goal Bar
+        item {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Today's Focus",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = "${formatDurationMillis(uiState.todayNetFocusMs)} / ${cfg.dailyStudyGoalMins}m",
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(FocusPalette.ElevatedSurface),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(goalProgress.coerceAtLeast(0.03f))
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(FocusPalette.Mint, FocusPalette.Gold),
+                                ),
+                            ),
+                    )
+                }
+            }
+        }
+
+        // 2. Mode & Duration Setup Card
+        item {
+            val modeOptions = listOf("Pomodoro", "Timer", "Stopwatch")
+            val selectedModeIndex = when (mode) {
+                FocusMode.POMODORO -> 0
+                FocusMode.TIMER -> 1
+                FocusMode.STOPWATCH -> 2
+            }
+
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                SegmentedPillTabs(
+                    options = modeOptions,
+                    selectedIndex = selectedModeIndex,
+                    onSelect = { idx ->
+                        val nextMode = when (idx) {
+                            0 -> FocusMode.POMODORO
+                            1 -> FocusMode.TIMER
+                            else -> FocusMode.STOPWATCH
+                        }
+                        viewModel.setMode(nextMode)
+                    },
+                    activeColor = FocusPalette.Indigo,
+                    activeTextColor = FocusPalette.SilkAlabasterInk,
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (mode != FocusMode.STOPWATCH) {
+                    StepperRow(
+                        label = "Focus duration",
+                        valueText = "${cfg.timerDurationMs / 60_000L}m",
+                        onMinus = { viewModel.adjustTimerMinutes(-5) },
+                        onPlus = { viewModel.adjustTimerMinutes(5) },
+                    )
+                }
+
+                if (mode == FocusMode.POMODORO) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StepperRow(
+                        label = "Break duration",
+                        valueText = "${cfg.breakDurationMs / 60_000L}m",
+                        onMinus = { viewModel.adjustBreakMinutes(-1) },
+                        onPlus = { viewModel.adjustBreakMinutes(1) },
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StepperRow(
+                        label = "Rounds per cycle",
+                        valueText = "${cfg.pomodoroRoundsPerCycle}",
+                        onMinus = { viewModel.adjustPomodoroRounds(-1) },
+                        onPlus = { viewModel.adjustPomodoroRounds(1) },
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Tags
+                Text(
+                    text = "Study Tag",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    uiState.tags.forEach { tag ->
+                        val selected = tag.id == cfg.selectedTagId
+                        StatusPillBadge(
+                            text = "#${tag.tagName}",
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Gold else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Gold else FocusPalette.BorderHairline,
+                            onClick = { viewModel.selectTag(tag.id) },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                SilkAlabasterButton(
+                    text = "Start focus session",
+                    leadingIcon = Icons.Rounded.PlayArrow,
+                    onClick = viewModel::startSession,
+                )
+            }
+        }
+
+        // 3. Guardrail Switches & Soundscapes
+        item {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Text(
+                    text = "Session Guardrails",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ToggleSettingRow(
+                    title = "Strict Mode (Lock session until end)",
+                    checked = cfg.isStrictMode,
+                    accentColor = FocusPalette.Indigo,
+                    onCheckedChange = viewModel::setStrictMode,
+                )
+                ToggleSettingRow(
+                    title = "Block Launcher & Home Apps",
+                    checked = cfg.isLauncherBlocked,
+                    accentColor = FocusPalette.Indigo,
+                    onCheckedChange = viewModel::setLauncherBlocked,
+                )
+                ToggleSettingRow(
+                    title = "Silence Distracting Notifications",
+                    checked = cfg.isNotificationsBlocked,
+                    accentColor = FocusPalette.Mint,
+                    onCheckedChange = viewModel::setNotificationsBlocked,
+                )
+            }
+        }
+
+        // 4. Focus Music
+        if (uiState.musicCatalog.isNotEmpty()) {
+            item {
+                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = FocusPalette.Cyan,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Ambient Soundscape",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        uiState.musicCatalog.forEach { track ->
+                            val selected = track.id == cfg.selectedMusicId
+                            StatusPillBadge(
+                                text = track.title,
+                                accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                containerColor = if (selected) FocusPalette.Cyan else FocusPalette.ElevatedSurface,
+                                borderColor = if (selected) FocusPalette.Cyan else FocusPalette.BorderHairline,
+                                onClick = { viewModel.selectMusicTrack(track) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 5. YouTube Restrictions
+        item {
+            val ytShortsBlocked = uiState.restrictions.any {
+                it.restrictionType == AppRestrictionType.YOUTUBE_SHORTS.name && it.isEnabled
+            }
+            val ytStudyMode = uiState.restrictions.any {
+                it.restrictionType == AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS.name && it.isEnabled
+            }
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Text(
+                    text = "YouTube Focus Filters",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                ToggleSettingRow(
+                    title = "Block YouTube Shorts",
+                    checked = ytShortsBlocked,
+                    accentColor = FocusPalette.Mint,
+                    onCheckedChange = { viewModel.toggleYouTubeRestriction(AppRestrictionType.YOUTUBE_SHORTS, it) },
+                )
+                ToggleSettingRow(
+                    title = "YouTube Study Mode",
+                    checked = ytStudyMode,
+                    accentColor = FocusPalette.Mint,
+                    onCheckedChange = { viewModel.toggleYouTubeRestriction(AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS, it) },
+                )
+            }
+        }
+
+        // 6. Recent Sessions
+        if (uiState.recentSessions.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Recent Sessions",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+            items(uiState.recentSessions.take(6), key = { it.id }) { session ->
+                BentoCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                text = "${session.mode} · ${session.status}",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            val elapsed = (session.endTime ?: System.currentTimeMillis()) - session.startTime
+                            Text(
+                                text = "Span ${formatDurationMillis(elapsed.coerceAtLeast(0L))}",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        if (session.scheduleId != null) {
+                            StatusPillBadge(
+                                text = "Scheduled",
+                                accentColor = FocusPalette.Indigo,
+                                containerColor = FocusPalette.IndigoContainer,
+                                borderColor = FocusPalette.IndigoBorder,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AfterFocusCelebrationModal(
+    result: AfterSessionResult,
+    todayTotalFocusMs: Long,
+    dailyGoalMins: Int,
+    tagLabel: String,
+    onDismiss: () -> Unit,
+) {
+    var notes by remember { mutableStateOf("") }
+    var selectedShape by remember { mutableStateOf("Scalloped") }
+    val goalMs = dailyGoalMins.coerceAtLeast(1) * 60_000L
+    val goalPct = ((todayTotalFocusMs.toFloat() / goalMs.toFloat()) * 100f).toInt().coerceIn(0, 100)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(FocusPalette.Canvas)
+                .statusBarsPadding(),
+            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            item {
+                RegaMascotVector(
+                    size = 110.dp,
+                    mood = RegaMood.CHEERING,
+                    showHalo = true,
+                )
+            }
+
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = result.headline,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.headlineLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = result.subtext,
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StatusPillBadge(
+                        text = "Focus goal ${result.percentOfGoal}% done",
+                        accentColor = FocusPalette.Gold,
+                        containerColor = FocusPalette.GoldContainer,
+                        borderColor = FocusPalette.GoldBorder,
+                        showDot = true,
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    BentoCard(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(16.dp),
+                    ) {
+                        Text(
+                            text = "Goal progress",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "${result.percentOfGoal}%",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        StatusPillBadge(
+                            text = result.crossedMilestone?.let { "$it% milestone" } ?: "Session saved",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                        )
+                    }
+
+                    BentoCard(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(16.dp),
+                    ) {
+                        Text(
+                            text = "Total focus today",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = formatDurationMillis(todayTotalFocusMs),
+                            color = FocusPalette.Cyan,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (result.celebrationTier != com.focus.app.core.focus.CelebrationTier.NONE) {
+                                "Milestone unlocked!"
+                            } else {
+                                "Keep building"
+                            },
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+
+            item {
+                BentoCard(contentPadding = PaddingValues(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "Daily Goal",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "Goal ${dailyGoalMins / 60}h ${dailyGoalMins % 60}m",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(FocusPalette.ElevatedSurface),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth((goalPct / 100f).coerceIn(0.06f, 1f))
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(FocusPalette.Mint, FocusPalette.Gold),
+                                    ),
+                                ),
+                        )
+                    }
+                }
+            }
+
+            item {
+                BentoCard(contentPadding = PaddingValues(14.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tag,
+                            contentDescription = null,
+                            tint = FocusPalette.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        StatusPillBadge(
+                            text = "#$tagLabel",
+                            accentColor = FocusPalette.Indigo,
+                            containerColor = FocusPalette.IndigoContainer,
+                            borderColor = FocusPalette.IndigoBorder,
+                        )
+                    }
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it },
+                    placeholder = {
+                        Text(
+                            text = "What did you focus on? Add notes here",
+                            color = FocusPalette.TextMuted,
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = FocusPalette.Indigo,
+                        unfocusedBorderColor = FocusPalette.BorderHairline,
+                        focusedContainerColor = FocusPalette.CardSurface,
+                        unfocusedContainerColor = FocusPalette.CardSurface,
+                        focusedTextColor = FocusPalette.TextPrimary,
+                        unfocusedTextColor = FocusPalette.TextPrimary,
+                    ),
+                )
+            }
+
+            item {
+                BentoCard(contentPadding = PaddingValues(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CameraAlt,
+                            contentDescription = null,
+                            tint = FocusPalette.Cyan,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Study Stamp Frame",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("Scalloped", "Circle", "Ticket", "Borderless").forEach { shape ->
+                            val selected = selectedShape == shape
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable { selectedShape = shape },
+                                shape = RoundedCornerShape(999.dp),
+                                color = if (selected) FocusPalette.CyanContainer else FocusPalette.ElevatedSurface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) FocusPalette.Cyan else FocusPalette.BorderHairline,
+                                ),
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        text = shape,
+                                        color = if (selected) FocusPalette.Cyan else FocusPalette.TextSecondary,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            tint = FocusPalette.TextSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "Discard",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+
+                    SilkAlabasterButton(
+                        text = "Save progress",
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -377,53 +1072,97 @@ private fun StepperRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onMinus) { Text("-") }
-            Text(valueText, modifier = Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.bodyMedium)
-            OutlinedButton(onClick = onPlus) { Text("+") }
+        Text(
+            text = label,
+            color = FocusPalette.TextSecondary,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = FocusPalette.ElevatedSurface,
+                border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onMinus),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Remove,
+                        contentDescription = "Decrease",
+                        tint = FocusPalette.TextPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+
+            Text(
+                text = valueText,
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                modifier = Modifier.width(42.dp),
+                textAlign = TextAlign.Center,
+            )
+
+            Surface(
+                shape = CircleShape,
+                color = FocusPalette.ElevatedSurface,
+                border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPlus),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Increase",
+                        tint = FocusPalette.TextPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ToggleRow(
-    label: String,
+private fun ToggleSettingRow(
+    title: String,
     checked: Boolean,
+    accentColor: Color,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Text(
+            text = title,
+            color = FocusPalette.TextPrimary,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 10.dp),
+        )
+        NocturnalSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            accentColor = accentColor,
+        )
     }
 }
 
-@Composable
-private fun AfterSessionDialog(
-    result: AfterSessionResult,
-    onDismiss: () -> Unit,
-) {
-    val badge = when (result.celebrationTier) {
-        CelebrationTier.GOAL_COMPLETE -> "Goal 100% Celebration!"
-        CelebrationTier.MILESTONE_CONFETTI -> "Milestone ${result.crossedMilestone}% Confetti!"
-        CelebrationTier.NONE -> "Session Saved"
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("${result.percentOfGoal}% of Daily Goal · $badge") },
-        text = {
-            Column {
-                Text(result.headline, style = MaterialTheme.typography.titleSmall)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(result.subtext, style = MaterialTheme.typography.bodyMedium)
-            }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss) { Text("Done") }
-        },
-    )
+private fun formatClockCountdown(ms: Long): String {
+    val totalSec = (ms / 1_000L).coerceAtLeast(0L)
+    val mins = totalSec / 60L
+    val secs = totalSec % 60L
+    return "%02d:%02d".format(mins, secs)
 }

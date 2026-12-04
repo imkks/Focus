@@ -2,21 +2,33 @@ package com.focus.app.feature.tools
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,89 +42,272 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.core.notifications.NotificationTagEngine
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.NocturnalSwitch
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
+
+@Composable
+fun NotificationInboxScreen(
+    onBack: () -> Unit,
+    onManageBlocks: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ToolsViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(FocusPalette.Canvas)
+            .statusBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.clickable(onClick = onBack),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowBackIosNew,
+                    contentDescription = "Back",
+                    tint = FocusPalette.TextPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    text = "Inbox",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.headlineMedium,
+                )
+            }
+
+            StatusPillBadge(
+                text = if (uiState.nbEnabled) "Batching ON" else "Batching OFF",
+                accentColor = if (uiState.nbEnabled) FocusPalette.Gold else FocusPalette.TextSecondary,
+                containerColor = if (uiState.nbEnabled) FocusPalette.GoldContainer else FocusPalette.CardSurface,
+                borderColor = if (uiState.nbEnabled) FocusPalette.GoldBorder else FocusPalette.BorderHairline,
+                onClick = { viewModel.setNotificationBatchingEnabled(!uiState.nbEnabled) },
+            )
+        }
+
+        NotificationInboxSection(
+            uiState = uiState,
+            viewModel = viewModel,
+            onManageBlocks = onManageBlocks,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
 
 @Composable
 fun NotificationInboxSection(
     uiState: ToolsUiState,
     viewModel: ToolsViewModel,
+    onManageBlocks: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // 1. Saved Count + Digest Slots Card
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(FocusPalette.GoldContainer),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsOff,
+                                contentDescription = null,
+                                tint = FocusPalette.Gold,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = "Saved from ${uiState.inboxItems.size} distracting alerts",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = "Next digest: ${uiState.nextDigestSlot}",
+                                color = FocusPalette.Cyan,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+
+                    NocturnalSwitch(
+                        checked = uiState.nbEnabled,
+                        onCheckedChange = viewModel::setNotificationBatchingEnabled,
+                        accentColor = FocusPalette.Indigo,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Digest slots: ${uiState.digestSlotsFormatted}",
+                    color = FocusPalette.TextMuted,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+        }
+
+        // 2. Local Privacy Banner
+        item {
+            BentoCard(
+                containerColor = FocusPalette.MintContainer.copy(alpha = 0.4f),
+                borderColor = FocusPalette.MintBorder,
+                cornerRadius = 18.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = FocusPalette.Mint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "All notifications stay strictly private & offline on your phone.",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        // 3. Batched Notification Items
+        if (uiState.inboxItems.isEmpty()) {
+            item {
+                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                    Text(
+                        text = "Scheduled Inbox Empty",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Grant Notification Access in Permissions and enable Notification Batching to catch distracting alerts here.",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        } else {
+            items(uiState.inboxItems, key = { it.key }) { item ->
+                BentoCard(contentPadding = PaddingValues(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Notification Batching", style = MaterialTheme.typography.titleMedium)
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                text = "Digests: ${uiState.digestSlotsFormatted} (Next: ${uiState.nextDigestSlot})",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = item.title ?: item.packageName,
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            if (!item.text.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = item.text,
+                                    color = FocusPalette.TextSecondary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "${item.packageName} · ${item.tag ?: NotificationTagEngine.TAG_SCHEDULED}",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.labelSmall,
                             )
                         }
-                        Switch(
-                            checked = uiState.nbEnabled,
-                            onCheckedChange = viewModel::setNotificationBatchingEnabled,
-                        )
                     }
-                    if (uiState.inboxItems.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        OutlinedButton(onClick = viewModel::clearAllInbox) {
-                            Text("Clear All (${uiState.inboxItems.size})")
-                        }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "Open",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { viewModel.openAndDismissNotification(item.key) },
+                        )
+                        StatusPillBadge(
+                            text = "Always Instant",
+                            accentColor = FocusPalette.Indigo,
+                            containerColor = FocusPalette.IndigoContainer,
+                            borderColor = FocusPalette.IndigoBorder,
+                            onClick = { viewModel.setAppTag(item.packageName, NotificationTagEngine.TAG_INSTANT) },
+                        )
+                        StatusPillBadge(
+                            text = "Dismiss",
+                            accentColor = FocusPalette.Coral,
+                            containerColor = FocusPalette.CoralContainer,
+                            borderColor = FocusPalette.CoralBorder,
+                            onClick = { viewModel.dismissNotification(item.key) },
+                        )
                     }
                 }
             }
         }
 
-        if (uiState.inboxItems.isEmpty()) {
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Scheduled Inbox Empty", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Grant Notification Access in Permissions and toggle Notification Batching on to catch scheduled notifications here.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
+        // 4. Bottom Actions
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (onManageBlocks != null) {
+                    StatusPillBadge(
+                        text = "Manage Blocks",
+                        accentColor = FocusPalette.TextPrimary,
+                        containerColor = FocusPalette.CardSurface,
+                        borderColor = FocusPalette.BorderHairline,
+                        onClick = onManageBlocks,
+                    )
                 }
-            }
-        } else {
-            items(uiState.inboxItems, key = { it.key }) { item ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = item.title ?: item.packageName,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        if (!item.text.isNullOrBlank()) {
-                            Text(item.text, style = MaterialTheme.typography.bodySmall)
-                        }
-                        Text(
-                            text = "${item.packageName} · tag=${item.tag ?: NotificationTagEngine.TAG_SCHEDULED}",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { viewModel.openAndDismissNotification(item.key) }) {
-                                Text("Open")
-                            }
-                            TextButton(onClick = { viewModel.setAppTag(item.packageName, NotificationTagEngine.TAG_INSTANT) }) {
-                                Text("Always Instant")
-                            }
-                            TextButton(onClick = { viewModel.dismissNotification(item.key) }) {
-                                Text("Dismiss")
-                            }
-                        }
-                    }
+                if (uiState.inboxItems.isNotEmpty()) {
+                    SilkAlabasterButton(
+                        text = "Clear All Batched (${uiState.inboxItems.size})",
+                        onClick = viewModel::clearAllInbox,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }

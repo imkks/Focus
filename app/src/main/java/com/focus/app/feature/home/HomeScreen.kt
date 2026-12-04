@@ -1,36 +1,77 @@
 package com.focus.app.feature.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PersonOutline
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.core.usage.formatDurationMillis
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun HomeScreen(
     onOpenPermissions: () -> Unit,
     onOpenUsage: () -> Unit,
+    onOpenInbox: () -> Unit = {},
+    onStartFocus: () -> Unit = {},
+    onOpenStreaks: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -47,107 +88,312 @@ fun HomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val allShieldsReady = state.permissions.usageAccess && state.permissions.overlay
+    val totalUsage = state.summary.totalUsageMillis.coerceAtLeast(1L)
+    val distractingFraction = (state.summary.distractingUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
+    val productiveFraction = (state.summary.productiveUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
+    val othersFraction = (1f - distractingFraction - productiveFraction).coerceAtLeast(0f)
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .background(FocusPalette.Canvas)
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        // 1. Top Status Bar (Profile, Shields Status, Streak Pill, Inbox Bell)
         item {
-            Card(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (state.permissions.usageAccess) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.errorContainer
-                    },
-                ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Permissions (${state.permissions.grantedCount}/${state.permissions.totalCount})",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (state.permissions.usageAccess) {
-                            "Usage Access is active. Configure remaining blocking & reliability permissions."
-                        } else {
-                            "Usage Access is required to measure screen time and enforce app limits."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(onClick = onOpenPermissions) {
-                        Text("Manage Permissions")
-                    }
-                }
-            }
-        }
+                CircularIconPill(
+                    icon = Icons.Rounded.PersonOutline,
+                    contentDescription = "Profile & Permissions",
+                    onClick = onOpenPermissions,
+                )
 
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text("Today's Screen Time", style = MaterialTheme.typography.titleMedium)
-                        OutlinedButton(
-                            onClick = { viewModel.refresh(forceRefresh = true) },
-                            enabled = !state.isSyncing,
-                        ) {
-                            Text(if (state.isSyncing) "Syncing..." else "Sync Now")
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = formatDurationMillis(state.summary.totalUsageMillis),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        MetricColumn("Distracting", formatDurationMillis(state.summary.distractingUsageMillis))
-                        MetricColumn("Productive", formatDurationMillis(state.summary.productiveUsageMillis))
-                        MetricColumn("Unlocks", "${state.unlockCount}")
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedButton(onClick = onOpenUsage) {
-                        Text("View App Breakdown (${state.summary.items.size} apps)")
-                    }
-                }
-            }
-        }
-
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Before vs After Impact", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    if (state.impact.hasData) {
-                        val savedText = if (state.impact.timeSavedDailyMins >= 0) {
-                            "Saved ${state.impact.timeSavedDailyMins} min/day on distracting apps"
-                        } else {
-                            "Distracting usage +${-state.impact.timeSavedDailyMins} min/day vs baseline"
-                        }
-                        Text(savedText, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Baseline: ${state.impact.beforeRegainDistractingMins}m/day · " +
-                                "Current distracting avg: ${state.impact.afterRegainDailyDistractingMins}m/day · " +
-                                "Total saved: ${state.impact.totalHoursSaved}h",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                StatusPillBadge(
+                    text = if (allShieldsReady) {
+                        "All shields active"
                     } else {
-                        Text(
-                            text = "Impact metrics populate after syncing Usage Access history.",
-                            style = MaterialTheme.typography.bodySmall,
+                        "Shields ${state.permissions.grantedCount}/${state.permissions.totalCount}"
+                    },
+                    accentColor = if (allShieldsReady) FocusPalette.Mint else FocusPalette.Gold,
+                    containerColor = if (allShieldsReady) FocusPalette.MintContainer else FocusPalette.GoldContainer,
+                    borderColor = if (allShieldsReady) FocusPalette.MintBorder else FocusPalette.GoldBorder,
+                    leadingIcon = if (allShieldsReady) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
+                    onClick = onOpenPermissions,
+                )
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StatusPillBadge(
+                        text = "${state.permissions.grantedCount}",
+                        accentColor = FocusPalette.Gold,
+                        containerColor = FocusPalette.GoldContainer,
+                        borderColor = FocusPalette.GoldBorder,
+                        leadingIcon = Icons.Rounded.LocalFireDepartment,
+                        onClick = onOpenStreaks,
+                    )
+
+                    Box {
+                        CircularIconPill(
+                            icon = Icons.Rounded.Notifications,
+                            contentDescription = "Notification Inbox",
+                            onClick = onOpenInbox,
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(FocusPalette.Cyan)
+                                .border(1.5.dp, FocusPalette.Canvas, CircleShape),
                         )
                     }
+                }
+            }
+        }
+
+        // 2. Hero Study Goal Ring Card
+        item {
+            BentoCard(
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 22.dp),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val goalMinutes = 360L
+                    val productiveMinutes = (state.summary.productiveUsageMillis / 60_000L).coerceAtLeast(0L)
+                    val ringProgress = (productiveMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0.08f, 1f)
+
+                    StudyGoalRing(
+                        progress = ringProgress,
+                        focusedLabel = formatDurationMillis(state.summary.productiveUsageMillis),
+                        goalLabel = "Focus goal 6h",
+                        onEditGoal = onStartFocus,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                SilkAlabasterButton(
+                    text = "Start focus timer",
+                    leadingIcon = Icons.Rounded.PlayArrow,
+                    onClick = onStartFocus,
+                )
+            }
+        }
+
+        // 3. Upcoming Schedule Strip (Twilight Indigo accent)
+        item {
+            BentoCard(
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
+                onClick = onStartFocus,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Repeat,
+                                contentDescription = null,
+                                tint = FocusPalette.Indigo,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = "UPCOMING SCHEDULE",
+                                color = FocusPalette.Indigo,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp,
+                                ),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Evening Deep Study",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Tap to launch Focus Sanctuary",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = FocusPalette.IndigoContainer,
+                        border = BorderStroke(1.dp, FocusPalette.IndigoBorder),
+                        modifier = Modifier.clickable(onClick = onStartFocus),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = "Start now",
+                                color = FocusPalette.Indigo,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ArrowForward,
+                                contentDescription = null,
+                                tint = FocusPalette.Indigo,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Screen Time 3-Arc Donut Card (Coral / Mint / Slate)
+        item {
+            BentoCard(
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
+                contentPadding = PaddingValues(18.dp),
+                onClick = onOpenUsage,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "Screen Time",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = FocusPalette.ElevatedSurface,
+                            border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                        ) {
+                            Text(
+                                text = "${state.unlockCount} unlocks",
+                                color = FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = FocusPalette.ElevatedSurface,
+                        border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                        modifier = Modifier.clickable(enabled = !state.isSyncing) {
+                            viewModel.refresh(forceRefresh = true)
+                        },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Sync,
+                                contentDescription = "Sync Usage",
+                                tint = FocusPalette.Cyan,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = if (state.isSyncing) "Syncing" else "Sync",
+                                color = FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    ScreenTimeDonut(
+                        totalText = formatDurationMillis(state.summary.totalUsageMillis),
+                        distractingFraction = distractingFraction,
+                        productiveFraction = productiveFraction,
+                        othersFraction = othersFraction,
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        DonutLegendRow(
+                            dotColor = FocusPalette.Coral,
+                            value = formatDurationMillis(state.summary.distractingUsageMillis),
+                            label = "Distracting",
+                        )
+                        DonutLegendRow(
+                            dotColor = FocusPalette.Mint,
+                            value = formatDurationMillis(state.summary.productiveUsageMillis),
+                            label = "Productive",
+                        )
+                        DonutLegendRow(
+                            dotColor = FocusPalette.TextMuted,
+                            value = formatDurationMillis(
+                                (state.summary.totalUsageMillis -
+                                    state.summary.distractingUsageMillis -
+                                    state.summary.productiveUsageMillis).coerceAtLeast(0L),
+                            ),
+                            label = "Others",
+                        )
+                    }
+                }
+
+                if (state.impact.hasData) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    val savedText = if (state.impact.timeSavedDailyMins >= 0) {
+                        "Saved ${state.impact.timeSavedDailyMins}m/day vs baseline · ${state.impact.totalHoursSaved}h total"
+                    } else {
+                        "Baseline ${state.impact.beforeRegainDistractingMins}m/day · ${state.impact.totalHoursSaved}h saved"
+                    }
+                    StatusPillBadge(
+                        text = savedText,
+                        accentColor = FocusPalette.Mint,
+                        containerColor = FocusPalette.MintContainer,
+                        borderColor = FocusPalette.MintBorder,
+                        showDot = true,
+                    )
                 }
             }
         }
@@ -155,9 +401,227 @@ fun HomeScreen(
 }
 
 @Composable
-private fun MetricColumn(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium)
-        Text(value, style = MaterialTheme.typography.titleSmall)
+private fun CircularIconPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = CircleShape,
+        color = FocusPalette.CardSurface,
+        border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = FocusPalette.TextPrimary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StudyGoalRing(
+    progress: Float,
+    focusedLabel: String,
+    goalLabel: String,
+    onEditGoal: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(204.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = 15.dp.toPx()
+            val inset = strokePx / 2f + 8.dp.toPx()
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+
+            // Ambient subtle radial glow
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(FocusPalette.Mint.copy(alpha = 0.14f), Color.Transparent),
+                ),
+                radius = size.minDimension * 0.52f,
+            )
+
+            // Base ring track
+            drawArc(
+                color = FocusPalette.ElevatedSurface,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round),
+            )
+
+            // Active gradient arc (Mint -> Cyan)
+            val sweep = 360f * progress.coerceIn(0.05f, 1f)
+            drawArc(
+                brush = Brush.sweepGradient(
+                    colors = listOf(FocusPalette.Cyan, FocusPalette.Mint, FocusPalette.MintBright),
+                ),
+                startAngle = -90f,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round),
+            )
+
+            // Arc-tip indicator dot
+            val angleRad = Math.toRadians((-90f + sweep).toDouble())
+            val radius = arcSize.width / 2f
+            val tipX = center.x + (radius * cos(angleRad)).toFloat()
+            val tipY = center.y + (radius * sin(angleRad)).toFloat()
+            drawCircle(
+                color = FocusPalette.Cyan,
+                radius = 9.dp.toPx(),
+                center = Offset(tipX, tipY),
+            )
+            drawCircle(
+                color = FocusPalette.Canvas,
+                radius = 4.dp.toPx(),
+                center = Offset(tipX, tipY),
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = focusedLabel,
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 32.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onEditGoal)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = goalLabel,
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = "Edit Goal",
+                    tint = FocusPalette.TextMuted,
+                    modifier = Modifier.size(12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenTimeDonut(
+    totalText: String,
+    distractingFraction: Float,
+    productiveFraction: Float,
+    othersFraction: Float,
+) {
+    Box(
+        modifier = Modifier.size(118.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = 13.dp.toPx()
+            val inset = strokePx / 2f + 4.dp.toPx()
+            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+            val topLeft = Offset(inset, inset)
+
+            drawArc(
+                color = FocusPalette.ElevatedSurface,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx),
+            )
+
+            var currentAngle = -90f
+            val segments = listOf(
+                distractingFraction to FocusPalette.Coral,
+                productiveFraction to FocusPalette.Mint,
+                othersFraction to FocusPalette.TextMuted,
+            )
+            segments.forEach { (fraction, color) ->
+                val sweep = (fraction * 360f).coerceAtLeast(if (fraction > 0f) 6f else 0f)
+                if (sweep > 0f) {
+                    drawArc(
+                        color = color,
+                        startAngle = currentAngle,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                    currentAngle += sweep
+                }
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = totalText,
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum",
+                ),
+            )
+            Text(
+                text = "Today",
+                color = FocusPalette.TextMuted,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DonutLegendRow(
+    dotColor: Color,
+    value: String,
+    label: String,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(dotColor),
+        )
+        Column {
+            Text(
+                text = value,
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            )
+            Text(
+                text = label,
+                color = FocusPalette.TextMuted,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }

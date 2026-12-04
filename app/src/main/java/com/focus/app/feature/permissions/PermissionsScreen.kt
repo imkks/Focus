@@ -5,35 +5,62 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.focus.app.core.permissions.PermissionManager
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.RegaMascotVector
+import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
 
 private data class PermissionRowItem(
     val title: String,
@@ -51,6 +78,7 @@ fun PermissionsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var snapshot by remember { mutableStateOf(permissionManager.getSnapshot()) }
+    var selectedGoalHours by rememberSaveable { mutableIntStateOf(6) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -77,32 +105,32 @@ fun PermissionsScreen(
 
     val rows = listOf(
         PermissionRowItem(
-            title = "Usage Access (Required)",
-            description = "Reads foreground app events via UsageStatsManager.",
+            title = "Usage Access",
+            description = "Measures screen time & app limits locally.",
             granted = snapshot.usageAccess,
             onOpen = { launch(permissionManager.usageAccessIntent()) },
         ),
         PermissionRowItem(
-            title = "Display Over Other Apps",
-            description = "Shows app-limit, reality-check, and focus overlays.",
+            title = "Display Over Apps",
+            description = "Shows mindful breathing & limit overlays.",
             granted = snapshot.overlay,
             onOpen = { launch(permissionManager.overlayIntent()) },
         ),
         PermissionRowItem(
-            title = "Accessibility Service",
-            description = "Detects Shorts/Reels, website URLs, YouTube study mode, and bypass attempts.",
+            title = "Accessibility Shield",
+            description = "Blocks Shorts/Reels, websites & bypasses.",
             granted = snapshot.accessibility,
             onOpen = { launch(permissionManager.accessibilityIntent()) },
         ),
         PermissionRowItem(
             title = "Notification Access",
-            description = "Batches distracting notifications and suppresses them during focus.",
+            description = "Batches distracting alerts offline.",
             granted = snapshot.notificationListener,
             onOpen = { launch(permissionManager.notificationListenerIntent()) },
         ),
         PermissionRowItem(
             title = "Post Notifications",
-            description = "Required for focus timer, batched digests, and monitor service.",
+            description = "Powers focus timer & scheduled digests.",
             granted = snapshot.postNotifications,
             onOpen = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -114,91 +142,403 @@ fun PermissionsScreen(
         ),
         PermissionRowItem(
             title = "Alarms & Reminders",
-            description = "Schedules exact Pomodoro transitions and Zen schedules.",
+            description = "Triggers exact Pomodoro & C68 schedules.",
             granted = snapshot.exactAlarms,
             onOpen = { launch(permissionManager.exactAlarmIntent()) },
         ),
         PermissionRowItem(
             title = "Unrestricted Battery",
-            description = "Prevents OEM background killers from stopping usage & limit monitoring.",
+            description = "Keeps shields active in the background.",
             granted = snapshot.batteryOptimizationIgnored,
             onOpen = { launch(permissionManager.batteryOptimizationIntent()) },
         ),
     )
 
-    Column(
+    val progressRatio = (snapshot.grantedCount.toFloat() / snapshot.totalCount.coerceAtLeast(1)).coerceIn(0.15f, 1f)
+
+    LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas)
+            .statusBarsPadding(),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Permissions (${snapshot.grantedCount}/${snapshot.totalCount})",
-                style = MaterialTheme.typography.titleLarge,
-            )
-            OutlinedButton(onClick = onBack) {
-                Text("Done")
+        // 1. Progress Bar & Done
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(FocusPalette.ElevatedSurface),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progressRatio)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(FocusPalette.Mint, FocusPalette.Cyan),
+                                ),
+                            ),
+                    )
+                }
+                Text(
+                    text = "Done",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onBack)
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
+                )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        // 2. Rega Coach Quote Bubble
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(FocusPalette.CardSurface)
+                        .border(1.5.dp, FocusPalette.Mint, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    RegaMascotVector(size = 60.dp, mood = RegaMood.HAPPY)
+                }
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(rows, key = { it.title }) { row ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(18.dp),
+                    color = FocusPalette.ElevatedSurface,
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                ) {
+                    Text(
+                        text = "\"Cracking your goal takes two things: studying consistently and avoiding distractions.\"",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(14.dp),
+                    )
+                }
+            }
+        }
+
+        // 3. Exam Story Odds Card
+        item {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "19,99,895",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Text(
+                            text = "students appeared",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "64,121",
+                            color = FocusPalette.Coral,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Text(
+                            text = "Govt MBBS seats",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                StatusPillBadge(
+                    text = "Only 3% chance — Protect every hour",
+                    accentColor = FocusPalette.Gold,
+                    containerColor = FocusPalette.GoldContainer,
+                    borderColor = FocusPalette.GoldBorder,
+                    leadingIcon = Icons.Rounded.Verified,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        // 4. Before Focus vs With Focus Split
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BentoCard(
+                    modifier = Modifier.weight(1f),
+                    containerColor = FocusPalette.CoralContainer.copy(alpha = 0.6f),
+                    borderColor = FocusPalette.CoralBorder,
+                    contentPadding = PaddingValues(14.dp),
+                ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(row.title, style = MaterialTheme.typography.titleSmall)
-                            Text(row.description, style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                text = if (row.granted) "Granted" else "Not granted",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (row.granted) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.error
-                                },
-                            )
-                        }
-                        Button(onClick = row.onOpen) {
-                            Text(if (row.granted) "Settings" else "Grant")
+                        Text(
+                            text = "Before Focus",
+                            color = FocusPalette.Coral,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        StatusPillBadge(
+                            text = "F-",
+                            accentColor = FocusPalette.Coral,
+                            containerColor = FocusPalette.CoralContainer,
+                            borderColor = FocusPalette.CoralBorder,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        RegaMascotVector(size = 56.dp, mood = RegaMood.WORRIED)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "6h+ Reels & distractions",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+
+                BentoCard(
+                    modifier = Modifier.weight(1f),
+                    containerColor = FocusPalette.MintContainer.copy(alpha = 0.6f),
+                    borderColor = FocusPalette.MintBorder,
+                    contentPadding = PaddingValues(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "With Focus",
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        StatusPillBadge(
+                            text = "A+",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        RegaMascotVector(size = 56.dp, mood = RegaMood.HAPPY)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "${selectedGoalHours}h Daily Deep Study",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        // 5. Daily Study Goal Selector
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Choose your daily study goal",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf(2, 4, 6, 8).forEach { hours ->
+                        val selected = selectedGoalHours == hours
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { selectedGoalHours = hours },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) FocusPalette.Indigo else FocusPalette.CardSurface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) FocusPalette.Indigo else FocusPalette.BorderHairline,
+                            ),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "${hours}h",
+                                    color = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
 
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+        // 6. Setup On-Device Shields Checklist
+        item {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Setup on-device shields",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.Shield,
+                        contentDescription = null,
+                        tint = FocusPalette.Mint,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${snapshot.grantedCount} of ${snapshot.totalCount} shields granted",
+                    color = FocusPalette.TextMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rows.forEach { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = row.onOpen)
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (row.granted) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                                    contentDescription = null,
+                                    tint = if (row.granted) FocusPalette.Mint else FocusPalette.Gold,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = row.title,
+                                        color = FocusPalette.TextPrimary,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = row.description,
+                                        color = FocusPalette.TextMuted,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            if (row.granted) {
+                                Text(
+                                    text = "Ready",
+                                    color = FocusPalette.Mint,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            } else {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = FocusPalette.Gold,
+                                ) {
+                                    Text(
+                                        text = "Tap to Fix",
+                                        color = FocusPalette.SilkAlabasterInk,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // OEM Autostart row
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { launch(permissionManager.resolveOemAutostartIntent()) }
+                            .padding(vertical = 4.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text("OEM Autostart / Background", style = MaterialTheme.typography.titleSmall)
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                             Text(
-                                "Opens Xiaomi, Oppo, Realme, Vivo, Huawei, OnePlus, or Asus startup settings.",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "OEM Autostart / Background",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = "Prevents Xiaomi, Oppo, Vivo & OnePlus battery kills",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.bodyMedium,
                             )
                         }
-                        OutlinedButton(onClick = { launch(permissionManager.resolveOemAutostartIntent()) }) {
-                            Text("Open")
-                        }
+                        Text(
+                            text = "Open",
+                            color = FocusPalette.Cyan,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
             }
+        }
+
+        // 7. Continue CTA
+        item {
+            Spacer(modifier = Modifier.height(4.dp))
+            SilkAlabasterButton(
+                text = "Continue to Home Dashboard",
+                leadingIcon = Icons.Rounded.ArrowForward,
+                onClick = onBack,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
