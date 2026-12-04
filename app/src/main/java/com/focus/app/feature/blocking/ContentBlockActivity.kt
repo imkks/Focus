@@ -1,0 +1,145 @@
+package com.focus.app.feature.blocking
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.focus.app.core.database.dao.BlockingDao
+import com.focus.app.core.database.entity.PMAllowedWebsiteEntity
+import com.focus.app.core.database.entity.ProductiveModeChannelMetaEntity
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Intervention screen for Shorts/Reels blocking, Website blocking, and YouTube/Browser Study Mode.
+ */
+@AndroidEntryPoint
+class ContentBlockActivity : ComponentActivity() {
+
+    @Inject lateinit var blockingDao: BlockingDao
+
+    companion object {
+        const val KIND_SHORTS = "SHORTS"
+        const val KIND_WEBSITE = "WEBSITE"
+        const val KIND_PM_YT = "PM_YT"
+        const val KIND_PM_WEBSITE = "PM_WEBSITE"
+
+        private const val EXTRA_TITLE = "extra_title"
+        private const val EXTRA_SUBTITLE = "extra_subtitle"
+        private const val EXTRA_APP_ID = "extra_app_id"
+        private const val EXTRA_KIND = "extra_kind"
+        private const val EXTRA_TARGET = "extra_target"
+
+        fun createIntent(
+            context: Context,
+            title: String,
+            subtitle: String,
+            appId: String,
+            blockKind: String,
+            targetValue: String,
+        ): Intent {
+            return Intent(context, ContentBlockActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_TITLE, title)
+                putExtra(EXTRA_SUBTITLE, subtitle)
+                putExtra(EXTRA_APP_ID, appId)
+                putExtra(EXTRA_KIND, blockKind)
+                putExtra(EXTRA_TARGET, targetValue)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Content Blocked"
+        val subtitle = intent.getStringExtra(EXTRA_SUBTITLE).orEmpty()
+        val kind = intent.getStringExtra(EXTRA_KIND) ?: KIND_SHORTS
+        val target = intent.getStringExtra(EXTRA_TARGET).orEmpty()
+
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Text(title, style = MaterialTheme.typography.headlineSmall)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(
+                                    onClick = { goHome() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text("Back to Focus")
+                                }
+                                if ((kind == KIND_PM_YT || kind == KIND_PM_WEBSITE) && target.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    OutlinedButton(
+                                        onClick = { allowTargetAndFinish(kind, target) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Mark \"$target\" as Study Allowlist")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun allowTargetAndFinish(kind: String, target: String) {
+        val now = System.currentTimeMillis()
+        lifecycleScope.launch {
+            if (kind == KIND_PM_WEBSITE) {
+                blockingDao.upsertAllowedWebsite(PMAllowedWebsiteEntity(domainName = target, createdAt = now))
+            } else if (kind == KIND_PM_YT) {
+                blockingDao.upsertChannelMeta(
+                    ProductiveModeChannelMetaEntity(
+                        channelId = "",
+                        keyWord = target,
+                        channelHandle = if (target.startsWith("@")) target else "",
+                        subscriberCount = 0L,
+                        thumbnailUrl = "",
+                        createdAt = now,
+                        isProductive = true,
+                    ),
+                )
+            }
+            finish()
+        }
+    }
+
+    private fun goHome() {
+        val home = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(home)
+        finish()
+    }
+}

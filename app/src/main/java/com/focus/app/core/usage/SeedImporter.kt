@@ -9,10 +9,14 @@ import com.focus.app.R
 import com.focus.app.core.config.FocusDefaults
 import com.focus.app.core.database.SeedMetaDao
 import com.focus.app.core.database.SeedMetaEntity
+import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.dao.UsageDao
 import com.focus.app.core.database.entity.DistractingAppEntity
 import com.focus.app.core.database.entity.InstalledAppMetaEntity
+import com.focus.app.core.database.entity.PMAllowedWebsiteEntity
+import com.focus.app.core.database.entity.ProductiveModeChannelMetaEntity
 import com.focus.app.core.database.entity.RegainAppCategoryEntity
+import com.focus.app.core.database.entity.WebsiteMetaDataEntity
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
@@ -34,14 +38,34 @@ private data class OfflineCategoryWrapper(
     @SerializedName("data") val data: List<SeedAppRow>?,
 )
 
+private data class SeedWebsiteRow(
+    @SerializedName("domain") val domain: String,
+    @SerializedName("category") val category: String?,
+    @SerializedName("favicon_url") val faviconUrl: String?,
+)
+
+private data class SeedYtChannelRow(
+    @SerializedName("channel_id") val channelId: String?,
+    @SerializedName("title") val title: String?,
+    @SerializedName("handle") val handle: String?,
+    @SerializedName("subscriber_count") val subscriberCount: String?,
+    @SerializedName("is_productive") val isProductive: Boolean?,
+)
+
+private data class SeedProductiveChannelRow(
+    @SerializedName("channel_name") val channelName: String?,
+    @SerializedName("is_productive") val isProductive: Int?,
+)
+
 /**
- * Imports bundled app-category seed datasets on first launch and keeps
- * installed_apps_meta + distracting_apps synchronized with PackageManager.
+ * Imports bundled app-category, website, and YouTube channel seed datasets on first launch
+ * and keeps installed_apps_meta + distracting_apps synchronized with PackageManager.
  */
 @Singleton
 class SeedImporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val usageDao: UsageDao,
+    private val blockingDao: BlockingDao,
     private val seedMetaDao: SeedMetaDao,
     private val gson: Gson,
 ) {
@@ -49,12 +73,16 @@ class SeedImporter @Inject constructor(
 
     companion object {
         private const val APPS_SEED_KEY = "apps_seed_v1"
-        private const val APPS_SEED_VERSION = "1"
+        private const val WEBSITES_SEED_KEY = "websites_seed_v1"
+        private const val YT_CHANNELS_SEED_KEY = "yt_channels_seed_v1"
+        private const val SEED_VERSION = "1"
     }
 
     suspend fun ensureSeededAndRefreshInstalledApps() = withContext(Dispatchers.IO) {
         mutex.withLock {
             importAppCategoriesIfNeeded()
+            importWebsitesIfNeeded()
+            importYouTubeChannelsIfNeeded()
             refreshInstalledAppsInternal()
         }
     }
@@ -101,9 +129,117 @@ class SeedImporter @Inject constructor(
             seedMetaDao.upsert(
                 SeedMetaEntity(
                     datasetKey = APPS_SEED_KEY,
-                    version = APPS_SEED_VERSION,
+                    version = SEED_VERSION,
                     rowCount = merged.size,
                     importedAt = System.currentTimeMillis(),
+                ),
+            )
+        }
+    }
+
+    private suspend fun importWebsitesIfNeeded() {
+        val existing = seedMetaDao.getByKey(WEBSITES_SEED_KEY)
+        if (existing != null && blockingDao.getWebsiteMetaCount() > 0) return
+
+        val now = System.currentTimeMillis()
+        val rows: List<SeedWebsiteRow> = runCatching {
+            context.assets.open("seed/websites.json").bufferedReader().use { reader ->
+                val listType = object : TypeToken<List<SeedWebsiteRow>>() {}.type
+                gson.fromJson<List<SeedWebsiteRow>>(reader, listType) ?: emptyList()
+            }
+        }.getOrElse { emptyList() }
+
+        if (rows.isNotEmpty()) {
+            val metaEntities = rows.map { row ->
+                WebsiteMetaDataEntity(
+                    domainName = row.domain.trim().lowercase(),
+                    category = row.category,
+                    thumbnailUrl = row.faviconUrl ?: "",
+                    createdAt = now,
+                )
+            }
+            metaEntities.chunked(200).forEach { blockingDao.upsertWebsiteMetaBatch(it) }
+
+            if (blockingDao.getAllowedWebsiteCount() == 0) {
+                val allowed = rows
+                    .filter { it.category.equals("productive", ignoreCase = true) }
+                    .map { PMAllowedWebsiteEntity(domainName = it.domain.trim().lowercase(), createdAt = now) }
+                if (allowed.isNotEmpty()) {
+                    blockingDao.upsertAllowedWebsitesBatch(allowed)
+                }
+            }
+
+            seedMetaDao.upsert(
+                SeedMetaEntity(
+                    datasetKey = WEBSITES_SEED_KEY,
+                    version = SEED_VERSION,
+                    rowCount = metaEntities.size,
+                    importedAt = now,
+                ),
+            )
+        }
+    }
+
+    private suspend fun importYouTubeChannelsIfNeeded() {
+        val existing = seedMetaDao.getByKey(YT_CHANNELS_SEED_KEY)
+        if (existing != null && blockingDao.getChannelMetaCount() > 0) return
+
+        val now = System.currentTimeMillis()
+        val merged = linkedMapOf<String, ProductiveModeChannelMetaEntity>()
+
+        runCatching {
+            context.assets.open("seed/productive_channels.json").bufferedReader().use { reader ->
+                val listType = object : TypeToken<List<SeedProductiveChannelRow>>() {}.type
+                val rows: List<SeedProductiveChannelRow> = gson.fromJson(reader, listType) ?: emptyList()
+                rows.forEach { row ->
+                    val name = row.channelName?.trim().orEmpty()
+                    if (name.isNotEmpty()) {
+                        merged[name] = ProductiveModeChannelMetaEntity(
+                            channelId = "",
+                            keyWord = name,
+                            channelHandle = "",
+                            subscriberCount = 0L,
+                            thumbnailUrl = "",
+                            createdAt = now,
+                            isProductive = (row.isProductive ?: 1) == 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        runCatching {
+            context.assets.open("seed/youtube_channels.json").bufferedReader().use { reader ->
+                val listType = object : TypeToken<List<SeedYtChannelRow>>() {}.type
+                val rows: List<SeedYtChannelRow> = gson.fromJson(reader, listType) ?: emptyList()
+                rows.forEach { row ->
+                    val title = row.title?.trim().orEmpty()
+                    if (title.isNotEmpty()) {
+                        val prev = merged[title]
+                        merged[title] = ProductiveModeChannelMetaEntity(
+                            channelId = row.channelId ?: "",
+                            keyWord = title,
+                            channelHandle = row.handle ?: "",
+                            subscriberCount = row.subscriberCount?.toLongOrNull() ?: 0L,
+                            thumbnailUrl = "",
+                            createdAt = now,
+                            isProductive = row.isProductive ?: prev?.isProductive,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (merged.isNotEmpty()) {
+            merged.values.chunked(500).forEach { batch ->
+                blockingDao.upsertChannelMetaBatch(batch)
+            }
+            seedMetaDao.upsert(
+                SeedMetaEntity(
+                    datasetKey = YT_CHANNELS_SEED_KEY,
+                    version = SEED_VERSION,
+                    rowCount = merged.size,
+                    importedAt = now,
                 ),
             )
         }

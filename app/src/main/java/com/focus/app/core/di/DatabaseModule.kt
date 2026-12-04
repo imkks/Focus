@@ -6,7 +6,10 @@ import androidx.room.Room
 import com.focus.app.core.database.FocusDatabase
 import com.focus.app.core.database.SeedMetaDao
 import com.focus.app.core.database.dao.AppLimitDao
+import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.dao.FeatureStatusDao
+import com.focus.app.core.database.dao.FocusDao
+import com.focus.app.core.database.dao.GrowthDao
 import com.focus.app.core.database.dao.PhoneUnlockDao
 import com.focus.app.core.database.dao.UsageDao
 import com.google.gson.Gson
@@ -50,6 +53,15 @@ object DatabaseModule {
 
     @Provides
     fun provideAppLimitDao(database: FocusDatabase): AppLimitDao = database.appLimitDao()
+
+    @Provides
+    fun provideBlockingDao(database: FocusDatabase): BlockingDao = database.blockingDao()
+
+    @Provides
+    fun provideFocusDao(database: FocusDatabase): FocusDao = database.focusDao()
+
+    @Provides
+    fun provideGrowthDao(database: FocusDatabase): GrowthDao = database.growthDao()
 
     @Provides
     @Singleton

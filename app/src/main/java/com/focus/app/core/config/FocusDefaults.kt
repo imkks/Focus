@@ -142,6 +142,9 @@ object FocusDefaults {
         "com.miui.permcenter.privacymanager.SpecialPermissionInterceptActivity",
         "com.focus.app.feature.limits.OverlayActivity",
         "com.focus.app.feature.limits.ProxyLauncherActivity",
+        "com.focus.app.feature.blocking.ContentBlockActivity",
+        "com.focus.app.feature.blocking.BlockProtectionActivity",
+        "com.focus.app.feature.focus.FTOverlayActivity",
     )
 
     val UNSUPPORTED_APPS = setOf(

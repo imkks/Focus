@@ -1,0 +1,631 @@
+package com.focus.app.core.focus
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.content.ContextCompat
+import com.focus.app.core.config.FocusDefaults
+import com.focus.app.core.database.dao.FocusDao
+import com.focus.app.core.database.dao.UsageDao
+import com.focus.app.core.database.entity.FocusScheduleConfigEntity
+import com.focus.app.core.database.entity.FocusScheduleDayWiseEntity
+import com.focus.app.core.database.entity.FocusScheduleDeleteEntryEntity
+import com.focus.app.core.database.entity.FocusTimerAllowedAppEntity
+import com.focus.app.core.database.entity.FocusTimerAppRestrictionEntity
+import com.focus.app.core.database.entity.FocusTimerConfigEntity
+import com.focus.app.core.database.entity.FocusTimerEventEntity
+import com.focus.app.core.database.entity.FocusTimerSessionAppUsageEntity
+import com.focus.app.core.database.entity.FocusTimerSessionEntity
+import com.focus.app.core.database.entity.FocusTimerSessionStatsEntity
+import com.focus.app.core.database.entity.FtUserTagEntity
+import com.focus.app.core.database.entity.MusicFileLastPlayedEntity
+import com.focus.app.core.monitor.ActiveFocusSessionSnapshot
+import com.focus.app.core.usage.UsageSyncManager
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class LocalFocusRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val focusDao: FocusDao,
+    private val usageDao: UsageDao,
+    private val statsEngine: FocusSessionStatsEngine,
+    private val pomodoroEngine: PomodoroEngine,
+    private val afterSessionEngine: AfterSessionEngine,
+    private val scheduleEngine: FocusScheduleEngine,
+    private val alarmScheduler: FocusAlarmScheduler,
+    private val usageSyncManager: UsageSyncManager,
+    private val gson: Gson,
+) : FocusRepository {
+
+    private data class SeedMusicJson(
+        val key: String = "",
+        val name: String = "",
+        val url: String = "",
+    )
+
+    private val initMutex = Mutex()
+    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+
+    override suspend fun ensureInitialized() = withContext(Dispatchers.IO) {
+        initMutex.withLock {
+            if (focusDao.getTags().isEmpty()) {
+                val now = System.currentTimeMillis()
+                val defaults = listOf(
+                    FtUserTagEntity(id = 1L, tagName = "Study", colorHex = "#4CAF50", isDefault = true, createdAt = now),
+                    FtUserTagEntity(id = 2L, tagName = "Work", colorHex = "#2196F3", isDefault = true, createdAt = now),
+                    FtUserTagEntity(id = 3L, tagName = "Reading", colorHex = "#9C27B0", isDefault = true, createdAt = now),
+                    FtUserTagEntity(id = 4L, tagName = "Coding", colorHex = "#FF9800", isDefault = true, createdAt = now),
+                    FtUserTagEntity(id = 5L, tagName = "Deep Focus", colorHex = "#009688", isDefault = true, createdAt = now),
+                )
+                focusDao.upsertDefaultTags(defaults)
+            }
+            if (focusDao.getConfig() == null) {
+                focusDao.upsertConfig(FocusTimerConfigEntity())
+            }
+            if (focusDao.getAllowedApps().isEmpty()) {
+                val now = System.currentTimeMillis()
+                val installedDistracting = usageDao.getInstalledDistractingAppIds().toSet()
+                val seeds = (installedDistracting + FocusDefaults.PRE_SELECTED_DISTRACTING_APPS)
+                seeds.forEach { appId ->
+                    val control = if (appId in FocusDefaults.YOUTUBE_PACKAGES) {
+                        AppAccessControl.RESTRICTED.name
+                    } else {
+                        AppAccessControl.BLOCKED.name
+                    }
+                    focusDao.upsertAllowedApp(FocusTimerAllowedAppEntity(appId, control, now))
+                }
+                FocusDefaults.YOUTUBE_PACKAGES.forEach { ytPkg ->
+                    focusDao.upsertRestriction(
+                        FocusTimerAppRestrictionEntity(
+                            appId = ytPkg,
+                            restrictionType = AppRestrictionType.YOUTUBE_SHORTS.name,
+                            isEnabled = true,
+                            updatedAt = now,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    override fun observeConfig(): Flow<FocusTimerConfigEntity?> = flow {
+        ensureInitialized()
+        emitAll(focusDao.observeConfig())
+    }
+
+    override fun observeTags(): Flow<List<FtUserTagEntity>> = flow {
+        ensureInitialized()
+        emitAll(focusDao.observeTags())
+    }
+
+    override fun observeActiveSession(): Flow<FocusTimerSessionEntity?> = focusDao.observeActiveSession()
+
+    override fun observeEventsForSession(sessionId: Long): Flow<List<FocusTimerEventEntity>> {
+        return focusDao.observeEventsForSession(sessionId)
+    }
+
+    override fun observeRecentSessions(limit: Int): Flow<List<FocusTimerSessionEntity>> {
+        return focusDao.observeRecentSessions(limit)
+    }
+
+    override fun observeTodayNetFocusMs(): Flow<Long> {
+        val todayKey = synchronized(dateFormat) { dateFormat.format(Date()) }
+        return focusDao.observeTotalNetFocusForDate(todayKey)
+    }
+
+    override fun observeAllowedApps(): Flow<List<FocusTimerAllowedAppEntity>> = flow {
+        ensureInitialized()
+        emitAll(focusDao.observeAllowedApps())
+    }
+
+    override fun observeRestrictions(): Flow<List<FocusTimerAppRestrictionEntity>> = flow {
+        ensureInitialized()
+        emitAll(focusDao.observeRestrictions())
+    }
+
+    override fun observeSchedules(): Flow<List<FocusScheduleConfigEntity>> = focusDao.observeActiveSchedules()
+
+    override suspend fun getConfig(): FocusTimerConfigEntity {
+        ensureInitialized()
+        return focusDao.getConfig() ?: FocusTimerConfigEntity()
+    }
+
+    override suspend fun updateConfig(transform: (FocusTimerConfigEntity) -> FocusTimerConfigEntity) {
+        val current = getConfig()
+        focusDao.upsertConfig(transform(current).copy(id = 1))
+    }
+
+    override suspend fun addTag(name: String, colorHex: String): Long {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return 1L
+        ensureInitialized()
+        val id = focusDao.insertTag(
+            FtUserTagEntity(
+                tagName = trimmed,
+                colorHex = colorHex,
+                isDefault = false,
+            ),
+        )
+        return if (id > 0L) id else (focusDao.getTags().firstOrNull { it.tagName.equals(trimmed, true) }?.id ?: 1L)
+    }
+
+    override suspend fun getMusicCatalog(): List<MusicTrack> = withContext(Dispatchers.IO) {
+        val noSound = MusicTrack(
+            id = "NO_SOUND",
+            title = "No Sound",
+            subtitle = "Silent focus session",
+            category = "None",
+            localFileName = "",
+            remoteUrl = "",
+        )
+        val parsed = runCatching {
+            context.assets.open("seed/music.json").bufferedReader().use { reader ->
+                val listType = object : TypeToken<List<SeedMusicJson>>() {}.type
+                val items: List<SeedMusicJson> = gson.fromJson(reader, listType) ?: emptyList()
+                items.filter { it.key.isNotBlank() }.map { item ->
+                    val cat = when {
+                        item.key.startsWith("binaural") -> "Binaural"
+                        item.key.endsWith("noise") -> "Noise"
+                        else -> "Ambience"
+                    }
+                    MusicTrack(
+                        id = item.key,
+                        title = item.name.ifBlank { item.key },
+                        subtitle = "$cat · Offline/Local Ready",
+                        category = cat,
+                        localFileName = "${item.key}.mp3",
+                        remoteUrl = item.url,
+                    )
+                }
+            }
+        }.getOrElse { emptyList() }
+        listOf(noSound) + parsed
+    }
+
+    override suspend fun markMusicPlayed(musicId: String) {
+        focusDao.upsertMusicLastPlayed(MusicFileLastPlayedEntity(musicId, System.currentTimeMillis()))
+        updateConfig { it.copy(selectedMusicId = musicId) }
+    }
+
+    override suspend fun setAppAccessControl(appId: String, control: AppAccessControl) {
+        focusDao.upsertAllowedApp(FocusTimerAllowedAppEntity(appId, control.name, System.currentTimeMillis()))
+    }
+
+    override suspend fun setAppRestriction(appId: String, type: AppRestrictionType, enabled: Boolean) {
+        val now = System.currentTimeMillis()
+        focusDao.upsertRestriction(FocusTimerAppRestrictionEntity(appId, type.name, enabled, now))
+        // Apply implication rule immediately
+        if (enabled && type == AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS) {
+            focusDao.upsertRestriction(
+                FocusTimerAppRestrictionEntity(appId, AppRestrictionType.YOUTUBE_SHORTS.name, true, now),
+            )
+        }
+    }
+
+    override suspend fun getActiveSession(): FocusTimerSessionEntity? = focusDao.getActiveSession()
+
+    override suspend fun getEventsForSession(sessionId: Long): List<FocusTimerEventEntity> {
+        return focusDao.getEventsForSession(sessionId)
+    }
+
+    override suspend fun getActiveFocusSessionSnapshot(nowMs: Long): ActiveFocusSessionSnapshot {
+        val allowedEntries = focusDao.getAllowedApps()
+        val blocked = mutableSetOf<String>()
+        val restricted = mutableSetOf<String>()
+        val allowedSet = mutableSetOf<String>()
+
+        allowedEntries.forEach { entry ->
+            when (AppAccessControl.fromString(entry.accessControl)) {
+                AppAccessControl.BLOCKED -> blocked.add(entry.appId)
+                AppAccessControl.RESTRICTED -> restricted.add(entry.appId)
+                AppAccessControl.ALLOWED -> allowedSet.add(entry.appId)
+            }
+        }
+        // Fallback default distracting apps if table wasn't populated
+        if (allowedEntries.isEmpty()) {
+            blocked.addAll(FocusDefaults.PRE_SELECTED_DISTRACTING_APPS)
+        }
+
+        val activeSession = focusDao.getActiveSession()
+        if (activeSession != null) {
+            val events = focusDao.getEventsForSession(activeSession.id)
+            val pomState = pomodoroEngine.evaluateCurrentPhase(activeSession, events, nowMs)
+            val isOnBreak = pomState.phase == PomodoroPhase.SHORT_BREAK ||
+                pomState.phase == PomodoroPhase.LONG_BREAK
+            val isPaused = pomState.phase == PomodoroPhase.PAUSED
+            return ActiveFocusSessionSnapshot(
+                isActive = !isPaused,
+                isOnBreak = isOnBreak,
+                isPaused = isPaused,
+                isLauncherBlocked = activeSession.isLauncherBlocked,
+                blockedApps = blocked,
+                restrictedApps = restricted,
+            )
+        }
+
+        // Fallback: check if any Focus Schedule window is active right now
+        val schedules = focusDao.getActiveSchedules()
+        for (schedule in schedules) {
+            val deletedKeys = focusDao.getDeletedEntriesForSchedule(schedule.id)
+                .map { it.deletedDateKey }
+                .toSet()
+            val window = scheduleEngine.computeActiveWindow(schedule, nowMs, deletedKeys)
+            if (window != null) {
+                return ActiveFocusSessionSnapshot(
+                    isActive = true,
+                    isOnBreak = false,
+                    isPaused = false,
+                    isLauncherBlocked = schedule.isLauncherBlocked,
+                    blockedApps = blocked,
+                    restrictedApps = restricted,
+                )
+            }
+        }
+
+        return ActiveFocusSessionSnapshot()
+    }
+
+    override suspend fun startSessionFromConfig(
+        scheduleId: Long?,
+        overrideDurationMs: Long?,
+    ): FocusTimerSessionEntity = withContext(Dispatchers.IO) {
+        ensureInitialized()
+        val existing = focusDao.getActiveSession()
+        if (existing != null) {
+            endSession(existing.id, markDeleted = false)
+        }
+
+        val config = getConfig()
+        val now = System.currentTimeMillis()
+        val mode = if (scheduleId != null) FocusMode.TIMER else FocusMode.fromString(config.defaultMode)
+        val durationMs = overrideDurationMs ?: config.timerDurationMs
+        val expectedEnd = if (mode == FocusMode.STOPWATCH) null else now + durationMs
+
+        val schedule = scheduleId?.let { focusDao.getScheduleById(it) }
+        val session = FocusTimerSessionEntity(
+            tagId = schedule?.tagId ?: config.selectedTagId,
+            mode = mode.name,
+            status = FocusSessionStatus.ACTIVE.name,
+            startTime = now,
+            expectedEndTime = expectedEnd,
+            durationMs = durationMs,
+            breakDurationMs = config.breakDurationMs,
+            longBreakDurationMs = config.longBreakDurationMs,
+            breaksAllowed = config.breaksAllowed,
+            pomodoroRoundsPerCycle = config.pomodoroRoundsPerCycle,
+            isStrictMode = schedule?.isStrictMode ?: config.isStrictMode,
+            isLauncherBlocked = schedule?.isLauncherBlocked ?: config.isLauncherBlocked,
+            isUninstallBlocked = config.isUninstallBlocked,
+            isNotificationsBlocked = schedule?.isNotificationsBlocked ?: config.isNotificationsBlocked,
+            scheduleId = scheduleId,
+            createdAt = now,
+        )
+        val insertedId = focusDao.insertSession(session)
+        val savedSession = session.copy(id = insertedId)
+
+        if (schedule != null && expectedEnd != null) {
+            val todayKey = synchronized(dateFormat) { dateFormat.format(Date(now)) }
+            focusDao.insertScheduleDayWise(
+                FocusScheduleDayWiseEntity(
+                    scheduleId = schedule.id,
+                    dateKey = todayKey,
+                    scheduledStartMs = now,
+                    scheduledEndMs = expectedEnd,
+                    status = "ACTIVE",
+                ),
+            )
+        }
+
+        val triggerAt = if (mode == FocusMode.STOPWATCH) null else expectedEnd
+        alarmScheduler.scheduleSessionAlarms(savedSession, triggerAt)
+        startTimerNotificationService()
+        savedSession
+    }
+
+    override suspend fun pauseSession(sessionId: Long) = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext
+        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
+        val now = System.currentTimeMillis()
+        focusDao.insertEvent(
+            FocusTimerEventEntity(
+                sessionId = sessionId,
+                eventType = FocusEventType.FT_PAUSE_EVENT.code,
+                timestamp = now,
+            ),
+        )
+        alarmScheduler.scheduleSessionAlarms(session, null)
+    }
+
+    override suspend fun resumeSession(sessionId: Long) = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext
+        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
+        val now = System.currentTimeMillis()
+        focusDao.insertEvent(
+            FocusTimerEventEntity(
+                sessionId = sessionId,
+                eventType = FocusEventType.FT_RESUME_EVENT.code,
+                timestamp = now,
+            ),
+        )
+        val events = focusDao.getEventsForSession(sessionId)
+        val phaseState = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+        val updatedSession = if (FocusMode.fromString(session.mode) == FocusMode.TIMER && phaseState.phaseEndMs > now) {
+            session.copy(expectedEndTime = phaseState.phaseEndMs).also { focusDao.updateSession(it) }
+        } else {
+            session
+        }
+        val triggerAt = if (phaseState.phaseEndMs > now) phaseState.phaseEndMs else null
+        alarmScheduler.scheduleSessionAlarms(updatedSession, triggerAt)
+    }
+
+    override suspend fun startBreak(sessionId: Long, isLongBreak: Boolean) = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext
+        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
+        val now = System.currentTimeMillis()
+        val type = if (isLongBreak) {
+            FocusEventType.FT_START_LONG_BREAK_EVENT
+        } else {
+            FocusEventType.FT_START_BREAK_EVENT
+        }
+        val breakLen = if (isLongBreak) session.longBreakDurationMs else session.breakDurationMs
+        focusDao.insertEvent(
+            FocusTimerEventEntity(
+                sessionId = sessionId,
+                eventType = type.code,
+                timestamp = now,
+                durationMs = breakLen,
+            ),
+        )
+        alarmScheduler.scheduleSessionAlarms(session, now + breakLen)
+    }
+
+    override suspend fun handlePhaseAlarmTransition(sessionId: Long): String? = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext null
+        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext null
+        val now = System.currentTimeMillis()
+        val mode = FocusMode.fromString(session.mode)
+        val events = focusDao.getEventsForSession(sessionId)
+        val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+
+        return@withContext when (mode) {
+            FocusMode.TIMER -> {
+                endSession(sessionId, markDeleted = false)
+                "Focus Timer Complete!"
+            }
+            FocusMode.POMODORO -> {
+                when (state.phase) {
+                    PomodoroPhase.FOCUS -> {
+                        val nextPhase = pomodoroEngine.nextPhaseAfterFocus(
+                            completedFocusRounds = state.completedFocusRounds + 1,
+                            roundsPerCycle = session.pomodoroRoundsPerCycle,
+                        )
+                        startBreak(sessionId, isLongBreak = nextPhase == PomodoroPhase.LONG_BREAK)
+                        if (nextPhase == PomodoroPhase.LONG_BREAK) {
+                            "Round complete — Long Break started"
+                        } else {
+                            "Round complete — Short Break started"
+                        }
+                    }
+                    PomodoroPhase.SHORT_BREAK, PomodoroPhase.LONG_BREAK -> {
+                        resumeSession(sessionId)
+                        "Break finished — Back to Focus!"
+                    }
+                    PomodoroPhase.PAUSED, PomodoroPhase.COMPLETED -> null
+                }
+            }
+            FocusMode.STOPWATCH -> null
+        }
+    }
+
+    override suspend fun checkAndAutoPauseForInactivity(sessionId: Long): Boolean = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext false
+        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext false
+        val now = System.currentTimeMillis()
+        val events = focusDao.getEventsForSession(sessionId)
+        val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+        if (state.phase == PomodoroPhase.PAUSED) return@withContext false
+        val lastTs = events.lastOrNull()?.timestamp ?: session.startTime
+        if (statsEngine.shouldAutoPauseForInactivity(lastTs, now)) {
+            pauseSession(sessionId)
+            true
+        } else {
+            false
+        }
+    }
+
+    override suspend fun endSession(sessionId: Long, markDeleted: Boolean): AfterSessionResult? =
+        withContext(Dispatchers.IO) {
+            val session = focusDao.getSessionById(sessionId) ?: return@withContext null
+            if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext null
+
+            val now = System.currentTimeMillis()
+            val events = focusDao.getEventsForSession(sessionId)
+            alarmScheduler.cancelSessionAlarms(sessionId)
+            stopTimerNotificationService()
+
+            if (markDeleted) {
+                focusDao.updateSession(
+                    session.copy(
+                        status = FocusSessionStatus.DELETED.name,
+                        endTime = now,
+                    ),
+                )
+                return@withContext null
+            }
+
+            val todayKey = synchronized(dateFormat) { dateFormat.format(Date(now)) }
+            val previousTodayMs = focusDao.getTotalNetFocusForDate(todayKey)
+            val stats = statsEngine.calculateSessionStats(
+                sessionStartMs = session.startTime,
+                sessionEndMs = now,
+                mode = FocusMode.fromString(session.mode),
+                expectedEndMs = session.expectedEndTime,
+                breakDurationMs = session.breakDurationMs,
+                longBreakDurationMs = session.longBreakDurationMs,
+                events = events,
+            )
+
+            focusDao.updateSession(
+                session.copy(
+                    status = FocusSessionStatus.COMPLETED.name,
+                    endTime = now,
+                ),
+            )
+
+            if (stats.dailySegments.isNotEmpty()) {
+                val statEntities = stats.dailySegments.map { seg ->
+                    FocusTimerSessionStatsEntity(
+                        sessionId = sessionId,
+                        dateKey = seg.dateKey,
+                        dayStartMs = seg.dayStartMs,
+                        netFocusMs = seg.netFocusMs,
+                        totalBreakMs = seg.totalBreakMs,
+                        excessBreakCreditMs = seg.excessBreakCreditMs,
+                        tagId = session.tagId,
+                        createdAt = now,
+                    )
+                }
+                focusDao.insertSessionStats(statEntities)
+            }
+
+            // Record filtered (>6s) distracting/allowed app usage during session window
+            val trackedApps = focusDao.getAllowedApps().map { it.appId }.distinct()
+            val rawUsage = mutableMapOf<String, Long>()
+            for (pkg in trackedApps) {
+                val ms = usageSyncManager.queryAppUsageInWindow(pkg, session.startTime, now)
+                if (ms > 0L) rawUsage[pkg] = ms
+            }
+            val filtered = statsEngine.filterSessionAppUsage(rawUsage)
+            if (filtered.isNotEmpty()) {
+                focusDao.insertSessionAppUsages(
+                    filtered.map { (pkg, ms) ->
+                        FocusTimerSessionAppUsageEntity(
+                            sessionId = sessionId,
+                            appId = pkg,
+                            usageMs = ms,
+                            createdAt = now,
+                        )
+                    },
+                )
+            }
+
+            // Update Focus Schedule streak (+1/day on REPEAT schedules)
+            val scheduleId = session.scheduleId
+            if (scheduleId != null) {
+                val schedule = focusDao.getScheduleById(scheduleId)
+                if (schedule != null) {
+                    val todayMidnight = usageSyncManager.startOfDayMillis(now)
+                    val (newStreak, newTs) = scheduleEngine.computeUpdatedStreak(
+                        currentStreak = schedule.streakCount,
+                        streakUpdatedTimestamp = schedule.streakUpdatedTimestamp,
+                        todayMidnightMs = todayMidnight,
+                        scheduleType = ScheduleType.fromString(schedule.scheduleType),
+                    )
+                    if (newStreak != schedule.streakCount || newTs != schedule.streakUpdatedTimestamp) {
+                        focusDao.updateSchedule(
+                            schedule.copy(
+                                streakCount = newStreak,
+                                streakUpdatedTimestamp = newTs,
+                                updatedAt = now,
+                            ),
+                        )
+                    }
+                    focusDao.getScheduleDayWise(scheduleId, todayKey)?.let { dayWise ->
+                        focusDao.updateScheduleDayWise(
+                            dayWise.copy(completedSessionId = sessionId, status = "COMPLETED"),
+                        )
+                    }
+                }
+            }
+
+            val config = getConfig()
+            afterSessionEngine.evaluate(
+                previousTodayFocusMs = previousTodayMs,
+                sessionFocusMs = stats.totalNetFocusMs,
+                dailyGoalMins = config.dailyStudyGoalMins,
+            )
+        }
+
+    override suspend fun endActiveSessionOnClockTamper() = withContext(Dispatchers.IO) {
+        val active = focusDao.getActiveSession() ?: return@withContext
+        endSession(active.id, markDeleted = false)
+    }
+
+    override suspend fun saveSchedule(schedule: FocusScheduleConfigEntity): Long = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val id = if (schedule.id == 0L) {
+            focusDao.insertSchedule(schedule.copy(createdAt = now, updatedAt = now))
+        } else {
+            focusDao.updateSchedule(schedule.copy(updatedAt = now))
+            schedule.id
+        }
+        val saved = focusDao.getScheduleById(id) ?: schedule.copy(id = id)
+        alarmScheduler.scheduleNextWindowFor(saved, now)
+        id
+    }
+
+    override suspend fun toggleScheduleEnabled(scheduleId: Long, enabled: Boolean) = withContext(Dispatchers.IO) {
+        val existing = focusDao.getScheduleById(scheduleId) ?: return@withContext
+        val newStatus = if (enabled) ScheduleConfigStatus.ACTIVE.name else ScheduleConfigStatus.DRAFT.name
+        val updated = existing.copy(configStatus = newStatus, updatedAt = System.currentTimeMillis())
+        focusDao.updateSchedule(updated)
+        if (enabled) {
+            alarmScheduler.scheduleNextWindowFor(updated)
+        } else {
+            alarmScheduler.cancelScheduleAlarms(scheduleId)
+        }
+    }
+
+    override suspend fun deleteSchedule(scheduleId: Long) = withContext(Dispatchers.IO) {
+        val existing = focusDao.getScheduleById(scheduleId) ?: return@withContext
+        focusDao.updateSchedule(
+            existing.copy(
+                configStatus = ScheduleConfigStatus.DELETED.name,
+                updatedAt = System.currentTimeMillis(),
+            ),
+        )
+        alarmScheduler.cancelScheduleAlarms(scheduleId)
+    }
+
+    override suspend fun skipScheduleDate(scheduleId: Long, dateKey: String) = withContext(Dispatchers.IO) {
+        focusDao.insertDeleteEntry(
+            FocusScheduleDeleteEntryEntity(
+                scheduleId = scheduleId,
+                deletedDateKey = dateKey,
+            ),
+        )
+        val schedule = focusDao.getScheduleById(scheduleId) ?: return@withContext
+        alarmScheduler.scheduleNextWindowFor(schedule)
+    }
+
+    private fun startTimerNotificationService() {
+        val intent = Intent(context, FocusTimerNotificationService::class.java)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                ContextCompat.startForegroundService(context, intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+    }
+
+    private fun stopTimerNotificationService() {
+        runCatching {
+            context.stopService(Intent(context, FocusTimerNotificationService::class.java))
+        }
+    }
+}

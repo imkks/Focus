@@ -18,10 +18,12 @@ import com.focus.app.core.config.FocusDefaults
 import com.focus.app.core.database.dao.AppLimitDao
 import com.focus.app.core.database.dao.FeatureStatusDao
 import com.focus.app.core.database.entity.AppHeartbeatEntity
+import com.focus.app.core.focus.FocusRepository
 import com.focus.app.core.limits.OverlayAction
 import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.core.usage.PhoneLockUnlockReceiver
 import com.focus.app.core.usage.UsageSyncManager
+import com.focus.app.feature.focus.FTOverlayActivity
 import com.focus.app.feature.limits.OverlayActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +52,7 @@ class FocusMonitorService : Service() {
     @Inject lateinit var permissionManager: PermissionManager
     @Inject lateinit var phoneLockUnlockReceiver: PhoneLockUnlockReceiver
     @Inject lateinit var monitorStateHolder: MonitorStateHolder
+    @Inject lateinit var focusRepository: FocusRepository
     @Inject lateinit var prefs: SharedPreferences
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -151,6 +154,7 @@ class FocusMonitorService : Service() {
         }
         val refreshedLimit = if (appLimit != null) appLimitDao.getByAppId(appLimit.appId) else null
         val regaCooldown = prefs.getLong(KEY_REGA_OVERLAY_EXPIRY, 0L)
+        val focusSnapshot = focusRepository.getActiveFocusSessionSnapshot(now)
 
         val decision = overlayDecisionEngine.evaluate(
             appId = event.appId,
@@ -160,8 +164,8 @@ class FocusMonitorService : Service() {
             now = now,
             nextMidnightMs = nextMidnight,
             isGlobalPaused = monitorStateHolder.isGlobalPaused,
-            focusSession = ActiveFocusSessionSnapshot(), // M4 connects FocusTimerSession here
-            isStandalonePmEnabledForApp = false, // M3 connects Productive Mode here
+            focusSession = focusSnapshot,
+            isStandalonePmEnabledForApp = false,
             appLimit = refreshedLimit,
             regaCooldownExpiryMs = regaCooldown,
             queryTodayUsageMs = {
@@ -179,7 +183,10 @@ class FocusMonitorService : Service() {
             },
         )
 
-        if (decision.action == OverlayAction.SHOW_GAME_OVERLAY ||
+        if (decision.action == OverlayAction.SHOW_FT_OVERLAY) {
+            monitorStateHolder.lastOverlayLaunchTs = now
+            startActivity(FTOverlayActivity.createIntent(this, decision.appId))
+        } else if (decision.action == OverlayAction.SHOW_GAME_OVERLAY ||
             decision.action == OverlayAction.SHOW_GAME_REGA_OVERLAY ||
             decision.action == OverlayAction.SHOW_LE_OVERLAY
         ) {

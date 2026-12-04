@@ -32,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.focus.app.core.coach.AICoachDatabaseHelper
+import com.focus.app.core.coach.CoachSelectionResult
 import com.focus.app.core.config.FocusDefaults
 import com.focus.app.core.database.dao.AppLimitDao
 import com.focus.app.core.limits.AppLimitEngine
@@ -57,6 +59,7 @@ class OverlayActivity : ComponentActivity() {
     @Inject lateinit var limitRepository: LimitRepository
     @Inject lateinit var appLimitDao: AppLimitDao
     @Inject lateinit var appLimitEngine: AppLimitEngine
+    @Inject lateinit var aiCoachHelper: AICoachDatabaseHelper
     @Inject lateinit var prefs: SharedPreferences
 
     companion object {
@@ -113,12 +116,17 @@ class OverlayActivity : ComponentActivity() {
             MaterialTheme {
                 var euLeft by remember { mutableStateOf(0) }
                 var limitMins by remember { mutableStateOf(0) }
+                var coachPrompt by remember { mutableStateOf<CoachSelectionResult?>(null) }
                 LaunchedEffect(appId) {
                     val limit = appLimitDao.getByAppId(appId)
                     if (limit != null) {
                         euLeft = max(0, limit.euTotal - limit.euToday)
                         limitMins = limit.appLimitMins
                     }
+                    coachPrompt = aiCoachHelper.getCoachPromptForApp(
+                        appId = appId,
+                        usageMins = (todayUsageMs / 60_000L).toInt(),
+                    )
                 }
 
                 OverlayContent(
@@ -130,6 +138,17 @@ class OverlayActivity : ComponentActivity() {
                     openWaitTimeSecs = waitSecs,
                     euLeft = euLeft,
                     chips = chips,
+                    coachPrompt = coachPrompt,
+                    onLaunchCoachApp = { pkg ->
+                        packageManager.getLaunchIntentForPackage(pkg)?.let { launchIntent ->
+                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(launchIntent)
+                            finish()
+                        }
+                    },
+                    onRateCoach = { msg, liked ->
+                        lifecycleScope.launch { aiCoachHelper.recordFeedback(msg, liked) }
+                    },
                     onSelectSnooze = { mins ->
                         lifecycleScope.launch {
                             val clampedMins = if (limitLeftMs > 0L) {
@@ -186,6 +205,9 @@ private fun OverlayContent(
     openWaitTimeSecs: Int,
     euLeft: Int,
     chips: List<SnoozeChip>,
+    coachPrompt: CoachSelectionResult?,
+    onLaunchCoachApp: (String) -> Unit,
+    onRateCoach: (String, Boolean) -> Unit,
     onSelectSnooze: (Int) -> Unit,
     onEmergencyUse: () -> Unit,
     onIgnoreLimit: () -> Unit,
@@ -220,6 +242,36 @@ private fun OverlayContent(
                             text = "Remaining: ${formatDurationMillis(limitLeftMs)}",
                             style = MaterialTheme.typography.bodySmall,
                         )
+                    }
+
+                    if (coachPrompt != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("Rega Coach:", style = MaterialTheme.typography.labelMedium)
+                                Text(coachPrompt.message, style = MaterialTheme.typography.bodySmall)
+                                val ctaPkg = coachPrompt.action?.resolvedPackage
+                                if (ctaPkg != null && coachPrompt.action.text.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    OutlinedButton(onClick = { onLaunchCoachApp(ctaPkg) }) {
+                                        Text(coachPrompt.action.text)
+                                    }
+                                }
+                                if (!coachPrompt.isWelcome && !coachPrompt.isMoneyPrompt) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    androidx.compose.foundation.layout.Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        OutlinedButton(onClick = { onRateCoach(coachPrompt.message, true) }) {
+                                            Text("Helpful")
+                                        }
+                                        OutlinedButton(onClick = { onRateCoach(coachPrompt.message, false) }) {
+                                            Text("Not Helpful")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
