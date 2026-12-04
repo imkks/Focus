@@ -19,7 +19,7 @@
 | # | Feature Area | Core Algorithms & Capabilities | Milestone | Status |
 |---|---|---|---|---|
 | 1 | **Project Scaffold & Seed** | Gradle/Compose/Room/Hilt/WorkManager, `FocusDefaults`, bundled `AICoach.db` + `seed/*.json` + `raw/*.json` | M0 | `[x]` |
-| 2 | **Onboarding & Exam Catalogue** | 816-exam search (`exam_search_in.json`), `exam_story_stats.json` basis-point rules, screen-time self-report, study goal & commitments | M6 | `[ ]` |
+| 2 | **Onboarding & Exam Catalogue** | 816-exam search (`exam_search_in.json`), `exam_story_stats.json` basis-point rules, screen-time self-report, study goal & commitments | M6 | `[x]` |
 | 3 | **Permissions & Reliability** | Usage Access, Overlay, Accessibility, Notification Listener, Exact Alarms, Battery/OEM autostart intents (Xiaomi/Oppo/Realme/Vivo/iQOO/Huawei/Samsung/OnePlus/Asus/LeTV), `BootCompletedReceiver`, `AppStartReceiver`, `CheckServiceWorker`, `TimeChangedReceiver` (anti-tamper), `TimeZoneChangedReceiver` | M1 / M2 | `[x]` |
 | 4 | **Screen-Time Measurement** | `UsageStatsManager.queryEvents` (`1,2,10,12`) 3-event pairing (`Lz1/n0.e`), `pm_usage_in_millis` splitting (`Lz1/n0.f`), `app_usage_today` 60s cache, `DailyUsageSaveToDbWorker`, `user_total_usage` (`Math.rint`), `PhoneLockUnlockReceiver` (`USER_PRESENT`/`SCREEN_OFF`) | M1 | `[x]` |
 | 5 | **App Categories & Impact Banner** | 4 categories (`distracting`, `productive`, `non_distracting`, `ignore_app_usage`), `COALESCE(user, regain, 'non_distracting')`, 1,039-app seed + `app_category_offline.json`, `PRE_SELECTED_DISTRACTING_APP_LIST`, `BeforeAfterRegainUsageStats` CTE + `avg_usage_data_before_our_app.json` fallback | M1 | `[x]` |
@@ -35,8 +35,8 @@
 | 15 | **Focus Schedules / Zen Mode** | `focus_schedule_config` + `focus_schedule_day_wise` + `focus_schedule_delete_entries`, `REPEAT`/`ONE_TIME`, schedule streak (+1/day), `ZenModeAlarmReceiver`, C68 wake-up alarm | M4 | `[x]` |
 | 16 | **Study Goals, Streaks & Stamps** | `daily_study_goal` 370d backfill, `LV5/e.B` streak engine (5m min, 2 freezes/ISO week, 3-day 30m repair), 28 `StreakIcon_*` aliases + `SplittableRandom` + saver weights, Study Stamps (1080px/256px WebP, 4 shapes, 7 ColorMatrix filters) | M5 | `[x]` |
 | 17 | **AI Coach ("Rega")** | `AICoach.db` (732 rows), morning/evening/night & low/high usage buckets, 0.33 money-prompt blend, installed-app CTA launcher | M5 | `[x]` |
-| 18 | **Notification Batching** | `NotificationListener` 3-step pipeline (C68 -> Focus/Zen -> NB), 6-tier `COALESCE` tag resolution (`instant`/`scheduled`/`protected_instant`), WhatsApp silent/instant IDs, email channel grouping, digest worker `[540,780,1020,1320]`, inbox priority sort, 2-day expiry (key-level exempt) | M6 | `[ ]` |
-| 19 | **Widgets & Local Backup** | 9 non-Pro widgets (Usage Large/Small, Focus, Study Calendar, Phone Unlock, Study Goal & Rega Goal 14-state machine, Study Streak Small/Medium) + Local JSON/ZIP export & import | M6 | `[ ]` |
+| 18 | **Notification Batching** | `NotificationListener` 3-step pipeline (C68 -> Focus/Zen -> NB), 6-tier `COALESCE` tag resolution (`instant`/`scheduled`/`protected_instant`), WhatsApp silent/instant IDs, email channel grouping, digest worker `[540,780,1020,1320]`, inbox priority sort, 2-day expiry (key-level exempt) | M6 | `[x]` |
+| 19 | **Widgets & Local Backup** | 9 non-Pro widgets (Usage Large/Small, Focus, Study Calendar, Phone Unlock, Study Goal & Rega Goal 14-state machine, Study Streak Small/Medium) + Local JSON/ZIP export & import | M6 | `[x]` |
 
 ---
 

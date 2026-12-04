@@ -10,6 +10,7 @@ import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.dao.FeatureStatusDao
 import com.focus.app.core.database.dao.FocusDao
 import com.focus.app.core.database.dao.GrowthDao
+import com.focus.app.core.database.dao.NotificationDao
 import com.focus.app.core.database.dao.PhoneUnlockDao
 import com.focus.app.core.database.dao.UsageDao
 import com.google.gson.Gson
@@ -62,6 +63,9 @@ object DatabaseModule {
 
     @Provides
     fun provideGrowthDao(database: FocusDatabase): GrowthDao = database.growthDao()
+
+    @Provides
+    fun provideNotificationDao(database: FocusDatabase): NotificationDao = database.notificationDao()
 
     @Provides
     @Singleton

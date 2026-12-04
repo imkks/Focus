@@ -6,6 +6,8 @@ import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.focus.app.core.monitor.receivers.CheckServiceWorker
+import com.focus.app.core.notifications.DailyNBClearOldDataWorker
+import com.focus.app.core.notifications.DailyNotificationSendWorker
 import com.focus.app.core.streak.StreakIconManager
 import com.focus.app.core.usage.DailyUsageSaveToDbWorker
 import com.focus.app.core.usage.PhoneLockUnlockReceiver
@@ -40,6 +42,8 @@ class FocusApplication : Application(), Configuration.Provider {
         phoneLockUnlockReceiver.register(this)
         DailyUsageSaveToDbWorker.schedule(this)
         CheckServiceWorker.schedulePeriodic(this)
+        DailyNotificationSendWorker.schedule(this)
+        DailyNBClearOldDataWorker.schedule(this)
 
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {

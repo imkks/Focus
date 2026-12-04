@@ -10,9 +10,11 @@ import com.focus.app.core.config.FocusDefaults
 import com.focus.app.core.database.SeedMetaDao
 import com.focus.app.core.database.SeedMetaEntity
 import com.focus.app.core.database.dao.BlockingDao
+import com.focus.app.core.database.dao.NotificationDao
 import com.focus.app.core.database.dao.UsageDao
 import com.focus.app.core.database.entity.DistractingAppEntity
 import com.focus.app.core.database.entity.InstalledAppMetaEntity
+import com.focus.app.core.database.entity.NotificationChannelMetaEntity
 import com.focus.app.core.database.entity.PMAllowedWebsiteEntity
 import com.focus.app.core.database.entity.ProductiveModeChannelMetaEntity
 import com.focus.app.core.database.entity.RegainAppCategoryEntity
@@ -57,15 +59,34 @@ private data class SeedProductiveChannelRow(
     @SerializedName("is_productive") val isProductive: Int?,
 )
 
+private data class SeedNotifChannelWrapper(
+    @SerializedName("response_data") val responseData: List<SeedNotifChannelRow>?,
+)
+
+private data class SeedNotifChannelRow(
+    @SerializedName("id") val id: Long?,
+    @SerializedName("app_id") val appId: String?,
+    @SerializedName("channel_id") val channelId: String?,
+    @SerializedName("channel_name") val channelName: String?,
+    @SerializedName("tag") val tag: String?,
+    @SerializedName("show_in_setup") val showInSetup: Boolean?,
+    @SerializedName("whitelist") val whitelist: Boolean?,
+    @SerializedName("importance") val importance: Int?,
+    @SerializedName("bypass_dnd") val bypassDnd: Boolean?,
+    @SerializedName("deleted") val deleted: Boolean?,
+    @SerializedName("group_id") val groupId: String?,
+)
+
 /**
- * Imports bundled app-category, website, and YouTube channel seed datasets on first launch
- * and keeps installed_apps_meta + distracting_apps synchronized with PackageManager.
+ * Imports bundled app-category, website, YouTube channel, and notification channel seed datasets
+ * on first launch and keeps installed_apps_meta + distracting_apps synchronized with PackageManager.
  */
 @Singleton
 class SeedImporter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val usageDao: UsageDao,
     private val blockingDao: BlockingDao,
+    private val notificationDao: NotificationDao,
     private val seedMetaDao: SeedMetaDao,
     private val gson: Gson,
 ) {
@@ -75,6 +96,7 @@ class SeedImporter @Inject constructor(
         private const val APPS_SEED_KEY = "apps_seed_v1"
         private const val WEBSITES_SEED_KEY = "websites_seed_v1"
         private const val YT_CHANNELS_SEED_KEY = "yt_channels_seed_v1"
+        private const val NOTIF_CHANNELS_SEED_KEY = "notif_channel_meta_v1"
         private const val SEED_VERSION = "1"
     }
 
@@ -83,7 +105,56 @@ class SeedImporter @Inject constructor(
             importAppCategoriesIfNeeded()
             importWebsitesIfNeeded()
             importYouTubeChannelsIfNeeded()
+            importNotificationChannelMetaIfNeeded()
             refreshInstalledAppsInternal()
+        }
+    }
+
+    private suspend fun importNotificationChannelMetaIfNeeded() {
+        val existing = seedMetaDao.getByKey(NOTIF_CHANNELS_SEED_KEY)
+        if (existing != null && notificationDao.getChannelMetaCount() > 0) return
+
+        val now = System.currentTimeMillis()
+        val entries = mutableListOf<NotificationChannelMetaEntity>()
+        runCatching {
+            context.resources.openRawResource(R.raw.notification_channel_meta).bufferedReader().use { reader ->
+                val wrapper = gson.fromJson(reader, SeedNotifChannelWrapper::class.java)
+                wrapper?.responseData.orEmpty().forEach { row ->
+                    val id = row.id ?: return@forEach
+                    val appId = row.appId?.trim().orEmpty()
+                    if (appId.isEmpty()) return@forEach
+                    entries.add(
+                        NotificationChannelMetaEntity(
+                            id = id,
+                            appId = appId,
+                            channelId = row.channelId ?: "",
+                            channelName = row.channelName ?: "",
+                            tag = row.tag ?: "scheduled",
+                            showInSetup = row.showInSetup ?: false,
+                            whitelist = row.whitelist ?: false,
+                            importance = row.importance ?: 0,
+                            bypassDnd = row.bypassDnd ?: false,
+                            deleted = row.deleted ?: false,
+                            groupId = row.groupId,
+                            createdAt = now,
+                            modifiedAt = now,
+                        ),
+                    )
+                }
+            }
+        }
+        if (entries.isNotEmpty()) {
+            entries.chunked(500).forEach { batch ->
+                notificationDao.upsertChannelMetaBatch(batch)
+            }
+            seedMetaDao.upsert(
+                SeedMetaEntity(
+                    datasetKey = NOTIF_CHANNELS_SEED_KEY,
+                    version = SEED_VERSION,
+                    rowCount = entries.size,
+                    importedAt = now,
+                ),
+            )
         }
     }
 

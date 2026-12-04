@@ -23,9 +23,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,18 +47,24 @@ import com.focus.app.core.stamps.StudyStampFilter
 import com.focus.app.core.stamps.StudyStampShape
 import com.focus.app.core.streak.StreakDayStatus
 import com.focus.app.core.streak.StreakIconAlias
+import com.focus.app.feature.tools.BackupRestoreSection
+import com.focus.app.feature.tools.NotificationInboxSection
+import com.focus.app.feature.tools.OnboardingExamSection
+import com.focus.app.feature.tools.ToolsViewModel
 
 @Composable
 fun GrowthHostScreen(
     modifier: Modifier = Modifier,
     viewModel: GrowthViewModel = hiltViewModel(),
+    toolsViewModel: ToolsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val toolsState by toolsViewModel.uiState.collectAsStateWithLifecycle()
     var subTab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("Streaks", "Stamps", "Coach")
+    val tabs = listOf("Streaks", "Stamps", "Coach", "Inbox", "Exams", "Backup")
 
     Column(modifier = modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = subTab) {
+        ScrollableTabRow(selectedTabIndex = subTab) {
             tabs.forEachIndexed { idx, title ->
                 Tab(
                     selected = subTab == idx,
@@ -71,6 +77,9 @@ fun GrowthHostScreen(
             0 -> StreaksTab(uiState = uiState, viewModel = viewModel)
             1 -> StampsTab(uiState = uiState, viewModel = viewModel)
             2 -> CoachTab(uiState = uiState, viewModel = viewModel)
+            3 -> NotificationInboxSection(uiState = toolsState, viewModel = toolsViewModel)
+            4 -> OnboardingExamSection(uiState = toolsState, viewModel = toolsViewModel)
+            5 -> BackupRestoreSection(uiState = toolsState, viewModel = toolsViewModel)
         }
     }
 }

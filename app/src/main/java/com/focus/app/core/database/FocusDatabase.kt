@@ -7,6 +7,7 @@ import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.dao.FeatureStatusDao
 import com.focus.app.core.database.dao.FocusDao
 import com.focus.app.core.database.dao.GrowthDao
+import com.focus.app.core.database.dao.NotificationDao
 import com.focus.app.core.database.dao.PhoneUnlockDao
 import com.focus.app.core.database.dao.UsageDao
 import com.focus.app.core.database.entity.AppHeartbeatEntity
@@ -33,6 +34,11 @@ import com.focus.app.core.database.entity.FocusTimerSessionStatsEntity
 import com.focus.app.core.database.entity.FtUserTagEntity
 import com.focus.app.core.database.entity.InstalledAppMetaEntity
 import com.focus.app.core.database.entity.MusicFileLastPlayedEntity
+import com.focus.app.core.database.entity.NotificationChannelMetaEntity
+import com.focus.app.core.database.entity.NotificationCurrentTagEntity
+import com.focus.app.core.database.entity.NotificationHistoryEntity
+import com.focus.app.core.database.entity.NotificationMetaEntity
+import com.focus.app.core.database.entity.NotificationUserTagEntity
 import com.focus.app.core.database.entity.PMAllowedWebsiteEntity
 import com.focus.app.core.database.entity.PMChannelEventDataEntity
 import com.focus.app.core.database.entity.PMWhitelistedKeywordEntity
@@ -93,8 +99,13 @@ import com.focus.app.core.database.entity.WebsiteMetaDataEntity
         FocusScheduleDeleteEntryEntity::class,
         DailyStudyGoalEntity::class,
         StudyStampEntity::class,
+        NotificationMetaEntity::class,
+        NotificationUserTagEntity::class,
+        NotificationChannelMetaEntity::class,
+        NotificationHistoryEntity::class,
+        NotificationCurrentTagEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class FocusDatabase : RoomDatabase() {
@@ -106,4 +117,5 @@ abstract class FocusDatabase : RoomDatabase() {
     abstract fun blockingDao(): BlockingDao
     abstract fun focusDao(): FocusDao
     abstract fun growthDao(): GrowthDao
+    abstract fun notificationDao(): NotificationDao
 }

@@ -295,6 +295,54 @@
             </intent-filter>
         </receiver>
 
+        <service
+            android:name=".core.notifications.FocusNotificationListener"
+            android:exported="true"
+            android:label="Focus Notification Batching"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- All 9 Non-Pro Focus Home Screen Widgets -->
+        <receiver android:name=".feature.widgets.UsageWidgetReceiverV1" android:exported="true" android:label="Focus Usage (Large)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.UsageWidgetReceiverSmallV1" android:exported="true" android:label="Focus Usage (Small)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.FocusWidgetReceiverV1" android:exported="true" android:label="Focus Timer Summary">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.StudyCalendarWidgetReceiverV1" android:exported="true" android:label="Focus Study Calendar">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.PhoneUnlockCountWidgetReceiverV1" android:exported="true" android:label="Focus Phone Unlocks">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.StudyGoalWidgetReceiverV1" android:exported="true" android:label="Focus Study Goal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.RegaGoalWidgetReceiverV1" android:exported="true" android:label="Rega Study Goal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.StudyStreakWidgetReceiverSmallV1" android:exported="true" android:label="Focus Streak (Small)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+        <receiver android:name=".feature.widgets.StudyStreakWidgetReceiverMediumV1" android:exported="true" android:label="Focus Streak (Medium)">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info_default" />
+        </receiver>
+
         <!-- Disable WorkManager default initializer since FocusApplication provides HiltWorkerFactory -->
         <provider
             android:name="androidx.startup.InitializationProvider"
