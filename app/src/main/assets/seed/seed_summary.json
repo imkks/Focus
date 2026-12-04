@@ -1,0 +1,26 @@
+{
+ "built_at": "2026-12-04T10:44:45+0530",
+ "counts": {
+  "apps.json": 1039,
+  "websites.json": 140,
+  "youtube_channels.json": 67,
+  "productive_channels.json": 9995,
+  "exams.json": 816,
+  "coach.json": 732,
+  "themes.json": 18,
+  "music.json": 10
+ },
+ "app_categories": {
+  "distracting": 1000,
+  "productive": 26,
+  "others": 13
+ },
+ "website_categories": {
+  "productive": 88,
+  "unknown": 16,
+  "distracting": 36
+ },
+ "youtube_productive_matches": 14,
+ "normalized_website_labels": 0,
+ "seed_version": 1
+}

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Focus</string>
+    <string name="accessibility_service_description">Focus uses Accessibility solely on-device to detect distracting short-form feeds, blocked websites, YouTube study mode channels, and bypass attempts.</string>
+    <string name="device_admin_description">Prevents uninstalling Focus while Strict Mode or an active Focus session has uninstall protection enabled.</string>
+</resources>

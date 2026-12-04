@@ -1,0 +1,182 @@
+[
+ {
+  "id": 1,
+  "name": "Cafe",
+  "category": "Lofi",
+  "plus_only": true,
+  "free_for_old_users": true,
+  "image_url": "https://puraa.regainapp.ai/group-themes/cafe.png",
+  "video_url": "https://puraa.regainapp.ai/group-themes/cafe.mp4",
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/1_cafe.png"
+ },
+ {
+  "id": 2,
+  "name": "Library",
+  "category": "Lofi",
+  "plus_only": true,
+  "free_for_old_users": true,
+  "image_url": "https://puraa.regainapp.ai/group-themes/library.png",
+  "video_url": "https://puraa.regainapp.ai/group-themes/library.mp4",
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/2_library.png"
+ },
+ {
+  "id": 3,
+  "name": "Study Desk",
+  "category": "Lofi",
+  "plus_only": true,
+  "free_for_old_users": true,
+  "image_url": "https://puraa.regainapp.ai/group-themes/studydesk.png",
+  "video_url": "https://puraa.regainapp.ai/group-themes/studydesk.mp4",
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/3_study_desk.png"
+ },
+ {
+  "id": 5,
+  "name": "Aurora",
+  "category": "Nature",
+  "plus_only": false,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/aurora.jpg",
+  "video_url": null,
+  "local_file": ""
+ },
+ {
+  "id": 6,
+  "name": "Forest",
+  "category": "Nature",
+  "plus_only": false,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/forest.jpg",
+  "video_url": null,
+  "local_file": ""
+ },
+ {
+  "id": 7,
+  "name": "Starry Sky",
+  "category": "Nature",
+  "plus_only": false,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/starrysky.jpg",
+  "video_url": null,
+  "local_file": ""
+ },
+ {
+  "id": 8,
+  "name": "Pink Petal Room",
+  "category": "Lofi",
+  "plus_only": true,
+  "free_for_old_users": true,
+  "image_url": "https://puraa.regainapp.ai/group-themes/pinkpetalroom.png",
+  "video_url": "https://puraa.regainapp.ai/group-themes/pinkpetalroom.mp4",
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/8_pink_petal_room.png"
+ },
+ {
+  "id": 9,
+  "name": "Blue",
+  "category": "Solids",
+  "plus_only": false,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/blue.png",
+  "video_url": null,
+  "local_file": ""
+ },
+ {
+  "id": 10,
+  "name": "Green",
+  "category": "Solids",
+  "plus_only": false,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/green.png",
+  "video_url": null,
+  "local_file": ""
+ },
+ {
+  "id": 11,
+  "name": "Grey",
+  "category": "Solids",
+  "plus_only": false,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/grey.png",
+  "video_url": null,
+  "local_file": ""
+ },
+ {
+  "id": 12,
+  "name": "Mountain Range",
+  "category": "Nature",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/nature1.jpg",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/12_mountain_range.jpg"
+ },
+ {
+  "id": 13,
+  "name": "Leaf Canopy",
+  "category": "Nature",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/nature2.jpg",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/13_leaf_canopy.jpg"
+ },
+ {
+  "id": 14,
+  "name": "Ocean Waves",
+  "category": "Nature",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/nature3.jpg",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/14_ocean_waves.jpg"
+ },
+ {
+  "id": 15,
+  "name": "Pine Forest",
+  "category": "Nature",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/nature4.jpg",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/15_pine_forest.jpg"
+ },
+ {
+  "id": 16,
+  "name": "Green Hills",
+  "category": "Nature",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/nature5.jpg",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/16_green_hills.jpg"
+ },
+ {
+  "id": 17,
+  "name": "Sunset Peak",
+  "category": "Nature",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/nature6.jpg",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/17_sunset_peak.jpg"
+ },
+ {
+  "id": 18,
+  "name": "Cherry Blossom",
+  "category": "Lofi",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/lofi1.png",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/18_cherry_blossom.png"
+ },
+ {
+  "id": 19,
+  "name": "Moonlit Field",
+  "category": "Lofi",
+  "plus_only": true,
+  "free_for_old_users": false,
+  "image_url": "https://puraa.regainapp.ai/group-themes/lofi2.png",
+  "video_url": null,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/themes/19_moonlit_field.png"
+ }
+]

@@ -1,0 +1,6004 @@
+{
+  "data": [
+    {
+      "app_id": "com.google.android.youtube",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 97.79579061856386
+    },
+    {
+      "app_id": "com.instagram.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 84.6399892260729
+    },
+    {
+      "app_id": "com.snapchat.android",
+      "playstore_category": "COMMUNICATION",
+      "regain_category": "distracting",
+      "avg_usage": 17.575615315730918
+    },
+    {
+      "app_id": "com.facebook.katana",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 18.079132473622508
+    },
+    {
+      "app_id": "com.dts.freefiremax",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 36.94201224442648
+    },
+    {
+      "app_id": "com.netflix.mediaclient",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 9.722874233361097
+    },
+    {
+      "app_id": "com.mxtech.videoplayer.ad",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 11.364244889552547
+    },
+    {
+      "app_id": "com.twitter.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.416776895943563
+    },
+    {
+      "app_id": "in.startv.hotstar",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.39776238332195
+    },
+    {
+      "app_id": "com.pubg.imobile",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 21.77154492905938
+    },
+    {
+      "app_id": "org.videolan.vlc",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 9.874795470907783
+    },
+    {
+      "app_id": "com.jio.media.ondemand",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.813313352788075
+    },
+    {
+      "app_id": "com.reddit.frontpage",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 10.680750318703332
+    },
+    {
+      "app_id": "com.zhiliaoapp.musically",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 44.402562111801245
+    },
+    {
+      "app_id": "in.amazon.mShop.android.shopping",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 2.030664857530529
+    },
+    {
+      "app_id": "com.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 7.090736616349089
+    },
+    {
+      "app_id": "com.amazon.avod.thirdpartyclient",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.641350210970464
+    },
+    {
+      "app_id": "com.facebook.lite",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 23.426628075253255
+    },
+    {
+      "app_id": "com.supercell.clashofclans",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 14.145702902675014
+    },
+    {
+      "app_id": "com.flipkart.android",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.7892803970223325
+    },
+    {
+      "app_id": "com.playit.videoplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 10.58735055919784
+    },
+    {
+      "app_id": "com.instagram.lite",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 13.046068965517241
+    },
+    {
+      "app_id": "com.activision.callofduty.shooter",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 14.029085457271364
+    },
+    {
+      "app_id": "ai.character.app",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 22.008394543546693
+    },
+    {
+      "app_id": "com.ea.gp.fifamobile",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 17.404751027866606
+    },
+    {
+      "app_id": "com.roblox.client",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 9.402931415929203
+    },
+    {
+      "app_id": "com.mojang.minecraftpe",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 9.062742920599668
+    },
+    {
+      "app_id": "com.meesho.supply",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.5738072054527752
+    },
+    {
+      "app_id": "com.supercell.brawlstars",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 18.66077738515901
+    },
+    {
+      "app_id": "jp.konami.pesam",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 22.90391722099039
+    },
+    {
+      "app_id": "com.mxtech.videoplayer.pro",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 21.02451333813987
+    },
+    {
+      "app_id": "com.ss.android.ugc.trill",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 60.17763157894737
+    },
+    {
+      "app_id": "com.supercell.clashroyale",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 13.657853810264386
+    },
+    {
+      "app_id": "com.mobile.legends",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 47.5049115913556
+    },
+    {
+      "app_id": "video.player.videoplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 16.33126293995859
+    },
+    {
+      "app_id": "com.myntra.android",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.0798595064238838
+    },
+    {
+      "app_id": "com.gohitv.hitv",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 14.524271844660195
+    },
+    {
+      "app_id": "com.naver.linewebtoon",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 9.807133421400264
+    },
+    {
+      "app_id": "com.dts.freefireth",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 42.760504201680675
+    },
+    {
+      "app_id": "com.king.candycrushsaga",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.141377524598654
+    },
+    {
+      "app_id": "com.kiloo.subwaysurf",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.6388084402151426
+    },
+    {
+      "app_id": "com.nautilus.realcricket",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 10.787134502923976
+    },
+    {
+      "app_id": "com.ludo.king",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.9348967057509772
+    },
+    {
+      "app_id": "com.instagram.barcelona",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.100062539086929
+    },
+    {
+      "app_id": "com.nhn.android.webtoon",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 440.9428571428571
+    },
+    {
+      "app_id": "com.lemon.lvoverseas",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 2.1181477207155224
+    },
+    {
+      "app_id": "com.miHoYo.GenshinImpact",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 18.074534161490682
+    },
+    {
+      "app_id": "com.jio.jioplay.tv",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.9123799500065781
+    },
+    {
+      "app_id": "com.nis.app",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.315562913907285
+    },
+    {
+      "app_id": "com.amazon.minitv.android.app",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.550180980585719
+    },
+    {
+      "app_id": "com.JindoBlu.OfflineGames",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.852190476190477
+    },
+    {
+      "app_id": "com.sonyliv",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.9511255010792476
+    },
+    {
+      "app_id": "org.thunderdog.challegram",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 6.882352941176471
+    },
+    {
+      "app_id": "com.amazon.mShop.android.shopping",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 4.818181818181818
+    },
+    {
+      "app_id": "com.captha.didymoi",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 13.59279038718291
+    },
+    {
+      "app_id": "com.quora.android",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.0998937300743887
+    },
+    {
+      "app_id": "com.graymatrix.did",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.0532254630615285
+    },
+    {
+      "app_id": "com.crunchyroll.crunchyroid",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.338468509288627
+    },
+    {
+      "app_id": "com.innersloth.spacemafia",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.6265227021040976
+    },
+    {
+      "app_id": "in.mohalla.sharechat",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.839080459770115
+    },
+    {
+      "app_id": "com.google.android.apps.youtube.kids",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 5.933333333333334
+    },
+    {
+      "app_id": "com.miniclip.carrom",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.831330663106364
+    },
+    {
+      "app_id": "com.disney.disneyplus",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 8.813817330210773
+    },
+    {
+      "app_id": "com.firsttouchgames.dls7",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 13.210992907801419
+    },
+    {
+      "app_id": "com.playrix.township",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 12.51541095890411
+    },
+    {
+      "app_id": "com.viki.android",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.551519154557464
+    },
+    {
+      "app_id": "com.JindoBlu.TwoPlayerGamesChallenge",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.138206192148101
+    },
+    {
+      "app_id": "com.ril.ajio",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.5069846415065216
+    },
+    {
+      "app_id": "com.frontrow.vlog",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.7710478497880072
+    },
+    {
+      "app_id": "com.kitkagames.fallbuddies",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.922829581993569
+    },
+    {
+      "app_id": "jp.pokemon.pokemonunite",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.844696969696969
+    },
+    {
+      "app_id": "com.mobiin.gp",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 25.177419354838708
+    },
+    {
+      "app_id": "com.supercell.squad",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.879823594266814
+    },
+    {
+      "app_id": "com.aniplex.fategrandorder.en",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 515.5833333333334
+    },
+    {
+      "app_id": "com.miniclip.cricketleague",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.125217391304348
+    },
+    {
+      "app_id": "org.lichess.mobileapp",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.3097795364612774
+    },
+    {
+      "app_id": "com.tencent.ig",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 15.80327868852459
+    },
+    {
+      "app_id": "com.zeptoconsumerapp",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.8133068520357497
+    },
+    {
+      "app_id": "in.dreamgamestudios.games.sports.dreamcricket3d",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 11.13894324853229
+    },
+    {
+      "app_id": "com.miniclip.eightballpool",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.50990099009901
+    },
+    {
+      "app_id": "com.rockstargames.gtasa",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.37603305785124
+    },
+    {
+      "app_id": "com.dream11.fantasy.cricket.football.kabaddi",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.3747833622183707
+    },
+    {
+      "app_id": "com.wevent.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 494.8181818181818
+    },
+    {
+      "app_id": "com.matteljv.uno",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.929919137466307
+    },
+    {
+      "app_id": "com.block.juggle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.7736768802228413
+    },
+    {
+      "app_id": "com.nianticlabs.pokemongo",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 6.428915662650603
+    },
+    {
+      "app_id": "com.fsn.nykaa",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.9486301369863014
+    },
+    {
+      "app_id": "com.Beauchamp.Messenger.external",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 13.087064676616915
+    },
+    {
+      "app_id": "com.zhiliaoapp.musically.go",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 32.01875
+    },
+    {
+      "app_id": "com.appsomniacs.da2",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.7881263616557734
+    },
+    {
+      "app_id": "com.bumble.app",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 3.4445945945945944
+    },
+    {
+      "app_id": "com.google.android.apps.youtube.creator",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.6656942050125978
+    },
+    {
+      "app_id": "com.eterno",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 0.953763851738632
+    },
+    {
+      "app_id": "com.nekki.shadowfightarena",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.5965379494007985
+    },
+    {
+      "app_id": "com.ak.ta.dainikbhaskar.activity",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 4.105
+    },
+    {
+      "app_id": "com.transsion.magicshow",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 3.68910741301059
+    },
+    {
+      "app_id": "com.nextwave.wcc3",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 8.248299319727892
+    },
+    {
+      "app_id": "com.olx.southasia",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.791502624671916
+    },
+    {
+      "app_id": "com.nekki.shadowfight",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.217165149544863
+    },
+    {
+      "app_id": "com.king.moja",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 5.393654524089307
+    },
+    {
+      "app_id": "sun.way2sms.hyd.com",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 3.764561115668581
+    },
+    {
+      "app_id": "com.tapblaze.pizzabusiness",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 8.679924242424242
+    },
+    {
+      "app_id": "com.grindrapp.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 18.41393442622951
+    },
+    {
+      "app_id": "com.fingersoft.hillclimb",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.9391304347826086
+    },
+    {
+      "app_id": "com.nautilus.RealCricket3D",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 10.016355140186915
+    },
+    {
+      "app_id": "com.bt.bms",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.33206314643440393
+    },
+    {
+      "app_id": "com.miui.videoplayer",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.139488208730557
+    },
+    {
+      "app_id": "com.tumblr",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.220172201722018
+    },
+    {
+      "app_id": "com.flipkart.shopsy",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.6408527982442389
+    },
+    {
+      "app_id": "com.suntv.sunnxt",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.175494917067951
+    },
+    {
+      "app_id": "tv.twitch.android.app",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.1632762312633833
+    },
+    {
+      "app_id": "com.netmarble.sololv",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.541322314049586
+    },
+    {
+      "app_id": "com.ansangha.drdriving",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.8018223234624147
+    },
+    {
+      "app_id": "com.dreamgames.royalmatch",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 10.653116531165312
+    },
+    {
+      "app_id": "jp.pokemon.pokemonsleep",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 58.62686567164179
+    },
+    {
+      "app_id": "com.google.android.play.games",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.23589959670137844
+    },
+    {
+      "app_id": "easy.sudoku.puzzle.solver.free",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.559344262295082
+    },
+    {
+      "app_id": "com.kurogame.wutheringwaves.global",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 10.988472622478387
+    },
+    {
+      "app_id": "com.supercell.hayday",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.528
+    },
+    {
+      "app_id": "com.krafton.bulletechoindia",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.637593984962406
+    },
+    {
+      "app_id": "tv.accedo.airtel.wynk",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.2453333333333334
+    },
+    {
+      "app_id": "com.jetstartgames.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.7928190198932556
+    },
+    {
+      "app_id": "in.mohalla.video",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.9356913183279745
+    },
+    {
+      "app_id": "dev.anilbeesetti.nextplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 14.615384615384615
+    },
+    {
+      "app_id": "com.nextwave.wcc2",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 7.072
+    },
+    {
+      "app_id": "mobi.mangatoon.comics.aphone",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 14.117886178861788
+    },
+    {
+      "app_id": "com.alightcreative.motion",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 2.2024291497975708
+    },
+    {
+      "app_id": "com.ninjakiwi.bloonstd6",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 29.017857142857142
+    },
+    {
+      "app_id": "com.bstar.intl",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 9.585074626865671
+    },
+    {
+      "app_id": "blockpuzzle.jewel.puzzlegames",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3096.0
+    },
+    {
+      "app_id": "com.plato.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.364806866952789
+    },
+    {
+      "app_id": "com.Psyonix.RL2D",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.730696798493408
+    },
+    {
+      "app_id": "com.stremio.one",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.394854586129754
+    },
+    {
+      "app_id": "org.ppsspp.ppsspp",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.22
+    },
+    {
+      "app_id": "com.nexstreaming.app.kinemasterfree",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.931855233126834
+    },
+    {
+      "app_id": "com.skool.skoolcommunities",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.602254428341385
+    },
+    {
+      "app_id": "tech.hitv.movie",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 10.05281690140845
+    },
+    {
+      "app_id": "com.bandainamcoent.dblegends_ww",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 17.355828220858896
+    },
+    {
+      "app_id": "com.Rohit.IndianBikes",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.804054054054054
+    },
+    {
+      "app_id": "com.playrix.homescapes",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.326612903225806
+    },
+    {
+      "app_id": "co.hinge.app",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 3.5131414267834793
+    },
+    {
+      "app_id": "games.vaveda.militaryoverturn",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 4.676174496644295
+    },
+    {
+      "app_id": "com.alibaba.aliexpresshd",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 2.9743040685224837
+    },
+    {
+      "app_id": "com.ig.screw.puzzle.nuts.botls",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.583798882681564
+    },
+    {
+      "app_id": "com.nekki.shadowfight3",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 8.056047197640117
+    },
+    {
+      "app_id": "com.bigbasket.mobileapp",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.46438309475119294
+    },
+    {
+      "app_id": "com.king.candycrushsodasaga",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.092348284960422
+    },
+    {
+      "app_id": "com.gameloft.android.ANMP.GloftA9HM",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.828723404255319
+    },
+    {
+      "app_id": "com.maleo.bussimulatorid",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.2629482071713145
+    },
+    {
+      "app_id": "com.HoYoverse.hkrpgoversea",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 11.853211009174311
+    },
+    {
+      "app_id": "com.nytimes.crossword",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 3.661870503597122
+    },
+    {
+      "app_id": "com.wejoy.weplay.ar",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.312925170068027
+    },
+    {
+      "app_id": "com.fugo.wow",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 2.4255102040816325
+    },
+    {
+      "app_id": "com.ea.games.r3_row",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 3.3422535211267608
+    },
+    {
+      "app_id": "com.candywriter.bitlife",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.266666666666667
+    },
+    {
+      "app_id": "com.mediaon.apt",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 5.418224299065421
+    },
+    {
+      "app_id": "com.google.android.videos",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.05109408465631831
+    },
+    {
+      "app_id": "com.skgames.trafficrider",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.0580357142857144
+    },
+    {
+      "app_id": "com.sticksports.spl2",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 9.239837398373984
+    },
+    {
+      "app_id": "com.ttee.leeplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 2.4705882352941178
+    },
+    {
+      "app_id": "com.wildspike.wormszone",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.609243697478991
+    },
+    {
+      "app_id": "io.supercent.pizzaidle",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.360529217199559
+    },
+    {
+      "app_id": "com.bereal.ft",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.4093023255813955
+    },
+    {
+      "app_id": "com.ea.game.simcitymobile_row",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 6.391849529780564
+    },
+    {
+      "app_id": "uplayer.video.player",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 18.36936936936937
+    },
+    {
+      "app_id": "com.gamovation.chessclubpilot",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.5014792899408285
+    },
+    {
+      "app_id": "com.weaver.app.prod",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 10.907103825136613
+    },
+    {
+      "app_id": "com.ig.supermarket.manager.simulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.837378640776699
+    },
+    {
+      "app_id": "com.tinder",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 1.6870229007633588
+    },
+    {
+      "app_id": "com.wemesh.android",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.5805194805194804
+    },
+    {
+      "app_id": "com.plarium.mechlegion",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.959677419354839
+    },
+    {
+      "app_id": "com.playrix.gardenscapes",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.659824046920821
+    },
+    {
+      "app_id": "com.riotgames.league.wildrift",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 26.410958904109588
+    },
+    {
+      "app_id": "com.levelinfinite.sgameGlobal",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 31.540983606557376
+    },
+    {
+      "app_id": "com.google.android.apps.magazines",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 0.1099236641221374
+    },
+    {
+      "app_id": "net.apex_designs.payback2",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 4.504878048780488
+    },
+    {
+      "app_id": "com.mxtech.videoplayer.beta",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 12.2
+    },
+    {
+      "app_id": "com.je.supersus",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.1482758620689655
+    },
+    {
+      "app_id": "com.miniclip.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 4.769647696476965
+    },
+    {
+      "app_id": "com.axlebolt.standoff2",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.383116883116884
+    },
+    {
+      "app_id": "com.hagstrom.henrik.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 5.2620481927710845
+    },
+    {
+      "app_id": "com.chess.chesscoach",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.2644927536231885
+    },
+    {
+      "app_id": "com.ohbibi.fps",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.620689655172414
+    },
+    {
+      "app_id": "com.football.soccer.league",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 7.560185185185185
+    },
+    {
+      "app_id": "com.nekki.shadowfight2.paid",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.712230215827338
+    },
+    {
+      "app_id": "com.shopee.id",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 14.491071428571429
+    },
+    {
+      "app_id": "com.tallteam.citychase",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.303901437371663
+    },
+    {
+      "app_id": "com.soccer.score.star",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.4439655172413794
+    },
+    {
+      "app_id": "com.sopt.mafia42.client",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 7.875
+    },
+    {
+      "app_id": "net.froemling.bombsquad",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.1714285714285713
+    },
+    {
+      "app_id": "com.nokope.supermarket.simulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 13.614035087719298
+    },
+    {
+      "app_id": "com.savana.in",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.8794285714285714
+    },
+    {
+      "app_id": "com.artem.scotepio",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 26.70175438596491
+    },
+    {
+      "app_id": "com.JindoBlu.FourPlayers",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.5757261410788381
+    },
+    {
+      "app_id": "com.rubygames.assassin",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.14651493598862
+    },
+    {
+      "app_id": "com.outfit7.mytalkingtomfriends",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.069246435845214
+    },
+    {
+      "app_id": "com.lenskart.app",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.24815930388219545
+    },
+    {
+      "app_id": "com.einnovation.temu",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.4108003857280618
+    },
+    {
+      "app_id": "ml.docilealligator.infinityforreddit",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 10.902985074626866
+    },
+    {
+      "app_id": "com.zzkko",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 2.1519174041297937
+    },
+    {
+      "app_id": "com.ea.game.pvzfree_row",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 2.8949494949494947
+    },
+    {
+      "app_id": "com.shopee.ph",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 7.373056994818652
+    },
+    {
+      "app_id": "com.fastemulator.gba",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 5.688
+    },
+    {
+      "app_id": "ahaflix.tv",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.3924302788844622
+    },
+    {
+      "app_id": "com.rocks.music.videoplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 4.461290322580645
+    },
+    {
+      "app_id": "com.episodeinteractive.android.catalog",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.275193798449612
+    },
+    {
+      "app_id": "com.vincentb.MobControl",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.4782608695652173
+    },
+    {
+      "app_id": "com.netflix.NGP.FootballManagerMobile",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 22.295081967213115
+    },
+    {
+      "app_id": "com.jpl.jiomart",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.2864428389290268
+    },
+    {
+      "app_id": "com.blackpanther.ninjaarashi2",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 7.791907514450867
+    },
+    {
+      "app_id": "com.imangi.templerun2",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.1507798960138649
+    },
+    {
+      "app_id": "com.xingin.xhs",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 15.564705882352941
+    },
+    {
+      "app_id": "es.socialpoint.DragonCity",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 11.63716814159292
+    },
+    {
+      "app_id": "com.rovio.baba",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.7702127659574467
+    },
+    {
+      "app_id": "com.gamebrain.hexasort",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 6.084905660377358
+    },
+    {
+      "app_id": "com.letterboxd.letterboxd",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.2367661212704524
+    },
+    {
+      "app_id": "com.dsemu.drastic",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.837735849056604
+    },
+    {
+      "app_id": "sudoku.puzzle.free.game.brain",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.6997319034852547
+    },
+    {
+      "app_id": "com.dxx.firenow",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.185185185185185
+    },
+    {
+      "app_id": "com.ebay.mobile",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.313868613138686
+    },
+    {
+      "app_id": "com.utorrent.client",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.46484085862324204
+    },
+    {
+      "app_id": "cricketgames.hitwicket.strategy",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.841860465116279
+    },
+    {
+      "app_id": "com.kmplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 6.357142857142857
+    },
+    {
+      "app_id": "com.outfit7.mytalkingtom2",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.305555555555556
+    },
+    {
+      "app_id": "co.benx.weverse",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.3105263157894738
+    },
+    {
+      "app_id": "com.nautilus.RealCricket3DLite",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 6.861878453038674
+    },
+    {
+      "app_id": "com.camerasideas.trimmer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.7623152709359606
+    },
+    {
+      "app_id": "com.nvsgames.snap",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 11.361904761904762
+    },
+    {
+      "app_id": "com.studiowildcard.wardrumstudios.ark",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 17.746268656716417
+    },
+    {
+      "app_id": "com.biglime.cookingmadness",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 4.60077519379845
+    },
+    {
+      "app_id": "com.snowcorp.vita",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.5288590604026846
+    },
+    {
+      "app_id": "com.gabama.monopostolite",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 4.562015503875969
+    },
+    {
+      "app_id": "com.schmoozeapps.schmooze",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 2.7289719626168223
+    },
+    {
+      "app_id": "com.wildlife.games.battle.royale.free.zooba",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 9.974358974358974
+    },
+    {
+      "app_id": "com.drivezone.car.race.game",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 3.17032967032967
+    },
+    {
+      "app_id": "com.lockwoodpublishing.avakinlife",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 16.239436619718308
+    },
+    {
+      "app_id": "com.cs.cinemain",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 5.538461538461538
+    },
+    {
+      "app_id": "com.jio.media.ondemand.go",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 8.120567375886525
+    },
+    {
+      "app_id": "com.pixelberrystudios.choices",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 10.923076923076923
+    },
+    {
+      "app_id": "com.ducky.bikehill3d",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 4.7322175732217575
+    },
+    {
+      "app_id": "com.aigc.ushow.ichat",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 21.169811320754718
+    },
+    {
+      "app_id": "com.chucklefish.stardewvalley",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.059459459459459
+    },
+    {
+      "app_id": "com.hulu.plus",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.9190140845070425
+    },
+    {
+      "app_id": "com.aim.racing",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.503401360544218
+    },
+    {
+      "app_id": "com.Shooter.ModernWarships",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.593103448275862
+    },
+    {
+      "app_id": "com.manash.purplle",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.39810771470160117
+    },
+    {
+      "app_id": "com.ryzmedia.tatasky",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.4904891304347826
+    },
+    {
+      "app_id": "com.moonfrog.ludo.club",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 5.338308457711443
+    },
+    {
+      "app_id": "com.igg.android.lordsmobile",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 7.358620689655172
+    },
+    {
+      "app_id": "com.vkontakte.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.033018867924528
+    },
+    {
+      "app_id": "com.ction.playergames",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.3606194690265485
+    },
+    {
+      "app_id": "com.superbox.aos.suikagame",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 9.121739130434783
+    },
+    {
+      "app_id": "com.papegames.lysk.en",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 13.307692307692308
+    },
+    {
+      "app_id": "com.scopely.monopolygo",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.4158878504672896
+    },
+    {
+      "app_id": "com.wondershare.filmorago",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.5392670157068062
+    },
+    {
+      "app_id": "com.sandboxol.blockymods",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 6.885906040268456
+    },
+    {
+      "app_id": "social.hunch.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.878453038674033
+    },
+    {
+      "app_id": "com.WandaSoftware.TruckersofEurope3",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.464864864864865
+    },
+    {
+      "app_id": "com.activision.callofduty.warzone",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.5714285714285716
+    },
+    {
+      "app_id": "com.fc.nut.screw.bolt.washer.fastener.puzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.583629893238434
+    },
+    {
+      "app_id": "com.gof.global",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 5.725714285714286
+    },
+    {
+      "app_id": "com.hwqgrhhjfd.idlefastfood",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.540909090909091
+    },
+    {
+      "app_id": "com.techyonic.textbasedrpg",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 1.830258302583026
+    },
+    {
+      "app_id": "com.fingersoft.hcr2",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.7932011331444757
+    },
+    {
+      "app_id": "com.hitv.savita",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 8.12396694214876
+    },
+    {
+      "app_id": "com.easybrain.sudoku.android",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.7654545454545456
+    },
+    {
+      "app_id": "free.tube.premium.advanced.tuber",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 15.564516129032258
+    },
+    {
+      "app_id": "com.app.smytten",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.5261723009814613
+    },
+    {
+      "app_id": "video.downloader.videodownloader",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 1.8638132295719845
+    },
+    {
+      "app_id": "com.robtopx.geometryjump",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.9338842975206614
+    },
+    {
+      "app_id": "com.medium.reader",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 0.49148167268972637
+    },
+    {
+      "app_id": "com.lazada.android",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 2.8473053892215567
+    },
+    {
+      "app_id": "org.ppsspp.ppssppgold",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.7848605577689245
+    },
+    {
+      "app_id": "com.sgebrelibanos.aderaser",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 10.784090909090908
+    },
+    {
+      "app_id": "com.johnemulators.johngbalite",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 4.932291666666667
+    },
+    {
+      "app_id": "com.invinciblesstudioltd.soccermanager2024",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 14.523076923076923
+    },
+    {
+      "app_id": "com.dvloper.granny",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.1123595505617976
+    },
+    {
+      "app_id": "com.wood.nut.and.bolts.puzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.8057692307692308
+    },
+    {
+      "app_id": "fi.twomenandadog.zombiecatchers",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.575609756097561
+    },
+    {
+      "app_id": "com.magicpin.local",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.6445824706694272
+    },
+    {
+      "app_id": "com.daraz.android",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.9722814498933903
+    },
+    {
+      "app_id": "enterprises.dating.boo",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 1.5793103448275863
+    },
+    {
+      "app_id": "zombie.survival.craft.z",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.185185185185185
+    },
+    {
+      "app_id": "com.webwerks.saiapplication",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 16.178571428571427
+    },
+    {
+      "app_id": "com.moonactive.coinmaster",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.276470588235294
+    },
+    {
+      "app_id": "com.kabam.marvelbattle",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.537037037037037
+    },
+    {
+      "app_id": "com.pixel.art.coloring.color.number",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 4.637305699481865
+    },
+    {
+      "app_id": "com.firsttouchgames.story",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.037671232876712
+    },
+    {
+      "app_id": "com.bottledapp.bottled",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.35897435897436
+    },
+    {
+      "app_id": "com.tfgco.games.sports.free.tennis.clash",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.2936802973977697
+    },
+    {
+      "app_id": "com.easygames.race",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.5888689407540395
+    },
+    {
+      "app_id": "com.psp.brainmindgames",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.1805054151624548
+    },
+    {
+      "app_id": "com.bandainamcoent.opbrww",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.9818181818181815
+    },
+    {
+      "app_id": "com.gameloft.android.ANMP.GloftAGHM",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 4.233009708737864
+    },
+    {
+      "app_id": "com.kmp.video",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 27.25
+    },
+    {
+      "app_id": "com.rockstargames.gtavc",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 4.53125
+    },
+    {
+      "app_id": "com.unicostudio.braintest",
+      "playstore_category": "GAME_TRIVIA",
+      "regain_category": "distracting",
+      "avg_usage": 0.9795918367346939
+    },
+    {
+      "app_id": "com.bbk.theme",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.07101079166323421
+    },
+    {
+      "app_id": "com.netease.newspike",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.794520547945206
+    },
+    {
+      "app_id": "com.wbd.stream",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.8666666666666667
+    },
+    {
+      "app_id": "com.bethsoft.falloutshelter",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 6.085106382978723
+    },
+    {
+      "app_id": "com.kingsofgames.chessuniverse",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.6623931623931623
+    },
+    {
+      "app_id": "com.saaviinfinet.narishakti_yojana_doot",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.2885196374622356
+    },
+    {
+      "app_id": "com.wb.goog.mkx",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.153284671532846
+    },
+    {
+      "app_id": "com.bgg.jump",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.247474747474747
+    },
+    {
+      "app_id": "live.citymall.customer.prod",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 2.2849315068493152
+    },
+    {
+      "app_id": "com.blackpanther.ninjaarashi",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.8
+    },
+    {
+      "app_id": "com.narvii.amino.master",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 18.022222222222222
+    },
+    {
+      "app_id": "com.byril.stickmanarcher",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.319672131147541
+    },
+    {
+      "app_id": "com.miraclegames.farlight84",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.2015503875969
+    },
+    {
+      "app_id": "com.fsn.nds",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.32465419039869814
+    },
+    {
+      "app_id": "com.outfit7.talkingtomgoldrun",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.9518518518518517
+    },
+    {
+      "app_id": "com.ninegag.android.app",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.479674796747967
+    },
+    {
+      "app_id": "com.shaadi.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.637873754152824
+    },
+    {
+      "app_id": "au.com.shiftyjelly.pocketcasts",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.081578947368421
+    },
+    {
+      "app_id": "io.yarsa.games.ludo",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.7476190476190476
+    },
+    {
+      "app_id": "com.MDickie.WrestlingEmpire",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 10.767123287671232
+    },
+    {
+      "app_id": "sachin.cricket.game",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.779411764705882
+    },
+    {
+      "app_id": "com.firsttouchgames.smp",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 8.408602150537634
+    },
+    {
+      "app_id": "com.storymatrix.drama",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.6621160409556315
+    },
+    {
+      "app_id": "us.kr.baseballnine",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 7.2924528301886795
+    },
+    {
+      "app_id": "com.epaper.thehindu.android",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 1.5
+    },
+    {
+      "app_id": "nz.co.codepoint.minimetro",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.8065693430656933
+    },
+    {
+      "app_id": "com.vectorunit.purple.googleplay",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.9536679536679538
+    },
+    {
+      "app_id": "com.jungleerummy.playcashgameonline",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 7.336538461538462
+    },
+    {
+      "app_id": "com.vectorunit.cobalt.googleplay",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 4.75
+    },
+    {
+      "app_id": "com.PlayMax.playergames",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.317073170731707
+    },
+    {
+      "app_id": "com.criticalforceentertainment.criticalops",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 8.825581395348838
+    },
+    {
+      "app_id": "com.netease.dbdena",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 29.153846153846153
+    },
+    {
+      "app_id": "com.games24x7.my11circle.fantasycricket",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 0.7838676318510859
+    },
+    {
+      "app_id": "com.supercell.boombeach",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 11.454545454545455
+    },
+    {
+      "app_id": "com.gameloft.android.ANMP.GloftA8HM",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.8317073170731708
+    },
+    {
+      "app_id": "com.maxgames.stickwarlegacy",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 5.548148148148148
+    },
+    {
+      "app_id": "com.easybrain.nonogram",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.906614785992218
+    },
+    {
+      "app_id": "com.ANGamingStudio.IndianVehiclesSimulator3d",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.8203125
+    },
+    {
+      "app_id": "com.netmarble.mherosgb",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.888888888888889
+    },
+    {
+      "app_id": "io.voodoo.paper2",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.2491582491582491
+    },
+    {
+      "app_id": "games.onebutton.golfbattle",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.7509293680297398
+    },
+    {
+      "app_id": "com.peoplefun.wordcross",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 1.4381139489194499
+    },
+    {
+      "app_id": "com.ea.gp.nbamobile",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.244604316546763
+    },
+    {
+      "app_id": "com.ea.game.pvz2_row",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.466666666666667
+    },
+    {
+      "app_id": "com.fun.lastwar.gp",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 3.0
+    },
+    {
+      "app_id": "com.outfit7.mytalkingangela2",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.6363636363636362
+    },
+    {
+      "app_id": "com.rovio.angrybirdsfriends",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.0677966101694913
+    },
+    {
+      "app_id": "com.fgol.HungrySharkEvolution",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.21875
+    },
+    {
+      "app_id": "com.poptubepremium.advancedtuber",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 4.528301886792453
+    },
+    {
+      "app_id": "com.viewer.comicscreen",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 3.304147465437788
+    },
+    {
+      "app_id": "happy.paint.coloring.color.number",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 7.285714285714286
+    },
+    {
+      "app_id": "com.appsomniacs.mmc",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.6
+    },
+    {
+      "app_id": "com.rioo.runnersubway",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.450171821305842
+    },
+    {
+      "app_id": "com.garena.game.codm",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 15.822222222222223
+    },
+    {
+      "app_id": "co.feeld",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 15.02127659574468
+    },
+    {
+      "app_id": "com.king.farmheroessaga",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 14.708333333333334
+    },
+    {
+      "app_id": "fr.vinted",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.660377358490566
+    },
+    {
+      "app_id": "air.com.ubisoft.brawl.halla.platform.fighting.action.pvp",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.8152173913043477
+    },
+    {
+      "app_id": "com.gamedevltd.wwh",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.280487804878049
+    },
+    {
+      "app_id": "com.jetplay.sachinsagacc",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 6.376146788990826
+    },
+    {
+      "app_id": "com.xmmuthree.an",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 231.33333333333334
+    },
+    {
+      "app_id": "com.HoYoverse.Nap",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 3.3205741626794256
+    },
+    {
+      "app_id": "com.kanopy",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 15.422222222222222
+    },
+    {
+      "app_id": "ru.SOFFGames.gco",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 8.794871794871796
+    },
+    {
+      "app_id": "uk.co.aifactory.chessfree",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.3620689655172415
+    },
+    {
+      "app_id": "com.giantssoftware.fs18.google",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 8.5375
+    },
+    {
+      "app_id": "com.zozoplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 18.88888888888889
+    },
+    {
+      "app_id": "com.gameloft.android.ANMP.GloftGGHM",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.065868263473054
+    },
+    {
+      "app_id": "com.betterforsol.solitaire.card.games.free",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 96.71428571428571
+    },
+    {
+      "app_id": "com.mgc.RopeHero.ViceTown",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.6830601092896176
+    },
+    {
+      "app_id": "com.mobirix.swipebrick2",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 7.094736842105263
+    },
+    {
+      "app_id": "com.farlightgames.igame.gp",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 8.296296296296296
+    },
+    {
+      "app_id": "io.battleroyale.magicka",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 10.82258064516129
+    },
+    {
+      "app_id": "com.orbital.brainiton",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.352941176470588
+    },
+    {
+      "app_id": "fc.admin.fcexpressadmin",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.5476973684210527
+    },
+    {
+      "app_id": "com.and.games505.TerrariaPaid",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.55
+    },
+    {
+      "app_id": "com.masomo.headball2",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.3204225352112675
+    },
+    {
+      "app_id": "com.ttterbagames.businesssimulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.4681647940074907
+    },
+    {
+      "app_id": "videoeditor.videomaker.videoeditorforyoutube",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.8806970509383378
+    },
+    {
+      "app_id": "com.etsy.android",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.9894259818731118
+    },
+    {
+      "app_id": "com.indianexpress.android",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 1.1346153846153846
+    },
+    {
+      "app_id": "com.olzhas.carparking.multyplayer",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.503496503496503
+    },
+    {
+      "app_id": "com.media720.games2020",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.389473684210526
+    },
+    {
+      "app_id": "com.archosaur.seareal.yslzm.gp",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 80.125
+    },
+    {
+      "app_id": "com.bandainamcogames.dbzdokkanww",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 39.75
+    },
+    {
+      "app_id": "com.zynga.FarmVille2CountryEscape",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 31.8
+    },
+    {
+      "app_id": "com.robtopx.geometryjumplite",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.4952830188679245
+    },
+    {
+      "app_id": "com.noodlecake.altosodyssey",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.281947261663286
+    },
+    {
+      "app_id": "com.igg.android.doomsdaylastsurvivors",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 4.765151515151516
+    },
+    {
+      "app_id": "com.tatadigital.tcp",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.26192504258943783
+    },
+    {
+      "app_id": "com.touchfoo.swordigo",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 4.227586206896552
+    },
+    {
+      "app_id": "com.humble.SlayTheSpire",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 15.275
+    },
+    {
+      "app_id": "com.ansangha.drjb",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.6180257510729614
+    },
+    {
+      "app_id": "com.valvesoftware.android.steam.community",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.25363825363825365
+    },
+    {
+      "app_id": "jp.co.shueisha.mangaplus",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 1.3646532438478747
+    },
+    {
+      "app_id": "com.freeupapp.freeup",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.7713920817369093
+    },
+    {
+      "app_id": "com.mind.quiz.brain.out",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.230142566191446
+    },
+    {
+      "app_id": "com.kick.mobile",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.52046783625731
+    },
+    {
+      "app_id": "com.yunyi.smartcamera",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 50.0
+    },
+    {
+      "app_id": "com.dailymotion.dailymotion",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.1546762589928057
+    },
+    {
+      "app_id": "com.atom.reddit.reader",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 9.983333333333333
+    },
+    {
+      "app_id": "com.shopee.sg",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 8.422535211267606
+    },
+    {
+      "app_id": "bubbleshooter.orig",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.947019867549669
+    },
+    {
+      "app_id": "com.Neurononfire.SupremeDuelist",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.7581395348837208
+    },
+    {
+      "app_id": "merge.blocks.drop.number.puzzle.games",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 7.602564102564102
+    },
+    {
+      "app_id": "com.pazugames.avatarworld",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 8.180555555555555
+    },
+    {
+      "app_id": "omegle.tv",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.1157495256166983
+    },
+    {
+      "app_id": "nl.nos.app",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 18.34375
+    },
+    {
+      "app_id": "com.toi.reader.activities",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 0.5145118733509235
+    },
+    {
+      "app_id": "paint.by.number.pixel.art.coloring.drawing.puzzle",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.4235294117647057
+    },
+    {
+      "app_id": "io.randomco.travel",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 5.848484848484849
+    },
+    {
+      "app_id": "com.igg.android.vikingriseglobal",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 4.939655172413793
+    },
+    {
+      "app_id": "com.bigduckgames.flow",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.6118721461187215
+    },
+    {
+      "app_id": "com.CarXTech.highWay",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.9894736842105263
+    },
+    {
+      "app_id": "com.topwar.gp",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 81.0
+    },
+    {
+      "app_id": "com.multicastgames.venomSurvive",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 5.4
+    },
+    {
+      "app_id": "com.pronetis.ironball2",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.5623268698060941
+    },
+    {
+      "app_id": "com.viewlift.hoichoi",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.160919540229885
+    },
+    {
+      "app_id": "com.hyperkani.trialbike",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 3.964788732394366
+    },
+    {
+      "app_id": "com.oplus.games",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.038845726970033294
+    },
+    {
+      "app_id": "com.imangi.templerun",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 0.7722222222222223
+    },
+    {
+      "app_id": "com.microsoft.microsoftsolitairecollection",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 5.138888888888889
+    },
+    {
+      "app_id": "com.daerisoft.thespikerm",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.574193548387097
+    },
+    {
+      "app_id": "com.differencetenderwhite.skirt",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 4.120300751879699
+    },
+    {
+      "app_id": "in.startv.hotstaronly",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 12.177777777777777
+    },
+    {
+      "app_id": "water.sort.puzzle.game.color.sorting.free",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.0725190839694654
+    },
+    {
+      "app_id": "com.my.defense",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 6.961538461538462
+    },
+    {
+      "app_id": "com.Hitica.FightForAmerica",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.553191489361701
+    },
+    {
+      "app_id": "com.ht.ottplay",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.6780185758513932
+    },
+    {
+      "app_id": "com.devhd.feedly",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.893048128342246
+    },
+    {
+      "app_id": "com.blockchainvault",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.2463436928702011
+    },
+    {
+      "app_id": "com.noodlecake.altosadventure",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.204035874439462
+    },
+    {
+      "app_id": "com.viyatek.ultimatefacts",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.1178947368421053
+    },
+    {
+      "app_id": "com.DVloper.Granny3",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.1721311475409837
+    },
+    {
+      "app_id": "com.onemt.and.kc.sea",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 3.9477611940298507
+    },
+    {
+      "app_id": "com.StefMorojna.SpaceflightSimulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.4128440366972477
+    },
+    {
+      "app_id": "ai.socialapps.speakmaster",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 11.170212765957446
+    },
+    {
+      "app_id": "net.bat.store",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.41600633914421553
+    },
+    {
+      "app_id": "com.build.vip.realm.city",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.412371134020619
+    },
+    {
+      "app_id": "com.monkeyibrow.worldsoccerchamps",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 9.527272727272727
+    },
+    {
+      "app_id": "com.clubhouse.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.4942528735632183
+    },
+    {
+      "app_id": "com.JindoBlu.Antistress",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.3550913838120104
+    },
+    {
+      "app_id": "com.nordcurrent.canteenhd",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.286343612334802
+    },
+    {
+      "app_id": "com.outfit7.mytalkingtomfree",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.6602564102564104
+    },
+    {
+      "app_id": "com.vizorapps.klondike",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.212121212121212
+    },
+    {
+      "app_id": "org.lichess.mobileV2",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 12.238095238095237
+    },
+    {
+      "app_id": "com.ea.game.nfs14_row",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.2825
+    },
+    {
+      "app_id": "com.movile.playkids.pkxd",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 3.186335403726708
+    },
+    {
+      "app_id": "nl.sanomamedia.android.nu",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 24.238095238095237
+    },
+    {
+      "app_id": "com.stockx.stockx",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 4.990196078431373
+    },
+    {
+      "app_id": "com.Nobodyshot.kuboom",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.9186046511627906
+    },
+    {
+      "app_id": "com.simon.harmonichackernews",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.28888888888889
+    },
+    {
+      "app_id": "com.ymaxplayer.video",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 1.065126050420168
+    },
+    {
+      "app_id": "com.mast.status.video.edit",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.5856481481481481
+    },
+    {
+      "app_id": "com.fantvapp",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 6.209876543209877
+    },
+    {
+      "app_id": "air.com.midjiwan.polytopia",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 2.505
+    },
+    {
+      "app_id": "archery.clash.tournament",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.528169014084507
+    },
+    {
+      "app_id": "com.cg.archery",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.6595744680851063
+    },
+    {
+      "app_id": "ru.kinopoisk",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 41.333333333333336
+    },
+    {
+      "app_id": "com.haunteddorm.mihuan",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 5.732558139534884
+    },
+    {
+      "app_id": "com.jeevansathi.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.5153061224489797
+    },
+    {
+      "app_id": "io.teslatech.callbreak",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.5142857142857142
+    },
+    {
+      "app_id": "com.mkarpenko.worldbox",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.224137931034483
+    },
+    {
+      "app_id": "com.tinyco.potter",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 2.6721311475409837
+    },
+    {
+      "app_id": "com.libii.march",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.594594594594595
+    },
+    {
+      "app_id": "org.quantumbadger.redreader",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.619047619047619
+    },
+    {
+      "app_id": "com.merge.cooking.theme.restaurant.food",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 15.67741935483871
+    },
+    {
+      "app_id": "com.bubbleshooter.popbubbles.collectcards",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.2727272727272725
+    },
+    {
+      "app_id": "com.sega.ColorfulStage.en",
+      "playstore_category": "GAME_MUSIC",
+      "regain_category": "distracting",
+      "avg_usage": 6.220779220779221
+    },
+    {
+      "app_id": "com.crypt.gram.puzz",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 2.8855421686746987
+    },
+    {
+      "app_id": "com.actduck.videogame",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.6539792387543253
+    },
+    {
+      "app_id": "com.dvloper.grannychaptertwo",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.697508896797153
+    },
+    {
+      "app_id": "com.androbaby.original2048",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.6043956043956045
+    },
+    {
+      "app_id": "com.playtika.wsop.gp",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 6.12987012987013
+    },
+    {
+      "app_id": "com.zuuks.truck.simulator.ultimate",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 6.633802816901409
+    },
+    {
+      "app_id": "in.AajTak.headlines",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 3.553030303030303
+    },
+    {
+      "app_id": "com.ak.ta.divya.bhaskar.activity",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.8597560975609757
+    },
+    {
+      "app_id": "com.squareenixmontreal.hitmansniperandroid",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.466666666666667
+    },
+    {
+      "app_id": "com.snapdeal.main",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.38787375415282394
+    },
+    {
+      "app_id": "com.ua.building.Lokicraft",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 5.8375
+    },
+    {
+      "app_id": "com.mihoyo.hoyolab",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.3827893175074184
+    },
+    {
+      "app_id": "com.flippfly.racethesun",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.6702508960573477
+    },
+    {
+      "app_id": "com.ChillyRoom.DungeonShooter",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.8819875776397517
+    },
+    {
+      "app_id": "com.battle.deskmate",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 17.185185185185187
+    },
+    {
+      "app_id": "io.anonchat",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 10.311111111111112
+    },
+    {
+      "app_id": "com.recordshield.rioplay",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 33.07142857142857
+    },
+    {
+      "app_id": "com.llx.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.4807692307692308
+    },
+    {
+      "app_id": "air.WR3DFree",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.111111111111111
+    },
+    {
+      "app_id": "com.futureplay.mergematch",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 24.157894736842106
+    },
+    {
+      "app_id": "ee.dustland.android.dustlandsudoku",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.9089108910891089
+    },
+    {
+      "app_id": "com.nytimes.android",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.096330275229358
+    },
+    {
+      "app_id": "com.chess.strategy.boardgame",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 4.595959595959596
+    },
+    {
+      "app_id": "com.kiarygames.tinyroom",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.1379310344827585
+    },
+    {
+      "app_id": "air.SuperCity",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 8.882352941176471
+    },
+    {
+      "app_id": "air.com.lunime.gachaclub",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 8.071428571428571
+    },
+    {
+      "app_id": "io.voodoo.dune",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.6432748538011697
+    },
+    {
+      "app_id": "com.chessimprovement.chessis",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.0227272727272727
+    },
+    {
+      "app_id": "com.easystudio.screw.pin.jam.puzzle",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 6.892307692307693
+    },
+    {
+      "app_id": "com.locket.Locket",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.4129032258064516
+    },
+    {
+      "app_id": "com.ddup.zombiewaves.zw",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.730769230769231
+    },
+    {
+      "app_id": "net.comeandsee.thechosen",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.5141242937853105
+    },
+    {
+      "app_id": "com.playrix.fishdomdd.gplay",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.1346153846153846
+    },
+    {
+      "app_id": "com.notdoppler.earntodierogue",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.8766233766233764
+    },
+    {
+      "app_id": "com.funtomic.matchmasters",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 6.769230769230769
+    },
+    {
+      "app_id": "com.thesouledstore",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.21065259117082533
+    },
+    {
+      "app_id": "com.google.android.apps.youtube.producer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.7938517179023508
+    },
+    {
+      "app_id": "com.blizzard.wtcg.hearthstone",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 11.552631578947368
+    },
+    {
+      "app_id": "sg.bigo.ludolegend",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.213235294117647
+    },
+    {
+      "app_id": "com.habby.souls",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 9.931818181818182
+    },
+    {
+      "app_id": "com.tpcstld.twozerogame",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.147783251231527
+    },
+    {
+      "app_id": "com.funtomic.dynamons3",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.056338028169014
+    },
+    {
+      "app_id": "com.wildlifestudios.jet.airplane.games.sky.warriors",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.402985074626866
+    },
+    {
+      "app_id": "closet.match.pair.matching.games",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.46875
+    },
+    {
+      "app_id": "com.mediocre.smashhit",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 0.6903225806451613
+    },
+    {
+      "app_id": "com.bewakoof.bewakoof",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.18306832831972497
+    },
+    {
+      "app_id": "com.videoplayer.arcplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 10.095238095238095
+    },
+    {
+      "app_id": "net.wrightflyer.le.reality",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 20.095238095238095
+    },
+    {
+      "app_id": "com.kakaogames.gdts",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 11.942857142857143
+    },
+    {
+      "app_id": "com.martinmagni.fancade",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.382857142857143
+    },
+    {
+      "app_id": "com.games24x7.rummycircle.rummy",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.201729106628242
+    },
+    {
+      "app_id": "com.mmircil.cnb2",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 4.633333333333333
+    },
+    {
+      "app_id": "badminton.king.sportsgame.smash",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.2486486486486488
+    },
+    {
+      "app_id": "com.kdm.scorer",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.577639751552795
+    },
+    {
+      "app_id": "com.starplay.spider.fighter.openworld",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.201550387596899
+    },
+    {
+      "app_id": "com.blizzard.diablo.immortal",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.770491803278689
+    },
+    {
+      "app_id": "business.monopoly.city",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.11340206185567
+    },
+    {
+      "app_id": "com.easybrain.crossword.puzzles",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 7.884615384615385
+    },
+    {
+      "app_id": "com.nintendo.znca",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.0676691729323307
+    },
+    {
+      "app_id": "com.easybrain.spider.solitaire",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 10.461538461538462
+    },
+    {
+      "app_id": "com.islandgames.disea",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 136.0
+    },
+    {
+      "app_id": "com.inspiredsquare.blocks",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.3344262295081968
+    },
+    {
+      "app_id": "com.unicostudio.braintest4",
+      "playstore_category": "GAME_TRIVIA",
+      "regain_category": "distracting",
+      "avg_usage": 3.282258064516129
+    },
+    {
+      "app_id": "com.delphicoder.flud",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.37732342007434944
+    },
+    {
+      "app_id": "com.generagames.resistance",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.2375690607734806
+    },
+    {
+      "app_id": "com.uspex.hts",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 6.136363636363637
+    },
+    {
+      "app_id": "com.sticksports.spl",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 4.709302325581396
+    },
+    {
+      "app_id": "com.master.hotelmaster",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.7413793103448276
+    },
+    {
+      "app_id": "com.live.party",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 36.72727272727273
+    },
+    {
+      "app_id": "com.live.hey",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 20.0
+    },
+    {
+      "app_id": "com.baiyu.yutang",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 9.090909090909092
+    },
+    {
+      "app_id": "com.melesta.coffeeshop",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.6923076923076925
+    },
+    {
+      "app_id": "is.xyz.mpv",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 4.3478260869565215
+    },
+    {
+      "app_id": "com.kiwigames.sushi.simulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 7.125
+    },
+    {
+      "app_id": "com.wakie.android",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 14.178571428571429
+    },
+    {
+      "app_id": "com.tastydiary.cooking.diner.home.restaurant",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 14.142857142857142
+    },
+    {
+      "app_id": "com.chillingo.robberybobfree.android.row",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.532051282051282
+    },
+    {
+      "app_id": "com.KillerBeanStudios.KillerBeanUnleashed",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.452830188679245
+    },
+    {
+      "app_id": "com.aldagames.zombieshooter",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.225988700564972
+    },
+    {
+      "app_id": "com.gspl.mpaisa",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.875912408759124
+    },
+    {
+      "app_id": "com.hkfuliao.chamet",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.8980582524271845
+    },
+    {
+      "app_id": "com.hexasoft.simpleplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 390.0
+    },
+    {
+      "app_id": "com.asobimo.toramonline",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 25.933333333333334
+    },
+    {
+      "app_id": "co.yellw.yellowapp",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.47887323943662
+    },
+    {
+      "app_id": "com.youmusic.magictiles",
+      "playstore_category": "GAME_MUSIC",
+      "regain_category": "distracting",
+      "avg_usage": 0.4880503144654088
+    },
+    {
+      "app_id": "com.cardfeed.video_public",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.2524398178269356
+    },
+    {
+      "app_id": "com.notdoppler.earntodie2",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 3.2796610169491527
+    },
+    {
+      "app_id": "com.duige.hzw.multilingual",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 14.296296296296296
+    },
+    {
+      "app_id": "com.mobstac.thehindu",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 0.29154078549848944
+    },
+    {
+      "app_id": "com.milkbasket.app",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.4349442379182156
+    },
+    {
+      "app_id": "com.king.candycrushjellysaga",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 11.264705882352942
+    },
+    {
+      "app_id": "com.playgendary.tanks",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.8817733990147782
+    },
+    {
+      "app_id": "com.halfbrick.dantheman",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.2280701754385963
+    },
+    {
+      "app_id": "com.next.innovation.takatak",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.6666666666666667
+    },
+    {
+      "app_id": "com.decor.life",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.890547263681592
+    },
+    {
+      "app_id": "com.miniclip.footballstrike",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 4.621951219512195
+    },
+    {
+      "app_id": "manastone.game.wcc.Google",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 94.75
+    },
+    {
+      "app_id": "com.johnemulators.johngbac",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 7.132075471698113
+    },
+    {
+      "app_id": "com.goongames.DungeonsofDreadrock",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.164383561643835
+    },
+    {
+      "app_id": "com.ezviz",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 1.178125
+    },
+    {
+      "app_id": "fi.twomenandadog.walkmaster",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.0659340659340657
+    },
+    {
+      "app_id": "com.bittorrent.client",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.9330024813895782
+    },
+    {
+      "app_id": "com.paradyme.solarsmash",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.050561797752809
+    },
+    {
+      "app_id": "com.brouken.player",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 6.431034482758621
+    },
+    {
+      "app_id": "com.hyperbeard.pocketlove",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.3846153846153846
+    },
+    {
+      "app_id": "com.depop",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 2.631205673758865
+    },
+    {
+      "app_id": "com.giilianime",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.065573770491803
+    },
+    {
+      "app_id": "com.zuuks.truck.simulator.euro",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.978494623655914
+    },
+    {
+      "app_id": "com.swordfish.lemuroid",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.2023809523809526
+    },
+    {
+      "app_id": "com.shopee.vn",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 16.043478260869566
+    },
+    {
+      "app_id": "com.vng.g6.a.zombie",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.6435643564356437
+    },
+    {
+      "app_id": "com.wonderlegend.cookingwonder.android",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 5.75
+    },
+    {
+      "app_id": "com.mta.videotube.playtube",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 16.0
+    },
+    {
+      "app_id": "com.baitu.qingshu",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 20.333333333333332
+    },
+    {
+      "app_id": "com.ebay.kleinanzeigen",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.8159203980099503
+    },
+    {
+      "app_id": "com.tgc.sky.android",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 1.5895196506550218
+    },
+    {
+      "app_id": "com.shopee.my",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 4.333333333333333
+    },
+    {
+      "app_id": "com.dopuz.klotski.riddle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.0055555555555555
+    },
+    {
+      "app_id": "com.ig.wood.nuts.bolts.puzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.9301075268817205
+    },
+    {
+      "app_id": "bbc.mobile.news.uk",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 4.353658536585366
+    },
+    {
+      "app_id": "com.keralamatrimony",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.739130434782608
+    },
+    {
+      "app_id": "com.HighbrowInteractive.IndianTrainSim",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.7384615384615385
+    },
+    {
+      "app_id": "com.werewolfapps.online",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 9.621621621621621
+    },
+    {
+      "app_id": "com.Ovilex.BusSimulator2023",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.5428571428571427
+    },
+    {
+      "app_id": "bbc.iplayer.android",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.052023121387283
+    },
+    {
+      "app_id": "com.catdaddy.cat22",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 35.5
+    },
+    {
+      "app_id": "com.zigzagame.evertale",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 9.594594594594595
+    },
+    {
+      "app_id": "com.tokopedia.tkpd",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 3.9887640449438204
+    },
+    {
+      "app_id": "com.peacocktv.peacockandroid",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.50354609929078
+    },
+    {
+      "app_id": "com.global.live",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 117.33333333333333
+    },
+    {
+      "app_id": "com.vottzapps.wordle",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 1.375
+    },
+    {
+      "app_id": "com.git.carromking",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.3980582524271843
+    },
+    {
+      "app_id": "games.spearmint.triplecrush",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 6.98
+    },
+    {
+      "app_id": "com.hibox.in",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.3794466403162056
+    },
+    {
+      "app_id": "io.anuke.mindustry",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.2560975609756095
+    },
+    {
+      "app_id": "com.chess.clock",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.37540453074433655
+    },
+    {
+      "app_id": "com.gnarlygamestudio.agenthunt",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.2958801498127341
+    },
+    {
+      "app_id": "com.game.carromboard.offline",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 5.672131147540983
+    },
+    {
+      "app_id": "uk.co.yakuto.PingPongKing",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.574626865671642
+    },
+    {
+      "app_id": "com.PixelJoy.MountainBikeXtreme",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.2105263157894737
+    },
+    {
+      "app_id": "com.vikatanapp",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.4963503649635035
+    },
+    {
+      "app_id": "humblelogic.nuts.bolts.screw.an",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 13.115384615384615
+    },
+    {
+      "app_id": "com.AXgamesoft.TurbopropFS",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.7666666666666666
+    },
+    {
+      "app_id": "dk.tactile.lilysgarden",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 19.88235294117647
+    },
+    {
+      "app_id": "com.gameskraft.rummycultureplay",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 8.24390243902439
+    },
+    {
+      "app_id": "com.playdead.limbo.full",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 1.9707602339181287
+    },
+    {
+      "app_id": "com.venomdino.exonetworkstreamer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 3.8620689655172415
+    },
+    {
+      "app_id": "com.tibith.badboxing",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.9880952380952381
+    },
+    {
+      "app_id": "com.zynga.farmville3",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 25.615384615384617
+    },
+    {
+      "app_id": "kidultlovin.word.zen",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 2.7983193277310923
+    },
+    {
+      "app_id": "com.evamall.evacustomer",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.1581196581196581
+    },
+    {
+      "app_id": "com.mathbrain.sudoku",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.7382198952879582
+    },
+    {
+      "app_id": "com.random.chat.app",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 7.545454545454546
+    },
+    {
+      "app_id": "be.persgroep.android.news.mobilead",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 55.166666666666664
+    },
+    {
+      "app_id": "com.tul.tatacliq",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.19077809798270892
+    },
+    {
+      "app_id": "com.tencent.qqlivei18n",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.5591397849462365
+    },
+    {
+      "app_id": "com.vjsjlqvlmp.wearewarriors",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 3.377551020408163
+    },
+    {
+      "app_id": "com.miniclip.realsniper",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.5420560747663552
+    },
+    {
+      "app_id": "com.playgendary.tom",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 0.9013698630136986
+    },
+    {
+      "app_id": "com.savetheworld.game",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.089171974522293
+    },
+    {
+      "app_id": "com.ril.tira",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.31721470019342357
+    },
+    {
+      "app_id": "com.martinmagni.mekorama",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.3333333333333333
+    },
+    {
+      "app_id": "me.zepeto.main",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.6444444444444444
+    },
+    {
+      "app_id": "com.gamedevltd.modernstrike",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.36
+    },
+    {
+      "app_id": "net.wargaming.wot.blitz",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.431818181818182
+    },
+    {
+      "app_id": "com.auxbrain.egginc",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.3711340206185567
+    },
+    {
+      "app_id": "com.zorro.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.427947598253275
+    },
+    {
+      "app_id": "com.easybrain.cross.logic.puzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.7868852459016393
+    },
+    {
+      "app_id": "com.GacoGames.EC2",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 27.0
+    },
+    {
+      "app_id": "com.imo.android.imoimlite",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.491525423728814
+    },
+    {
+      "app_id": "reddit.news",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.962962962962964
+    },
+    {
+      "app_id": "com.noon.buyerapp",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.4861111111111112
+    },
+    {
+      "app_id": "com.gamebasics.osm",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 11.068965517241379
+    },
+    {
+      "app_id": "com.pubg.newstate",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.711864406779661
+    },
+    {
+      "app_id": "sg.bigo.live",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 10.666666666666666
+    },
+    {
+      "app_id": "com.skyvoice.app",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 320.0
+    },
+    {
+      "app_id": "park.master.car.parking.games",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 5.3
+    },
+    {
+      "app_id": "software.simplicial.nebulous",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 24.46153846153846
+    },
+    {
+      "app_id": "com.netflix.NGP.GTASanAndreasDefinitiveEdition",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.9041916167664672
+    },
+    {
+      "app_id": "com.proximabeta.mf.uamo",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.015873015873016
+    },
+    {
+      "app_id": "com.uvmlab.usudoku",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 9.294117647058824
+    },
+    {
+      "app_id": "com.videoeditorpro.android",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 2.0454545454545454
+    },
+    {
+      "app_id": "com.cyberlink.powerdirector.DRA140225_01",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.6638477801268499
+    },
+    {
+      "app_id": "world.playme.mechat",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 7.3023255813953485
+    },
+    {
+      "app_id": "com.rxsj.an.en4399",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 314.0
+    },
+    {
+      "app_id": "org.telegram.group",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 8.971428571428572
+    },
+    {
+      "app_id": "com.torporgames.suzerain",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 14.952380952380953
+    },
+    {
+      "app_id": "com.pokeflix.pokemon.tv.episodes.hindi.marvel",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.5
+    },
+    {
+      "app_id": "com.nexon.bluearchive",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 12.48
+    },
+    {
+      "app_id": "com.sgiggle.production",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.6
+    },
+    {
+      "app_id": "com.jio.media.jioxpressnews",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 1.012987012987013
+    },
+    {
+      "app_id": "com.playt20manager",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 6.760869565217392
+    },
+    {
+      "app_id": "com.gameloft.android.ANMP.GloftM5HM",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.2395833333333335
+    },
+    {
+      "app_id": "com.creativemonkeygames.worldcricketbattle",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.016129032258064
+    },
+    {
+      "app_id": "com.rovio.dream",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 11.481481481481481
+    },
+    {
+      "app_id": "com.carxtech.sr",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.8452380952380951
+    },
+    {
+      "app_id": "com.zee5.hipi",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.236
+    },
+    {
+      "app_id": "com.no1ornothing.color.water.sort.woody.puzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.8089005235602095
+    },
+    {
+      "app_id": "com.outfit7.mytalkingangelafree",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.0064935064935066
+    },
+    {
+      "app_id": "com.sts.vision",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.897435897435898
+    },
+    {
+      "app_id": "fun.neal.infinite.craft",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 2.20863309352518
+    },
+    {
+      "app_id": "eu.nordeus.topeleven.android",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 6.26530612244898
+    },
+    {
+      "app_id": "games.war.regions",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 4.582089552238806
+    },
+    {
+      "app_id": "com.imdb.mobile",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.2926596758817922
+    },
+    {
+      "app_id": "com.fungames.sniper3d",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.2086614173228345
+    },
+    {
+      "app_id": "info.flowersoft.theotown.theotown",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.372093023255814
+    },
+    {
+      "app_id": "urmytype.app",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 7.285714285714286
+    },
+    {
+      "app_id": "com.random.video.call.girl",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 306.0
+    },
+    {
+      "app_id": "in.a23.rummy",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.1857142857142855
+    },
+    {
+      "app_id": "com.ketchapp.knifehit",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.5968586387434556
+    },
+    {
+      "app_id": "com.telltalegames.walkingdead300",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 152.5
+    },
+    {
+      "app_id": "com.gagasoft.randomchat",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 6.608695652173913
+    },
+    {
+      "app_id": "com.StudioSirah.KurukshetraAscension",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 5.315789473684211
+    },
+    {
+      "app_id": "video.editor.videomaker.effects.fx",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.6108870967741935
+    },
+    {
+      "app_id": "com.everskies.app",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 8.162162162162161
+    },
+    {
+      "app_id": "in.dmart",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.2328450269853508
+    },
+    {
+      "app_id": "com.scee.psxandroid",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.42178770949720673
+    },
+    {
+      "app_id": "sh.whisper",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 7.365853658536586
+    },
+    {
+      "app_id": "teavideo.tvplayer.videoallformat",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 2.9320388349514563
+    },
+    {
+      "app_id": "org.dolphinemu.dolphinemu",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.0337837837837838
+    },
+    {
+      "app_id": "com.walmart.android",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.8823529411764706
+    },
+    {
+      "app_id": "com.taobao.taobao",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 3.7037037037037037
+    },
+    {
+      "app_id": "com.fashion.blast.beauty.story.makeover.puzzle",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.882352941176471
+    },
+    {
+      "app_id": "com.ludo.master.hippo",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.8461538461538463
+    },
+    {
+      "app_id": "com.link.manorstory",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 21.428571428571427
+    },
+    {
+      "app_id": "com.nextwave.wcc_lt",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.3222222222222224
+    },
+    {
+      "app_id": "com.arkgames.ggplay.tlonglobal",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 9.64516129032258
+    },
+    {
+      "app_id": "com.samsung.ecomm.global.in",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.030666666666666665
+    },
+    {
+      "app_id": "com.dragonest.autochess.google",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 99.33333333333333
+    },
+    {
+      "app_id": "com.peekaphone.app",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 1.6108108108108108
+    },
+    {
+      "app_id": "com.pikpok.dr2.play",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.543103448275862
+    },
+    {
+      "app_id": "free.video.downloader.freevideodownloader",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 2.854368932038835
+    },
+    {
+      "app_id": "com.imaginalis.HouseFlipperMobile",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.578125
+    },
+    {
+      "app_id": "com.TreetopCrew.EarthInc",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 6.813953488372093
+    },
+    {
+      "app_id": "com.ea.game.starwarscapital_row",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.9523809523809526
+    },
+    {
+      "app_id": "com.superking.ludo.star",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 5.017241379310345
+    },
+    {
+      "app_id": "com.hld.anzenbokusucal",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.6438053097345132
+    },
+    {
+      "app_id": "com.vancedapp.huawei",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 2.0068965517241377
+    },
+    {
+      "app_id": "solitaire.patience.card.games.klondike.free",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.3577235772357725
+    },
+    {
+      "app_id": "com.eloelo",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.8354430379746836
+    },
+    {
+      "app_id": "com.king.knightsrage",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 41.42857142857143
+    },
+    {
+      "app_id": "com.ForgeGames.SpecialForcesGroup2",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.8
+    },
+    {
+      "app_id": "com.autumn.skullgirls",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.461538461538462
+    },
+    {
+      "app_id": "com.tree.idle.catsnackbar",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.7662337662337664
+    },
+    {
+      "app_id": "com.blitwise.ptankshd",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 1.8407643312101911
+    },
+    {
+      "app_id": "com.redaxegames.carforsalesimulator2023",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.76
+    },
+    {
+      "app_id": "com.mobilegame.wordsearch",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 1.6363636363636365
+    },
+    {
+      "app_id": "com.soulcompany.bubbleshooter.relaxing",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.0590405904059041
+    },
+    {
+      "app_id": "territorial.io",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 6.085106382978723
+    },
+    {
+      "app_id": "com.tencent.iglite",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.809523809523809
+    },
+    {
+      "app_id": "math.puzzle.games.crossmath.number.puzzles.free",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.8796296296296297
+    },
+    {
+      "app_id": "com.tamilmatrimony",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.4540816326530612
+    },
+    {
+      "app_id": "com.heliogames.amikin.survival",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 4.523809523809524
+    },
+    {
+      "app_id": "com.nekki.vector",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 0.8427299703264095
+    },
+    {
+      "app_id": "com.starflix.app",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 20.214285714285715
+    },
+    {
+      "app_id": "com.videoplayer.mediaplayer.hdplayer.videodownloader.allvideoplayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 9.758620689655173
+    },
+    {
+      "app_id": "com.happyadda.jalebi",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 2.6203703703703702
+    },
+    {
+      "app_id": "game.revani.racemaxpro",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.737864077669903
+    },
+    {
+      "app_id": "com.haiku.adventure.escape.game.mystery.stories",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 3.3058823529411767
+    },
+    {
+      "app_id": "com.chillyroom.zhmr.gp",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.394736842105263
+    },
+    {
+      "app_id": "com.strawdogstudios.simonscatcrunchtime",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 139.5
+    },
+    {
+      "app_id": "com.ludia.jurassicworld",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 9.620689655172415
+    },
+    {
+      "app_id": "air.com.hypah.io.slither",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.1829787234042553
+    },
+    {
+      "app_id": "com.dev.anime.one",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.177777777777778
+    },
+    {
+      "app_id": "com.solou.catendless.run",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 4.328125
+    },
+    {
+      "app_id": "com.cww.cubecraft",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 92.33333333333333
+    },
+    {
+      "app_id": "fi.reworks.redecor",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.6132075471698113
+    },
+    {
+      "app_id": "com.hitrock.hideonline",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.0992063492063493
+    },
+    {
+      "app_id": "com.easybrain.number.puzzle.game",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 4.451612903225807
+    },
+    {
+      "app_id": "com.giantssoftware.fs23.google",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 13.8
+    },
+    {
+      "app_id": "com.charclub.ai.world.virtual.character.chatbot.roleplay.assistant.imagination",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 7.666666666666667
+    },
+    {
+      "app_id": "com.app_mo.splayer",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 5.872340425531915
+    },
+    {
+      "app_id": "com.xten.starfall",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.455026455026455
+    },
+    {
+      "app_id": "com.world.monster.builder.sun.craft",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 68.75
+    },
+    {
+      "app_id": "com.tfgco.games.strategy.free.castlecrush",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 7.638888888888889
+    },
+    {
+      "app_id": "com.hidea.cat",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.3173076923076923
+    },
+    {
+      "app_id": "com.applications.max",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.1760154738878143
+    },
+    {
+      "app_id": "com.chillingo.robberybob2.android.gplay",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.4594594594594597
+    },
+    {
+      "app_id": "com.computerlunch.evolution",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.7843137254901962
+    },
+    {
+      "app_id": "com.deodap.gallery",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.8395061728395061
+    },
+    {
+      "app_id": "com.appspot.orium_blog.crossword.eng",
+      "playstore_category": "GAME_WORD",
+      "regain_category": "distracting",
+      "avg_usage": 1.4166666666666667
+    },
+    {
+      "app_id": "com.gofiveglobal.fashion.dress.up",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.7777777777777777
+    },
+    {
+      "app_id": "com.amelosinteractive.snake",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.125
+    },
+    {
+      "app_id": "com.hike.speedludo",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.022222222222222
+    },
+    {
+      "app_id": "it.rortos.realflightsimulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.6831683168316833
+    },
+    {
+      "app_id": "app.nicegram",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.593220338983051
+    },
+    {
+      "app_id": "find.out.hidden.objects.seek.puzzle.games.free",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.8421052631578947
+    },
+    {
+      "app_id": "chessfriends.online.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 7.911764705882353
+    },
+    {
+      "app_id": "pl.macaque.Missiles",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.059288537549407
+    },
+    {
+      "app_id": "com.superking.parchisi.star",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 11.652173913043478
+    },
+    {
+      "app_id": "nature.magic.dash",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.0804597701149423
+    },
+    {
+      "app_id": "com.newleaf.app.android.victor",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.9050847457627119
+    },
+    {
+      "app_id": "com.disney.emojimatch_goo",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 26.7
+    },
+    {
+      "app_id": "com.arashivision.insta360akiko",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 3.5945945945945947
+    },
+    {
+      "app_id": "com.reglobe.cashify",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.20604182804027885
+    },
+    {
+      "app_id": "com.gamedevltd.destinywarfare",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.487804878048781
+    },
+    {
+      "app_id": "com.easybrain.block.puzzle.games",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.6815286624203822
+    },
+    {
+      "app_id": "cricketgames.cricket.games.real.stick.league.world.hitwicket.free.offline",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 2.7789473684210524
+    },
+    {
+      "app_id": "com.love.paradise.makeover.story.merge",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.4285714285714284
+    },
+    {
+      "app_id": "com.zakg.scaryteacher.hellgame",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.444444444444444
+    },
+    {
+      "app_id": "com.plexapp.android",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.8073394495412844
+    },
+    {
+      "app_id": "ball.sort.puzzle.color.sorting.bubble.games",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 4.030769230769231
+    },
+    {
+      "app_id": "com.webcomics.manga",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 2.130081300813008
+    },
+    {
+      "app_id": "com.mobirix.wspuzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 4.142857142857143
+    },
+    {
+      "app_id": "com.noodlecake.gettingoverit",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.5263157894736843
+    },
+    {
+      "app_id": "com.marmalade.monopoly",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.1219512195121952
+    },
+    {
+      "app_id": "com.easybrain.killer.sudoku.free",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.3037974683544302
+    },
+    {
+      "app_id": "com.newme.mobile",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.32954545454545453
+    },
+    {
+      "app_id": "com.nebulajoy.act.dmcpoc.asia",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.5757575757575757
+    },
+    {
+      "app_id": "com.Chillgaming.oneState",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 23.636363636363637
+    },
+    {
+      "app_id": "com.zlevelapps.cardgame29",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 6.023255813953488
+    },
+    {
+      "app_id": "com.spaceapegames.beatstar",
+      "playstore_category": "GAME_MUSIC",
+      "regain_category": "distracting",
+      "avg_usage": 1.9770992366412214
+    },
+    {
+      "app_id": "com.xishanju.codess.intl",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.16
+    },
+    {
+      "app_id": "de.tellonym.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.4571428571428573
+    },
+    {
+      "app_id": "com.sega.vtc",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 13.526315789473685
+    },
+    {
+      "app_id": "game.socialempiresmerge",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 18.357142857142858
+    },
+    {
+      "app_id": "com.ansangha.drparking4",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.0753138075313808
+    },
+    {
+      "app_id": "com.luckySkeletonstudios.idlebanktycoon",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.612244897959184
+    },
+    {
+      "app_id": "com.hiwaifu.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 13.473684210526315
+    },
+    {
+      "app_id": "com.digidust.elokence.akinator.freemium",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.5971896955503513
+    },
+    {
+      "app_id": "com.orange.kidspiano.music.songs",
+      "playstore_category": "GAME_MUSIC",
+      "regain_category": "distracting",
+      "avg_usage": 1.8613138686131387
+    },
+    {
+      "app_id": "com.relaxg.onlinegameabhi",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 127.5
+    },
+    {
+      "app_id": "com.heliogames.westland",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 23.09090909090909
+    },
+    {
+      "app_id": "com.vodigitalarts.rally1",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.3211009174311927
+    },
+    {
+      "app_id": "com.zm.watersort",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.826086956521739
+    },
+    {
+      "app_id": "com.drag.dichead.survival",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.163793103448276
+    },
+    {
+      "app_id": "com.vhadata.tamilthirai",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 3.608695652173913
+    },
+    {
+      "app_id": "com.proximabeta.nikke",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 11.318181818181818
+    },
+    {
+      "app_id": "com.swiftappskom.thewolfrpg",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 5.297872340425532
+    },
+    {
+      "app_id": "com.aidungeon",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 7.294117647058823
+    },
+    {
+      "app_id": "com.cg.tennis",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 1.9603174603174602
+    },
+    {
+      "app_id": "com.blued.international",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 8.517241379310345
+    },
+    {
+      "app_id": "com.nexelon.fishinglife",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 3.742424242424242
+    },
+    {
+      "app_id": "com.sandboxol.indiegame.bedwar",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.6415094339622645
+    },
+    {
+      "app_id": "com.fengiiley.frlegends",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.024793388429752
+    },
+    {
+      "app_id": "com.wolffun.herostrike.offline",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 34.857142857142854
+    },
+    {
+      "app_id": "dev.jdtech.jellyfin",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.368421052631579
+    },
+    {
+      "app_id": "blockpuzzle.wood.legend.jewel",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 8.066666666666666
+    },
+    {
+      "app_id": "net.countrymania.brick",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.0166666666666666
+    },
+    {
+      "app_id": "com.MadOut.BIG",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 4.566037735849057
+    },
+    {
+      "app_id": "com.critical.strike2",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.774193548387097
+    },
+    {
+      "app_id": "com.plixorand.box",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 26.555555555555557
+    },
+    {
+      "app_id": "com.linegames.sl",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.45945945945946
+    },
+    {
+      "app_id": "com.getpure.pure",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 2.1150442477876106
+    },
+    {
+      "app_id": "onetap.game.tictactoe",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.3564356435643563
+    },
+    {
+      "app_id": "com.tripledot.tile.dynasty",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.4791666666666665
+    },
+    {
+      "app_id": "com.xd.t3.global",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.8
+    },
+    {
+      "app_id": "it.rortos.realflight",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.135135135135135
+    },
+    {
+      "app_id": "com.sybogames.subway.surfers.game",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.5576923076923075
+    },
+    {
+      "app_id": "jp.garud.ssimulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 5.642857142857143
+    },
+    {
+      "app_id": "valhalla.survival.craft.z",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 39.5
+    },
+    {
+      "app_id": "com.Alienforcegames.ChessFusionFree",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 2.070175438596491
+    },
+    {
+      "app_id": "bubble.pop.games.shooter.ball.game",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 13.882352941176471
+    },
+    {
+      "app_id": "com.webbrowserbeta",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 14.75
+    },
+    {
+      "app_id": "com.riotgames.league.teamfighttactics",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 6.351351351351352
+    },
+    {
+      "app_id": "com.firsttouchgames.mpx",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 6.714285714285714
+    },
+    {
+      "app_id": "com.bilibili.app.in",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 11.75
+    },
+    {
+      "app_id": "com.RHPOSITIVE.squbedarkness",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.9338842975206612
+    },
+    {
+      "app_id": "com.edkongames.ww2",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 6.324324324324325
+    },
+    {
+      "app_id": "com.cmusic",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 7.090909090909091
+    },
+    {
+      "app_id": "com.goodgamestudios.bitlife.es.espanol.simulador.de.vida",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 58.5
+    },
+    {
+      "app_id": "net.peakgames.match",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.8360655737704916
+    },
+    {
+      "app_id": "com.garena.game.kgvn",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 23.4
+    },
+    {
+      "app_id": "com.vincellstudios.hiddenescapelosttemple",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 21.181818181818183
+    },
+    {
+      "app_id": "com.vm3.global",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 23.2
+    },
+    {
+      "app_id": "ca.cbc.mobile.android.cbcnewsandroidwebview",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 16.571428571428573
+    },
+    {
+      "app_id": "com.nekki.shadowfight.shades",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.3333333333333333
+    },
+    {
+      "app_id": "com.nianticlabs.pikmin",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 5.948717948717949
+    },
+    {
+      "app_id": "com.carxtech.rally",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 3.915254237288136
+    },
+    {
+      "app_id": "com.pz.life.android",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 8.555555555555555
+    },
+    {
+      "app_id": "com.shopee.br",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 3.4477611940298507
+    },
+    {
+      "app_id": "com.ovilex.drivingschoolsim",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 4.277777777777778
+    },
+    {
+      "app_id": "com.fluffyfairygames.idleminertycoon",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.564625850340136
+    },
+    {
+      "app_id": "com.shadow.war.legend.slime.idle.rpg.survival.game",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 32.857142857142854
+    },
+    {
+      "app_id": "com.studio27.MelonPlayground",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.013157894736842
+    },
+    {
+      "app_id": "com.net.pvr",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.1631054131054131
+    },
+    {
+      "app_id": "com.dangalplay.tv",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.333333333333333
+    },
+    {
+      "app_id": "io.adsfree.vanced",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.0506912442396312
+    },
+    {
+      "app_id": "com.hospital.craze.clinic.happy.doctor.ASMR",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 8.142857142857142
+    },
+    {
+      "app_id": "io.yarsa.games.cardgame",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 22.8
+    },
+    {
+      "app_id": "com.woodscrew.nuts.bolts.unscrew",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 7.862068965517241
+    },
+    {
+      "app_id": "com.ig.supermarket.fashion.simulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 6.909090909090909
+    },
+    {
+      "app_id": "com.zapak.worldcup.t20.cricket",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 4.127272727272727
+    },
+    {
+      "app_id": "vh.one",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.242857142857143
+    },
+    {
+      "app_id": "cz.gdmt.AnnelidsDemo",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.675
+    },
+    {
+      "app_id": "com.infinitygames.loopenergy",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.6647058823529411
+    },
+    {
+      "app_id": "com.highbrowinteractive.truck.masters.india.highway.driving.simulator.game",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.9482758620689655
+    },
+    {
+      "app_id": "com.com2us.smon.normal.freefull.google.kr.android.common",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 6.457142857142857
+    },
+    {
+      "app_id": "com.ovilex.drivingschool2017",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 9.416666666666666
+    },
+    {
+      "app_id": "com.doradogames.conflictnations.worldwar3",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 12.444444444444445
+    },
+    {
+      "app_id": "droidhang.twgame.restaurant",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.392156862745098
+    },
+    {
+      "app_id": "com.kdrama.streamingapp",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 11.789473684210526
+    },
+    {
+      "app_id": "com.khushwant.sikhworld",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.8620689655172415
+    },
+    {
+      "app_id": "com.dragonscapes.global",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 32.0
+    },
+    {
+      "app_id": "com.iceors.colorbook.release",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 7.225806451612903
+    },
+    {
+      "app_id": "com.orangesgame.ios.loh",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 223.0
+    },
+    {
+      "app_id": "com.trmx.cookingragerestaurant",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.054794520547945
+    },
+    {
+      "app_id": "com.gma.water.sort.puzzle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.0776699029126213
+    },
+    {
+      "app_id": "com.tozelabs.tvshowtime",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 0.7491525423728813
+    },
+    {
+      "app_id": "com.blingame.haaktestb",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.604166666666667
+    },
+    {
+      "app_id": "com.loltap.farmland",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 4.680851063829787
+    },
+    {
+      "app_id": "com.byv.TheArchers2",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.3846153846153846
+    },
+    {
+      "app_id": "jp.co.ponos.battlecatsen",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 3.8421052631578947
+    },
+    {
+      "app_id": "ru.mobstudio.andgalaxy",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 18.25
+    },
+    {
+      "app_id": "com.teamtricky.tc",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.3181818181818183
+    },
+    {
+      "app_id": "com.krafton.roadtovalorempires",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 5.918918918918919
+    },
+    {
+      "app_id": "com.community.moviebox",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 16.846153846153847
+    },
+    {
+      "app_id": "com.disney.wheresmywater2_goo",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.360248447204969
+    },
+    {
+      "app_id": "com.videolite",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 2.8815789473684212
+    },
+    {
+      "app_id": "com.ikanasinproduction.cintadicitampi",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 27.25
+    },
+    {
+      "app_id": "com.ketchapp.dunkshot",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.5647058823529414
+    },
+    {
+      "app_id": "com.johnemulators.johngba",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 24.22222222222222
+    },
+    {
+      "app_id": "mingle.android.mingle2",
+      "playstore_category": "DATING",
+      "regain_category": "distracting",
+      "avg_usage": 11.421052631578947
+    },
+    {
+      "app_id": "com.cscmobi.cookingmarina",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 9.041666666666666
+    },
+    {
+      "app_id": "com.qoni.guesstheiranswer",
+      "playstore_category": "GAME_TRIVIA",
+      "regain_category": "distracting",
+      "avg_usage": 0.8966942148760331
+    },
+    {
+      "app_id": "com.enteriosoft.extremebalancer3",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 3.130434782608696
+    },
+    {
+      "app_id": "com.Webperon.HeavyMachinesMiningSimulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 71.66666666666667
+    },
+    {
+      "app_id": "com.neowiz.game.baseball.clash",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 16.53846153846154
+    },
+    {
+      "app_id": "com.PoxelStudios.DudeTheftAuto",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.628787878787879
+    },
+    {
+      "app_id": "com.fancyforce.happywheels",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.9054054054054053
+    },
+    {
+      "app_id": "com.blockpuzzle.jewel.diamond",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 6.6875
+    },
+    {
+      "app_id": "com.boundless.jawaker",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 16.384615384615383
+    },
+    {
+      "app_id": "com.iridiumgames.animeapp",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 9.26086956521739
+    },
+    {
+      "app_id": "com.meitu.wink",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.4116504854368932
+    },
+    {
+      "app_id": "com.loksatta.android",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 4.608695652173913
+    },
+    {
+      "app_id": "com.tapastic",
+      "playstore_category": "COMICS",
+      "regain_category": "distracting",
+      "avg_usage": 2.163265306122449
+    },
+    {
+      "app_id": "st.ows.chess",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 1.7235772357723578
+    },
+    {
+      "app_id": "com.TeamTerrible.BabyInYellow",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.3707865168539324
+    },
+    {
+      "app_id": "com.s2apps.game2048",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 70.33333333333333
+    },
+    {
+      "app_id": "com.eldring.exominer",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 4.48936170212766
+    },
+    {
+      "app_id": "com.ahchat.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.105263157894736
+    },
+    {
+      "app_id": "com.scopely.whiplash",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 21.1
+    },
+    {
+      "app_id": "com.org.AmarUjala.news",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 2.3977272727272725
+    },
+    {
+      "app_id": "com.abstractsoft.animalsmash",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.7295081967213115
+    },
+    {
+      "app_id": "com.eg.mimicry.horror.online",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.8767123287671232
+    },
+    {
+      "app_id": "and.lihuhu.machingtriple",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 6.363636363636363
+    },
+    {
+      "app_id": "com.pubg.krmobile",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 5.384615384615385
+    },
+    {
+      "app_id": "com.partyup.blockjam",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 9.08695652173913
+    },
+    {
+      "app_id": "com.mz.classicludogame",
+      "playstore_category": "GAME_BOARD",
+      "regain_category": "distracting",
+      "avg_usage": 3.4262295081967213
+    },
+    {
+      "app_id": "com.bluepoch.m.en.reverse1999",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 11.61111111111111
+    },
+    {
+      "app_id": "com.catdaddy.nba2km",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 8.32
+    },
+    {
+      "app_id": "com.playgendary.bowmasters",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.5757575757575757
+    },
+    {
+      "app_id": "com.nianticlabs.monsterhunter",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 7.172413793103448
+    },
+    {
+      "app_id": "com.BlackGames.MathRiddles",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.33931484502446985
+    },
+    {
+      "app_id": "ru.antkarlov.zombotron",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.521739130434782
+    },
+    {
+      "app_id": "com.bandainamcoent.saoifww",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 9.043478260869565
+    },
+    {
+      "app_id": "com.et.reader.activities",
+      "playstore_category": "NEWS_AND_MAGAZINES",
+      "regain_category": "distracting",
+      "avg_usage": 0.1783876500857633
+    },
+    {
+      "app_id": "com.brennerd.grid_puzzle.star_battle",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 18.818181818181817
+    },
+    {
+      "app_id": "com.cover.zombie.fire.shooter",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 3.45
+    },
+    {
+      "app_id": "com.gamovation.sudoku",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 3.074626865671642
+    },
+    {
+      "app_id": "com.ridgge.conquercountries",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 3.3225806451612905
+    },
+    {
+      "app_id": "com.simpleviralgames.timepass",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.1195652173913042
+    },
+    {
+      "app_id": "com.StudioFurukawa.PixelCarRacer",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.1808510638297873
+    },
+    {
+      "app_id": "com.newstargames.newstarsoccer",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 7.321428571428571
+    },
+    {
+      "app_id": "io.voodoo.holeio",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.184971098265896
+    },
+    {
+      "app_id": "com.yodo1.crossyroad",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 0.6996587030716723
+    },
+    {
+      "app_id": "fantasy.survival.game.rpg",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 18.545454545454547
+    },
+    {
+      "app_id": "com.playdigious.deadcells.mobile",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.2666666666666666
+    },
+    {
+      "app_id": "tv.fipe.allformat.player",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 6.580645161290323
+    },
+    {
+      "app_id": "in.yourquote.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.0252525252525253
+    },
+    {
+      "app_id": "com.play.chat",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 7.8076923076923075
+    },
+    {
+      "app_id": "com.companyname.TrenchAssault",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 101.5
+    },
+    {
+      "app_id": "com.hubolabs.hubo",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 4.297872340425532
+    },
+    {
+      "app_id": "air.com.gamebrain.hocus",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.7769230769230769
+    },
+    {
+      "app_id": "com.balysv.loop",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.4963144963144963
+    },
+    {
+      "app_id": "com.freshtohome",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.3470790378006873
+    },
+    {
+      "app_id": "com.rovio.BadPiggies",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.4216867469879517
+    },
+    {
+      "app_id": "com.foxnextgames.m3",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 4.081632653061225
+    },
+    {
+      "app_id": "com.kingkodestudio.towerdefense.battlestrategy",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 9.523809523809524
+    },
+    {
+      "app_id": "com.habby.archero",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 4.081632653061225
+    },
+    {
+      "app_id": "com.heytap.quickgame",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.12905317769131
+    },
+    {
+      "app_id": "video.player.free.offline.downloader.movie.social.larkplayer.media.mp4",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 7.107142857142857
+    },
+    {
+      "app_id": "com.tubitv",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 1.3355704697986577
+    },
+    {
+      "app_id": "net.daum.android.cafe",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 49.75
+    },
+    {
+      "app_id": "com.starmakerinteractive.thevoice",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 6.21875
+    },
+    {
+      "app_id": "jp.co.goodroid.revengers.w",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 99.0
+    },
+    {
+      "app_id": "com.viu.phone",
+      "playstore_category": "ENTERTAINMENT",
+      "regain_category": "distracting",
+      "avg_usage": 9.428571428571429
+    },
+    {
+      "app_id": "com.appon.worldofcricket",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 5.472222222222222
+    },
+    {
+      "app_id": "com.Graypow.RallyHorizon",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.427536231884058
+    },
+    {
+      "app_id": "air.com.FDGEntertainment.Lonewolf.gp",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 2.4625
+    },
+    {
+      "app_id": "linkdesks.block.puzzle.classic.puzzlegames",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 8.208333333333334
+    },
+    {
+      "app_id": "com.oppanagames.car.simulator",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 3.1774193548387095
+    },
+    {
+      "app_id": "me.pou.app",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.8942307692307692
+    },
+    {
+      "app_id": "com.AarJeeBee.Dictators",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.9898989898989898
+    },
+    {
+      "app_id": "com.inditex.zara",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.2578947368421053
+    },
+    {
+      "app_id": "net.mobigame.zombietsunami",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 2.3058823529411767
+    },
+    {
+      "app_id": "com.dysugar.jewels.prince",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 19.6
+    },
+    {
+      "app_id": "com.shenyaocn.android.usbcamera",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 7.0
+    },
+    {
+      "app_id": "com.halfbrick.danthemanplus",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 9.7
+    },
+    {
+      "app_id": "com.inspiredsquare.jupiter",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 0.6554054054054054
+    },
+    {
+      "app_id": "com.AB.RCDUAZ",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 12.125
+    },
+    {
+      "app_id": "com.nglreactnative",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.12072184194150591
+    },
+    {
+      "app_id": "com.miramerge",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 96.5
+    },
+    {
+      "app_id": "com.raongames.growcastle",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 6.225806451612903
+    },
+    {
+      "app_id": "net.peakgames.toonblast",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 5.1891891891891895
+    },
+    {
+      "app_id": "com.notdoppler.crashofcars",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 2.953846153846154
+    },
+    {
+      "app_id": "com.litatom.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 8.0
+    },
+    {
+      "app_id": "com.prineside.tdi2",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 8.0
+    },
+    {
+      "app_id": "com.DifLabs.Differences",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.641025641025641
+    },
+    {
+      "app_id": "com.kiwigames.idle.dessert.cafe.android",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 14.692307692307692
+    },
+    {
+      "app_id": "com.gaminho.topseedtennis",
+      "playstore_category": "GAME_SPORTS",
+      "regain_category": "distracting",
+      "avg_usage": 95.5
+    },
+    {
+      "app_id": "com.mercadolibre",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 1.446969696969697
+    },
+    {
+      "app_id": "com.rummytime.googleplay",
+      "playstore_category": "GAME_CARD",
+      "regain_category": "distracting",
+      "avg_usage": 7.074074074074074
+    },
+    {
+      "app_id": "games.taplab.thejourney",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 2.4050632911392404
+    },
+    {
+      "app_id": "com.gameresort.stupidzombies",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 3.064516129032258
+    },
+    {
+      "app_id": "com.warrior.officebuilding.gp",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 1.8811881188118813
+    },
+    {
+      "app_id": "net.hexage.flt",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 1.8446601941747574
+    },
+    {
+      "app_id": "com.vidiq.app",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 0.46782178217821785
+    },
+    {
+      "app_id": "in.pricehistory.app",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.15802675585284282
+    },
+    {
+      "app_id": "com.stealthgame.master",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 2.1123595505617976
+    },
+    {
+      "app_id": "ins.freevideodownload.pro",
+      "playstore_category": "VIDEO_PLAYERS",
+      "regain_category": "distracting",
+      "avg_usage": 0.18323586744639375
+    },
+    {
+      "app_id": "com.bytro.supremacy1914",
+      "playstore_category": "GAME_STRATEGY",
+      "regain_category": "distracting",
+      "avg_usage": 6.064516129032258
+    },
+    {
+      "app_id": "com.chatous.chatous",
+      "playstore_category": "SOCIAL",
+      "regain_category": "distracting",
+      "avg_usage": 31.333333333333332
+    },
+    {
+      "app_id": "com.ketchapp.divineko",
+      "playstore_category": "GAME_ARCADE",
+      "regain_category": "distracting",
+      "avg_usage": 0.8820754716981132
+    },
+    {
+      "app_id": "com.tombminer.idle.merge",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 93.0
+    },
+    {
+      "app_id": "com.elex.nikkigp",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 10.333333333333334
+    },
+    {
+      "app_id": "com.astragon.cs4.full",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 62.0
+    },
+    {
+      "app_id": "com.PIXELCELLS.AntColony2",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 14.307692307692308
+    },
+    {
+      "app_id": "com.dino.race.master",
+      "playstore_category": "GAME_RACING",
+      "regain_category": "distracting",
+      "avg_usage": 1.8979591836734695
+    },
+    {
+      "app_id": "com.rockbite.zombieoutpost",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 4.769230769230769
+    },
+    {
+      "app_id": "com.outfit7.mytalkinghank",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 1.576271186440678
+    },
+    {
+      "app_id": "com.outfit7.herodash",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.1005917159763314
+    },
+    {
+      "app_id": "com.wemademax.projectsb",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 5.138888888888889
+    },
+    {
+      "app_id": "com.pantelisdev.cowboyvalley",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 6.379310344827586
+    },
+    {
+      "app_id": "com.wb.goog.injustice",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 11.5625
+    },
+    {
+      "app_id": "com.superb.rhv",
+      "playstore_category": "GAME_MUSIC",
+      "regain_category": "distracting",
+      "avg_usage": 4.181818181818182
+    },
+    {
+      "app_id": "com.cocoplay.fashion.style",
+      "playstore_category": "GAME_ROLE_PLAYING",
+      "regain_category": "distracting",
+      "avg_usage": 2.7058823529411766
+    },
+    {
+      "app_id": "com.devsisters.CookieRunForKakao",
+      "playstore_category": "GAME_ADVENTURE",
+      "regain_category": "distracting",
+      "avg_usage": 184.0
+    },
+    {
+      "app_id": "com.zuuks.bus.simulator.ultimate.india",
+      "playstore_category": "GAME_SIMULATION",
+      "regain_category": "distracting",
+      "avg_usage": 2.830769230769231
+    },
+    {
+      "app_id": "com.alibaba.intl.android.apps.poseidon",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.26025459688826025
+    },
+    {
+      "app_id": "com.bonnie.trafficescape",
+      "playstore_category": "GAME_PUZZLE",
+      "regain_category": "distracting",
+      "avg_usage": 1.011049723756906
+    },
+    {
+      "app_id": "de.zalando.mobile",
+      "playstore_category": "SHOPPING",
+      "regain_category": "distracting",
+      "avg_usage": 0.9195979899497487
+    },
+    {
+      "app_id": "com.merge6.mergeremove.goods",
+      "playstore_category": "GAME_CASUAL",
+      "regain_category": "distracting",
+      "avg_usage": 11.4375
+    },
+    {
+      "app_id": "com.nintendo.zaka",
+      "playstore_category": "GAME_ACTION",
+      "regain_category": "distracting",
+      "avg_usage": 1.8865979381443299
+    }
+  ]
+}

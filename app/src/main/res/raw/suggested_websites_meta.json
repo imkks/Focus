@@ -1,0 +1,34 @@
+{
+  "suggested_websites": [
+    {
+      "domain": null ,
+      "name": "All Adult Websites",
+      "category": "adult",
+      "thumbnail_url": "https://puraa.regainapp.ai/static/all_adult_websites.png"
+    },
+    {
+      "domain": "facebook.com",
+      "name": "facebook.com",
+      "category": "distracting",
+      "thumbnail_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://facebook.com&size=256"
+    },
+    {
+      "domain": "youtube.com",
+      "name": "youtube.com",
+      "category": "distracting",
+      "thumbnail_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://youtube.com&size=256"
+    },
+    {
+      "domain": "instagram.com",
+      "name": "instagram.com",
+      "category": "distracting",
+      "thumbnail_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://instagram.com&size=256"
+    },
+    {
+      "domain": "discord.com",
+      "name": "discord.com",
+      "category": "distracting",
+      "thumbnail_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://discord.com&size=256"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+[
+ {
+  "key": "binaural_bird_brook",
+  "name": "Binaural Bird Brook",
+  "url": "https://puraa.regainapp.ai/focus-music/binaural_bird_brook.mp3",
+  "requires_plus": true,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/music/binaural_bird_brook.mp3"
+ },
+ {
+  "key": "binaural_bird_rain",
+  "name": "Binaural Bird Rain",
+  "url": "https://puraa.regainapp.ai/focus-music/binaural_bird_rain.mp3",
+  "requires_plus": true,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/music/binaural_bird_rain.mp3"
+ },
+ {
+  "key": "binaural_music",
+  "name": "Binaural Music",
+  "url": "https://puraa.regainapp.ai/focus-music/binaural_music.mp3",
+  "requires_plus": true,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/music/binaural_music.mp3"
+ },
+ {
+  "key": "brown_noise",
+  "name": "Brown Noise",
+  "url": "https://puraa.regainapp.ai/focus-music/brown_noise.mp3",
+  "requires_plus": true,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/music/brown_noise.mp3"
+ },
+ {
+  "key": "cafe_jazz",
+  "name": "Cafe Jazz",
+  "url": "https://puraa.regainapp.ai/focus-music/cafe_jazz.mp3",
+  "requires_plus": false,
+  "local_file": ""
+ },
+ {
+  "key": "deep_focus_ambience",
+  "name": "Deep Focus Ambience",
+  "url": "https://puraa.regainapp.ai/focus-music/deep_focus_ambience.mp3",
+  "requires_plus": false,
+  "local_file": ""
+ },
+ {
+  "key": "lofi_beats",
+  "name": "Lo-fi Beats",
+  "url": "https://puraa.regainapp.ai/focus-music/lofi_beats.mp3",
+  "requires_plus": false,
+  "local_file": ""
+ },
+ {
+  "key": "pink_noise",
+  "name": "Pink Noise",
+  "url": "https://puraa.regainapp.ai/focus-music/pink_noise.mp3",
+  "requires_plus": true,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/music/pink_noise.mp3"
+ },
+ {
+  "key": "rain_focus_ambience",
+  "name": "Rain Focus Ambience",
+  "url": "https://puraa.regainapp.ai/focus-music/rain_focus_ambience.mp3",
+  "requires_plus": false,
+  "local_file": ""
+ },
+ {
+  "key": "white_noise",
+  "name": "White Noise",
+  "url": "https://puraa.regainapp.ai/focus-music/white_noise.mp3",
+  "requires_plus": true,
+  "local_file": "/Users/krish/Developer/Regain/.secrets/paywall_probe/premium_full/music/white_noise.mp3"
+ }
+]

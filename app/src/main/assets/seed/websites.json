@@ -1,0 +1,702 @@
+[
+ {
+  "domain": "aakash.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://aakash.ac.in&size=64"
+ },
+ {
+  "domain": "aiims.edu",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://aiims.edu&size=64"
+ },
+ {
+  "domain": "ajio.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ajio.com&size=64"
+ },
+ {
+  "domain": "alibaba.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://alibaba.com&size=64"
+ },
+ {
+  "domain": "allen.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://allen.ac.in&size=64"
+ },
+ {
+  "domain": "amazon.in",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://amazon.in&size=64"
+ },
+ {
+  "domain": "amity.edu",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://amity.edu&size=64"
+ },
+ {
+  "domain": "arxiv.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://arxiv.org&size=64"
+ },
+ {
+  "domain": "asana.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://asana.com&size=64"
+ },
+ {
+  "domain": "bbc.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://bbc.com&size=64"
+ },
+ {
+  "domain": "bhu.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://bhu.ac.in&size=64"
+ },
+ {
+  "domain": "bits-pilani.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://bits-pilani.ac.in&size=64"
+ },
+ {
+  "domain": "booking.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://booking.com&size=64"
+ },
+ {
+  "domain": "brilliant.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://brilliant.org&size=64"
+ },
+ {
+  "domain": "britannica.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://britannica.com&size=64"
+ },
+ {
+  "domain": "byjus.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://byjus.com&size=64"
+ },
+ {
+  "domain": "calendar.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://calendar.google.com&size=64"
+ },
+ {
+  "domain": "cbse.gov.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://cbse.gov.in&size=64"
+ },
+ {
+  "domain": "cbseacademic.nic.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://cbseacademic.nic.in&size=64"
+ },
+ {
+  "domain": "chatgpt.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://chatgpt.com&size=64"
+ },
+ {
+  "domain": "cisce.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://cisce.org&size=64"
+ },
+ {
+  "domain": "claude.ai",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://claude.ai&size=64"
+ },
+ {
+  "domain": "cnn.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://cnn.com&size=64"
+ },
+ {
+  "domain": "codecademy.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://codecademy.com&size=64"
+ },
+ {
+  "domain": "coursera.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://coursera.org&size=64"
+ },
+ {
+  "domain": "dailymotion.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://dailymotion.com&size=64"
+ },
+ {
+  "domain": "discord.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://discord.com&size=64"
+ },
+ {
+  "domain": "docs.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://docs.google.com&size=64"
+ },
+ {
+  "domain": "drive.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://drive.google.com&size=64"
+ },
+ {
+  "domain": "du.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://du.ac.in&size=64"
+ },
+ {
+  "domain": "duolingo.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://duolingo.com&size=64"
+ },
+ {
+  "domain": "ea.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ea.com&size=64"
+ },
+ {
+  "domain": "ebay.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ebay.com&size=64"
+ },
+ {
+  "domain": "edx.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://edx.org&size=64"
+ },
+ {
+  "domain": "epathshala.nic.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://epathshala.nic.in&size=64"
+ },
+ {
+  "domain": "epicgames.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://epicgames.com&size=64"
+ },
+ {
+  "domain": "etsy.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://etsy.com&size=64"
+ },
+ {
+  "domain": "facebook.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://facebook.com&size=64"
+ },
+ {
+  "domain": "flipkart.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://flipkart.com&size=64"
+ },
+ {
+  "domain": "futurelearn.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://futurelearn.com&size=64"
+ },
+ {
+  "domain": "gaana.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://gaana.com&size=64"
+ },
+ {
+  "domain": "gate.iitk.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://gate.iitk.ac.in&size=64"
+ },
+ {
+  "domain": "geeksforgeeks.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://geeksforgeeks.org&size=64"
+ },
+ {
+  "domain": "gemini.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://gemini.google.com&size=64"
+ },
+ {
+  "domain": "github.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://github.com&size=64"
+ },
+ {
+  "domain": "harvard.edu",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://harvard.edu&size=64"
+ },
+ {
+  "domain": "hindustantimes.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://hindustantimes.com&size=64"
+ },
+ {
+  "domain": "hotstar.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://hotstar.com&size=64"
+ },
+ {
+  "domain": "ibps.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ibps.in&size=64"
+ },
+ {
+  "domain": "ignou.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ignou.ac.in&size=64"
+ },
+ {
+  "domain": "iitb.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://iitb.ac.in&size=64"
+ },
+ {
+  "domain": "iitd.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://iitd.ac.in&size=64"
+ },
+ {
+  "domain": "iitm.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://iitm.ac.in&size=64"
+ },
+ {
+  "domain": "imdb.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://imdb.com&size=64"
+ },
+ {
+  "domain": "instagram.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://instagram.com&size=64"
+ },
+ {
+  "domain": "irctc.co.in",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://irctc.co.in&size=64"
+ },
+ {
+  "domain": "jeeadv.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://jeeadv.ac.in&size=64"
+ },
+ {
+  "domain": "jiocinema.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://jiocinema.com&size=64"
+ },
+ {
+  "domain": "jiosaavn.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://jiosaavn.com&size=64"
+ },
+ {
+  "domain": "jstor.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://jstor.org&size=64"
+ },
+ {
+  "domain": "khanacademy.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://khanacademy.org&size=64"
+ },
+ {
+  "domain": "leetcode.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://leetcode.com&size=64"
+ },
+ {
+  "domain": "linkedin.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://linkedin.com&size=64"
+ },
+ {
+  "domain": "makemytrip.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://makemytrip.com&size=64"
+ },
+ {
+  "domain": "manipal.edu",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://manipal.edu&size=64"
+ },
+ {
+  "domain": "masterclass.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://masterclass.com&size=64"
+ },
+ {
+  "domain": "mastodon.social",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://mastodon.social&size=64"
+ },
+ {
+  "domain": "medium.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://medium.com&size=64"
+ },
+ {
+  "domain": "meesho.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://meesho.com&size=64"
+ },
+ {
+  "domain": "meet.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://meet.google.com&size=64"
+ },
+ {
+  "domain": "minecraft.net",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://minecraft.net&size=64"
+ },
+ {
+  "domain": "mit.edu",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://mit.edu&size=64"
+ },
+ {
+  "domain": "music.apple.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://music.apple.com&size=64"
+ },
+ {
+  "domain": "myntra.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://myntra.com&size=64"
+ },
+ {
+  "domain": "nature.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://nature.com&size=64"
+ },
+ {
+  "domain": "ncert.nic.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ncert.nic.in&size=64"
+ },
+ {
+  "domain": "ndtv.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ndtv.com&size=64"
+ },
+ {
+  "domain": "neet.nta.nic.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://neet.nta.nic.in&size=64"
+ },
+ {
+  "domain": "netflix.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://netflix.com&size=64"
+ },
+ {
+  "domain": "news.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://news.google.com&size=64"
+ },
+ {
+  "domain": "notion.so",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://notion.so&size=64"
+ },
+ {
+  "domain": "nptel.ac.in",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://nptel.ac.in&size=64"
+ },
+ {
+  "domain": "nta.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://nta.ac.in&size=64"
+ },
+ {
+  "domain": "openstax.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://openstax.org&size=64"
+ },
+ {
+  "domain": "physicswallah.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://physicswallah.com&size=64"
+ },
+ {
+  "domain": "pinterest.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://pinterest.com&size=64"
+ },
+ {
+  "domain": "pluralsight.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://pluralsight.com&size=64"
+ },
+ {
+  "domain": "podcasts.google.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://podcasts.google.com&size=64"
+ },
+ {
+  "domain": "primevideo.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://primevideo.com&size=64"
+ },
+ {
+  "domain": "pubmed.ncbi.nlm.nih.gov",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://pubmed.ncbi.nlm.nih.gov&size=64"
+ },
+ {
+  "domain": "pw.live",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://pw.live&size=64"
+ },
+ {
+  "domain": "quora.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://quora.com&size=64"
+ },
+ {
+  "domain": "rbi.org.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://rbi.org.in&size=64"
+ },
+ {
+  "domain": "reddit.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://reddit.com&size=64"
+ },
+ {
+  "domain": "researchgate.net",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://researchgate.net&size=64"
+ },
+ {
+  "domain": "reuters.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://reuters.com&size=64"
+ },
+ {
+  "domain": "riotgames.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://riotgames.com&size=64"
+ },
+ {
+  "domain": "roblox.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://roblox.com&size=64"
+ },
+ {
+  "domain": "scholar.google.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://scholar.google.com&size=64"
+ },
+ {
+  "domain": "science.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://science.org&size=64"
+ },
+ {
+  "domain": "sciencedirect.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://sciencedirect.com&size=64"
+ },
+ {
+  "domain": "skillshare.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://skillshare.com&size=64"
+ },
+ {
+  "domain": "slack.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://slack.com&size=64"
+ },
+ {
+  "domain": "snapchat.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://snapchat.com&size=64"
+ },
+ {
+  "domain": "sonyliv.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://sonyliv.com&size=64"
+ },
+ {
+  "domain": "soundcloud.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://soundcloud.com&size=64"
+ },
+ {
+  "domain": "spotify.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://spotify.com&size=64"
+ },
+ {
+  "domain": "springer.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://springer.com&size=64"
+ },
+ {
+  "domain": "ssc.nic.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ssc.nic.in&size=64"
+ },
+ {
+  "domain": "stackoverflow.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://stackoverflow.com&size=64"
+ },
+ {
+  "domain": "stanford.edu",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://stanford.edu&size=64"
+ },
+ {
+  "domain": "steamcommunity.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://steamcommunity.com&size=64"
+ },
+ {
+  "domain": "substack.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://substack.com&size=64"
+ },
+ {
+  "domain": "swayam.gov.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://swayam.gov.in&size=64"
+ },
+ {
+  "domain": "swiggy.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://swiggy.com&size=64"
+ },
+ {
+  "domain": "telegram.org",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://telegram.org&size=64"
+ },
+ {
+  "domain": "thehindu.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://thehindu.com&size=64"
+ },
+ {
+  "domain": "threads.net",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://threads.net&size=64"
+ },
+ {
+  "domain": "timesofindia.indiatimes.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://timesofindia.indiatimes.com&size=64"
+ },
+ {
+  "domain": "todoist.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://todoist.com&size=64"
+ },
+ {
+  "domain": "toppr.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://toppr.com&size=64"
+ },
+ {
+  "domain": "trello.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://trello.com&size=64"
+ },
+ {
+  "domain": "tumblr.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://tumblr.com&size=64"
+ },
+ {
+  "domain": "twitch.tv",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://twitch.tv&size=64"
+ },
+ {
+  "domain": "ubisoft.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://ubisoft.com&size=64"
+ },
+ {
+  "domain": "udacity.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://udacity.com&size=64"
+ },
+ {
+  "domain": "udemy.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://udemy.com&size=64"
+ },
+ {
+  "domain": "unacademy.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://unacademy.com&size=64"
+ },
+ {
+  "domain": "upsc.gov.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://upsc.gov.in&size=64"
+ },
+ {
+  "domain": "vedantu.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://vedantu.com&size=64"
+ },
+ {
+  "domain": "vimeo.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://vimeo.com&size=64"
+ },
+ {
+  "domain": "vit.ac.in",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://vit.ac.in&size=64"
+ },
+ {
+  "domain": "w3schools.com",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://w3schools.com&size=64"
+ },
+ {
+  "domain": "whatsapp.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://whatsapp.com&size=64"
+ },
+ {
+  "domain": "wikipedia.org",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://wikipedia.org&size=64"
+ },
+ {
+  "domain": "x.com",
+  "category": "unknown",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://x.com&size=64"
+ },
+ {
+  "domain": "youtube.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://youtube.com&size=64"
+ },
+ {
+  "domain": "zee5.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://zee5.com&size=64"
+ },
+ {
+  "domain": "zomato.com",
+  "category": "distracting",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://zomato.com&size=64"
+ },
+ {
+  "domain": "zoom.us",
+  "category": "productive",
+  "favicon_url": "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://zoom.us&size=64"
+ }
+]

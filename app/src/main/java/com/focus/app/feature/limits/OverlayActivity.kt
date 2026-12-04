@@ -1,0 +1,317 @@
+package com.focus.app.feature.limits
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.focus.app.core.config.FocusDefaults
+import com.focus.app.core.database.dao.AppLimitDao
+import com.focus.app.core.limits.AppLimitEngine
+import com.focus.app.core.limits.LimitRepository
+import com.focus.app.core.limits.OverlayAction
+import com.focus.app.core.limits.SnoozeChip
+import com.focus.app.core.monitor.FocusMonitorService
+import com.focus.app.core.usage.formatDurationMillis
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Intervention overlay Activity for App Reminder snooze chips, Doom-Scroll wait countdown,
+ * Emergency Use (5m), and Ignore Limit ("Continue for 10 more mins").
+ */
+@AndroidEntryPoint
+class OverlayActivity : ComponentActivity() {
+
+    @Inject lateinit var limitRepository: LimitRepository
+    @Inject lateinit var appLimitDao: AppLimitDao
+    @Inject lateinit var appLimitEngine: AppLimitEngine
+    @Inject lateinit var prefs: SharedPreferences
+
+    companion object {
+        private const val EXTRA_APP_ID = "extra_app_id"
+        private const val EXTRA_ACTION = "extra_action"
+        private const val EXTRA_TODAY_USAGE_MS = "extra_today_usage_ms"
+        private const val EXTRA_LIMIT_LEFT_MS = "extra_limit_left_ms"
+        private const val EXTRA_WAIT_SECS = "extra_wait_secs"
+        private const val EXTRA_IGNORE_ACTIVE = "extra_ignore_active"
+
+        fun createIntent(
+            context: Context,
+            appId: String,
+            action: OverlayAction,
+            todayUsageMs: Long,
+            limitLeftMs: Long,
+            openWaitTimeSecs: Int,
+            isIgnoreLimitActive: Boolean,
+        ): Intent {
+            return Intent(context, OverlayActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_APP_ID, appId)
+                putExtra(EXTRA_ACTION, action.name)
+                putExtra(EXTRA_TODAY_USAGE_MS, todayUsageMs)
+                putExtra(EXTRA_LIMIT_LEFT_MS, limitLeftMs)
+                putExtra(EXTRA_WAIT_SECS, openWaitTimeSecs)
+                putExtra(EXTRA_IGNORE_ACTIVE, isIgnoreLimitActive)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        renderIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        renderIntent(intent)
+    }
+
+    private fun renderIntent(intent: Intent) {
+        val appId = intent.getStringExtra(EXTRA_APP_ID).orEmpty()
+        val actionName = intent.getStringExtra(EXTRA_ACTION) ?: OverlayAction.SHOW_GAME_OVERLAY.name
+        val action = runCatching { OverlayAction.valueOf(actionName) }.getOrDefault(OverlayAction.SHOW_GAME_OVERLAY)
+        val todayUsageMs = intent.getLongExtra(EXTRA_TODAY_USAGE_MS, 0L)
+        val limitLeftMs = intent.getLongExtra(EXTRA_LIMIT_LEFT_MS, 0L)
+        val waitSecs = intent.getIntExtra(EXTRA_WAIT_SECS, 0)
+        val ignoreActive = intent.getBooleanExtra(EXTRA_IGNORE_ACTIVE, false)
+        val chips = appLimitEngine.computeSnoozeChips(limitLeftMs, ignoreActive)
+
+        setContent {
+            MaterialTheme {
+                var euLeft by remember { mutableStateOf(0) }
+                var limitMins by remember { mutableStateOf(0) }
+                LaunchedEffect(appId) {
+                    val limit = appLimitDao.getByAppId(appId)
+                    if (limit != null) {
+                        euLeft = max(0, limit.euTotal - limit.euToday)
+                        limitMins = limit.appLimitMins
+                    }
+                }
+
+                OverlayContent(
+                    appId = appId,
+                    action = action,
+                    todayUsageMs = todayUsageMs,
+                    limitLeftMs = limitLeftMs,
+                    limitMins = limitMins,
+                    openWaitTimeSecs = waitSecs,
+                    euLeft = euLeft,
+                    chips = chips,
+                    onSelectSnooze = { mins ->
+                        lifecycleScope.launch {
+                            val clampedMins = if (limitLeftMs > 0L) {
+                                min(mins, max(1, (limitLeftMs / 60_000L).toInt()))
+                            } else {
+                                mins
+                            }
+                            limitRepository.applySnooze(appId, clampedMins)
+                            if (action == OverlayAction.SHOW_GAME_REGA_OVERLAY) {
+                                prefs.edit().putLong(
+                                    FocusMonitorService.KEY_REGA_OVERLAY_EXPIRY,
+                                    System.currentTimeMillis() + FocusDefaults.REGA_OVERLAY_COOLDOWN_MS,
+                                ).apply()
+                            }
+                            finish()
+                        }
+                    },
+                    onEmergencyUse = {
+                        lifecycleScope.launch {
+                            limitRepository.useEmergencyUse(appId)
+                            finish()
+                        }
+                    },
+                    onIgnoreLimit = {
+                        lifecycleScope.launch {
+                            limitRepository.applyIgnoreLimit(appId)
+                            finish()
+                        }
+                    },
+                    onCloseApp = { goHomeAndFinish() },
+                )
+            }
+        }
+    }
+
+    private fun goHomeAndFinish() {
+        val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        startActivity(homeIntent)
+        finish()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OverlayContent(
+    appId: String,
+    action: OverlayAction,
+    todayUsageMs: Long,
+    limitLeftMs: Long,
+    limitMins: Int,
+    openWaitTimeSecs: Int,
+    euLeft: Int,
+    chips: List<SnoozeChip>,
+    onSelectSnooze: (Int) -> Unit,
+    onEmergencyUse: () -> Unit,
+    onIgnoreLimit: () -> Unit,
+    onCloseApp: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = when (action) {
+                            OverlayAction.SHOW_LE_OVERLAY -> "Daily Limit Reached"
+                            OverlayAction.SHOW_GAME_REGA_OVERLAY -> "Reality Check — Pause & Breathe"
+                            else -> "Mindful App Check-In"
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("App: $appId", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = "Used today: ${formatDurationMillis(todayUsageMs)}" +
+                            if (limitMins > 0) " / ${limitMins}m limit" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (limitLeftMs > 0L) {
+                        Text(
+                            text = "Remaining: ${formatDurationMillis(limitLeftMs)}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = onCloseApp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Close App")
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    if (action == OverlayAction.SHOW_LE_OVERLAY) {
+                        if (euLeft > 0) {
+                            OutlinedButton(
+                                onClick = onEmergencyUse,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Emergency Use: 5 mins ($euLeft left today)")
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = onIgnoreLimit,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Continue for 10 more mins (resets streak)")
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = if (openWaitTimeSecs > 0) {
+                                "Choose a time reminder (lock countdown active):"
+                            } else {
+                                "How long will you use this app?"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            chips.forEach { chip ->
+                                SnoozeChipButton(
+                                    chip = chip,
+                                    waitGateEnabled = openWaitTimeSecs > 0,
+                                    onClick = { onSelectSnooze(chip.minutes) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SnoozeChipButton(
+    chip: SnoozeChip,
+    waitGateEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    var progress by remember(chip.minutes, waitGateEnabled) {
+        mutableFloatStateOf(if (waitGateEnabled) 1.0f else 0.0f)
+    }
+
+    LaunchedEffect(chip.minutes, waitGateEnabled) {
+        if (waitGateEnabled) {
+            val steps = 20
+            val stepDelay = chip.waitTimeMillis / steps
+            for (i in steps downTo 0) {
+                progress = i / steps.toFloat()
+                if (i > 0) delay(stepDelay)
+            }
+        }
+    }
+
+    val unlocked = !waitGateEnabled || progress <= 0.03f
+    Column {
+        OutlinedButton(
+            onClick = onClick,
+            enabled = unlocked,
+        ) {
+            Text("${chip.minutes}m")
+        }
+        if (waitGateEnabled && !unlocked) {
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}

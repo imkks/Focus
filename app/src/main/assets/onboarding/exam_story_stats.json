@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "version": "2026-11-05",
+  "about": "Exam story onboarding (OB_EXAM_STORY_V1): every figure the story shows, read by domain/exam_story/StoryStats.kt. Source research: the prototype's notes/copy-v2/exam-stats.md (checked 3 Nov 2026). Rules: SPEC §3. Chance = seats / appeared in basis points; 'Less than 1%' under 100 bp, else 'Only N%' with N = (bp + 50) / 100; stats only when N <= chanceMaxPct. sittingYear picks 'this year' / 'last year'; an older figure is never shown. A yearly refresh changes this file and re-records the affected voice clips (about 3 per exam) in the same release.",
+  "hoursByScreen": {
+    "lt3": 2,
+    "h3_6": 6,
+    "h6_9": 9,
+    "h9_12": 12,
+    "h12p": 12
+  },
+  "chanceMaxPct": 10,
+  "noStatsExams": ["Class 11", "CA", "NEET PG", "GATE", "State Govt Exams"],
+  "exams": {
+    "NEET": {
+      "hasStats": true,
+      "appeared": 1999895,
+      "appearedExact": true,
+      "sittingYear": 2026,
+      "seats": 64121,
+      "seatsWhat": "Government MBBS seats, NMC 2026-27 matrix (revision of 23 Sep 2026). NMC leaves out AIIMS and JIPMER (about 2,169 more); the chance is Only 3% either way (3.21% / 3.31%).",
+      "statsStudents": "**{students}** students took\nthe NEET exam {yearWord}",
+      "statsSeats": "And there are only\n**64,121** government MBBS seats",
+      "question": "selected",
+      "refreshAfter": "2027-07-15",
+      "sources": [
+        {"url": "https://news.careers360.com/neet-ug-2026-result-highlights-absentees-surge-qualifiers-fall-cut-offs-rise-toppers-list", "checkedOn": "2026-11-03", "what": "19,99,895 appeared in the 21 Jun 2026 re-exam (22,79,743 registered)"},
+        {"url": "https://www.pw.live/neet/exams/neet-2026-registered-vs-appeared-absentee-rate", "checkedOn": "2026-11-03", "what": "registered vs appeared, 2024-2026"},
+        {"url": "https://news.careers360.com/nmc-revises-mbbs-seat-matrix-adds-13636-mbbs-seats-cross-1-40-lakhs-neet-ug-counselling-2026-admission/amp", "checkedOn": "2026-11-03", "what": "64,121 government MBBS seats of 1,40,664 (NMC, 23 Sep 2026)"}
+      ]
+    },
+    "IIT JEE": {
+      "hasStats": true,
+      "appeared": 1538468,
+      "appearedExact": true,
+      "sittingYear": 2026,
+      "seats": 18826,
+      "seatsWhat": "IIT seats in JoSAA 2026 across 23 IITs (IISc's 125 not included). Spoken 'nineteen thousand' (SPEC §3.12).",
+      "statsStudents": "**{students}** students took\nthe JEE Main exam {yearWord}",
+      "statsSeats": "And there are only\n**18,826** IIT seats",
+      "question": "selected",
+      "refreshAfter": "2027-06-15",
+      "sources": [
+        {"url": "https://www.pw.live/news/nta-jee-main-2026-data-out-how-many-students-appeared", "checkedOn": "2026-11-03", "what": "15,38,468 unique candidates appeared in JEE Main 2026 (NTA data)"},
+        {"url": "https://engineering.careers360.com/articles/josaa-2026-seat-matrix-4470-new-seats-added-iits-nits-iiits-gftis", "checkedOn": "2026-11-03", "what": "18,826 IIT seats in JoSAA 2026"},
+        {"url": "https://news.allen.in/josaa-counselling-2026-seats-increased-in-iits-nits-iiits-gftis/amp/", "checkedOn": "2026-11-03", "what": "JoSAA 2026 seat increase"}
+      ]
+    },
+    "UPSC": {
+      "hasStats": true,
+      "appeared": 576793,
+      "appearedExact": true,
+      "sittingYear": 2025,
+      "seats": 958,
+      "seatsWhat": "Recommended in CSE 2025 (final result 6 Mar 2026); CSE 2024 recommended 1,009, hence 'around 1,000 seats every year' (his round-13 wording). The chance uses the sourced 958.",
+      "statsStudents": "**{students}** students took\nthe UPSC exam {yearWord}",
+      "statsSeats": "And there are only\naround **1,000** seats every year",
+      "question": "selected",
+      "refreshAfter": "2027-03-01",
+      "sources": [
+        {"url": "https://vajiramandravi.com/upsc-exam/how-many-students-appeared-for-upsc/", "checkedOn": "2026-11-03", "what": "5,76,793 appeared in CSE 2025 prelims (PIB figures)"},
+        {"url": "https://www.newsonair.gov.in/civil-services-examination-2025-final-results-announced-by-upsc/", "checkedOn": "2026-11-03", "what": "958 recommended in CSE 2025"},
+        {"url": "https://www.freepressjournal.in/education/upsc-cse-2025-final-results-declared-at-upscgovin-958-candidates-recommended-for-ias-ips-ifs", "checkedOn": "2026-11-03", "what": "958 recommended (659 men, 299 women)"}
+      ]
+    },
+    "SSC": {
+      "hasStats": true,
+      "appeared": 1350000,
+      "appearedExact": false,
+      "sittingYear": 2025,
+      "seats": 15118,
+      "seatsWhat": "Selected in CGL 2025 (final result May 2026; 106 more withheld). SSC gives 'approximately 13.5 lakh' appeared, so the count is shown and counted in lakh, with 'About'.",
+      "statsStudents": "About **{students}** students took\nthe SSC CGL exam {yearWord}",
+      "statsSeats": "And only **15,118**\ngot selected",
+      "question": "selected",
+      "refreshAfter": "2027-05-31",
+      "sources": [
+        {"url": "https://news.careers360.com/ssc-cgl-2025-tier-1-concludes-135-lakh-candidates-re-exam-scheduled-for-mumbai-centre-on-october-14/amp", "checkedOn": "2026-11-03", "what": "about 13.5 lakh appeared in CGL 2025 Tier 1 (SSC's own approximation)"},
+        {"url": "https://news.careers360.com/ssc-cgl-final-result-2025-26-out-15118-qualify-cgle-results-for-100-withheld-cutoffs-category-wise-dv-appointment-final-answer-key/amp", "checkedOn": "2026-11-03", "what": "15,118 selected in CGL 2025"}
+      ]
+    },
+    "Class 12": {
+      "hasStats": true,
+      "appeared": 1768968,
+      "appearedExact": true,
+      "sittingYear": 2026,
+      "seats": 17113,
+      "seatsWhat": "Scored 95% or above in CBSE Class 12, 2026 (result 13 May 2026).",
+      "statsStudents": "**{students}** students took\nCBSE Class 12 boards {yearWord}",
+      "statsSeats": "And only **17,113** of them\nscored **95%** or above",
+      "question": "class95",
+      "refreshAfter": "2027-05-15",
+      "sources": [
+        {"url": "https://gulfnews.com/world/asia/india/cbse-class-12-results-released-8520-students-pass-1.500538948", "checkedOn": "2026-11-03", "what": "17,68,968 appeared in CBSE Class 12, 2026"},
+        {"url": "https://news.careers360.com/cbse-12th-result-2026-94000-score-90-above-pass-percentage-dips-319-despite-record-registration-osm-region-wise-digilocker-umang/amp", "checkedOn": "2026-11-03", "what": "17,113 scored 95% or above"}
+      ]
+    },
+    "Class 10": {
+      "hasStats": true,
+      "appeared": 2471777,
+      "appearedExact": true,
+      "sittingYear": 2026,
+      "seats": 55368,
+      "seatsWhat": "Scored 95% or above in CBSE Class 10, 2026, PHASE 1 only (first two-exam year; final marks take the better attempt). Replace with the combined figure when CBSE publishes it, at the latest in the May 2027 refresh (SPEC §3.9).",
+      "statsStudents": "**{students}** students took\nCBSE Class 10 boards {yearWord}",
+      "statsSeats": "And only **55,368** of them\nscored **95%** or above",
+      "question": "class95",
+      "refreshAfter": "2027-05-15",
+      "sources": [
+        {"url": "https://morungexpress.com/cbse-class-10-results-over-55000-score-above-95-pc-pass-percentage-at-9370-pc", "checkedOn": "2026-11-03", "what": "24,71,777 appeared, 55,368 scored 95% or above (IANS, phase 1)"}
+      ]
+    }
+  },
+  "notShown": {
+    "about": "Documentation only: the list rows that play the no-stats path, and why (their chance is over chanceMaxPct, or there is no national figure).",
+    "CA": {"chance": "3,345 of 23,776 cleared both CA Final groups, May 2026 = 14.07%", "url": "https://www.freepressjournal.in/amp/education/icai-ca-final-may-2026-result-declared-pass-percentage-drops-sharply-from-last-year-only-1407-clear-both-groups"},
+    "NEET PG": {"chance": "58,466 MD/MS/diploma seats for 2,65,980 who appeared, 2026 = 22%", "url": "https://www.pw.live/news/neet-pg-2026-candidates-appeared-attendance-centres-re-exam-result-date"},
+    "GATE": {"chance": "1,56,318 qualified of 7,97,434 papers written, 2026 = 19.6% (qualifying, not seats)", "url": "https://www.pw.live/gate/exams/gate-2026-performance-report"},
+    "Class 11": {"chance": "no board exam"},
+    "State Govt Exams": {"chance": "no single national figure"}
+  }
+}
