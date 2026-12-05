@@ -43,7 +43,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.core.limits.AppLimitDifficulty
 import com.focus.app.feature.limits.LimitsScreen
 import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.NocturnalSwitch
 import com.focus.app.ui.components.SegmentedPillTabs
+import com.focus.app.ui.components.SilkAlabasterButton
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
 
@@ -138,11 +140,16 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Short-Form Video Blockers", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Shorts & Reels Blocker",
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
 
         items(BlockingViewModel.SHORTS_FEATURES, key = { it.first }) { (id, label) ->
@@ -150,27 +157,38 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
             val enabled = fs?.isEnabled == true
             val diff = AppLimitDifficulty.fromRaw(fs?.difficultyLevel)
 
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(label, style = MaterialTheme.typography.titleSmall)
-                        Switch(
-                            checked = enabled,
-                            onCheckedChange = { viewModel.toggleFeature(id, label, it, diff) },
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = label,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    NocturnalSwitch(
+                        checked = enabled,
+                        onCheckedChange = { viewModel.toggleFeature(id, label, it, diff) },
+                        accentColor = if (diff == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold,
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppLimitDifficulty.entries.forEach { d ->
+                        val selected = diff == d
+                        StatusPillBadge(
+                            text = if (d == AppLimitDifficulty.NORMAL) "Block 1st" else "Allow 1st",
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) {
+                                if (d == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold
+                            } else {
+                                FocusPalette.ElevatedSurface
+                            },
+                            borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                            onClick = { viewModel.setFeatureDifficulty(id, label, d) },
                         )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppLimitDifficulty.entries.forEach { d ->
-                            FilterChip(
-                                selected = diff == d,
-                                onClick = { viewModel.setFeatureDifficulty(id, label, d) },
-                                label = { Text(if (d == AppLimitDifficulty.NORMAL) "Strict (1st)" else "Easy (On Scroll)") },
-                            )
-                        }
                     }
                 }
             }
@@ -178,72 +196,94 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
 
         item {
             Spacer(modifier = Modifier.height(4.dp))
-            Text("Website Blocker (8 Browsers)", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Website Blocker (8 Browsers)",
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Block Adult Websites", style = MaterialTheme.typography.bodyMedium)
-                        Switch(
-                            checked = state.websiteConfigs["adult"] == true,
-                            onCheckedChange = { viewModel.toggleWebsiteConfig("adult", it) },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Block Distracting Seed Websites", style = MaterialTheme.typography.bodyMedium)
-                        Switch(
-                            checked = state.websiteConfigs["distracting"] == true,
-                            onCheckedChange = { viewModel.toggleWebsiteConfig("distracting", it) },
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedTextField(
-                            value = domainInput,
-                            onValueChange = { domainInput = it },
-                            label = { Text("Add domain (e.g. reddit.com)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            onClick = {
-                                viewModel.addBlockedDomain(domainInput)
-                                domainInput = ""
-                            },
-                        ) {
-                            Text("Block")
-                        }
-                    }
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Block Adult Websites",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    NocturnalSwitch(
+                        checked = state.websiteConfigs["adult"] == true,
+                        onCheckedChange = { viewModel.toggleWebsiteConfig("adult", it) },
+                        accentColor = FocusPalette.Cyan,
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Block Distracting Seed Websites",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    NocturnalSwitch(
+                        checked = state.websiteConfigs["distracting"] == true,
+                        onCheckedChange = { viewModel.toggleWebsiteConfig("distracting", it) },
+                        accentColor = FocusPalette.Cyan,
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = domainInput,
+                        onValueChange = { domainInput = it },
+                        placeholder = { Text("Add domain (e.g. reddit.com)", color = FocusPalette.TextMuted) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusPillBadge(
+                        text = "Block",
+                        accentColor = FocusPalette.SilkAlabasterInk,
+                        containerColor = FocusPalette.SilkAlabaster,
+                        borderColor = FocusPalette.SilkAlabaster,
+                        onClick = {
+                            viewModel.addBlockedDomain(domainInput)
+                            domainInput = ""
+                        },
+                    )
                 }
             }
         }
 
         items(state.blockedDomains, key = { it.domainName }) { entry ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            BentoCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(entry.domainName, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { viewModel.removeBlockedDomain(entry.domainName) }) {
-                        Text("Remove")
-                    }
+                    Text(
+                        text = entry.domainName,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    StatusPillBadge(
+                        text = "Remove",
+                        accentColor = FocusPalette.Coral,
+                        containerColor = FocusPalette.CoralContainer,
+                        borderColor = FocusPalette.CoralBorder,
+                        onClick = { viewModel.removeBlockedDomain(entry.domainName) },
+                    )
                 }
             }
         }
@@ -260,63 +300,83 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text("Productive (Study) Mode", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Productive (Study) Mode",
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
 
         items(BlockingViewModel.PM_FEATURES, key = { it.first }) { (id, label) ->
             val enabled = state.featureMap[id]?.isEnabled == true
-            Card(modifier = Modifier.fillMaxWidth()) {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, style = MaterialTheme.typography.titleSmall)
-                    Switch(
+                    Text(
+                        text = label,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                    )
+                    NocturnalSwitch(
                         checked = enabled,
                         onCheckedChange = { viewModel.toggleFeature(id, label, it) },
+                        accentColor = FocusPalette.Mint,
                     )
                 }
             }
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Allowed Study Keywords (${state.allowedKeywords.size})", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = keywordInput,
-                            onValueChange = { keywordInput = it },
-                            label = { Text("Keyword (e.g. physics, neet)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            onClick = {
-                                viewModel.addAllowedKeyword(keywordInput)
-                                keywordInput = ""
-                            },
-                        ) {
-                            Text("Add")
-                        }
-                    }
-                    state.allowedKeywords.take(10).forEach { kw ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(kw.keyWord, style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { viewModel.removeAllowedKeyword(kw.keyWord) }) {
-                                Text("Remove")
-                            }
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Allowed Study Keywords (${state.allowedKeywords.size})",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = keywordInput,
+                        onValueChange = { keywordInput = it },
+                        placeholder = { Text("Keyword (e.g. physics, neet)", color = FocusPalette.TextMuted) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusPillBadge(
+                        text = "Add",
+                        accentColor = FocusPalette.SilkAlabasterInk,
+                        containerColor = FocusPalette.SilkAlabaster,
+                        borderColor = FocusPalette.SilkAlabaster,
+                        onClick = {
+                            viewModel.addAllowedKeyword(keywordInput)
+                            keywordInput = ""
+                        },
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                state.allowedKeywords.take(10).forEach { kw ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(kw.keyWord, color = FocusPalette.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { viewModel.removeAllowedKeyword(kw.keyWord) }) {
+                            Text("Remove", color = FocusPalette.Coral)
                         }
                     }
                 }
@@ -324,36 +384,47 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Allowed Study Websites (${state.allowedWebsites.size})", style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = allowedSiteInput,
-                            onValueChange = { allowedSiteInput = it },
-                            label = { Text("Domain (e.g. khanacademy.org)") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Button(
-                            onClick = {
-                                viewModel.addAllowedWebsite(allowedSiteInput)
-                                allowedSiteInput = ""
-                            },
-                        ) {
-                            Text("Allow")
-                        }
-                    }
-                    state.allowedWebsites.take(10).forEach { site ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(site.domainName, style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { viewModel.removeAllowedWebsite(site.domainName) }) {
-                                Text("Remove")
-                            }
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Allowed Study Websites (${state.allowedWebsites.size})",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = allowedSiteInput,
+                        onValueChange = { allowedSiteInput = it },
+                        placeholder = { Text("Domain (e.g. khanacademy.org)", color = FocusPalette.TextMuted) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusPillBadge(
+                        text = "Allow",
+                        accentColor = FocusPalette.SilkAlabasterInk,
+                        containerColor = FocusPalette.SilkAlabaster,
+                        borderColor = FocusPalette.SilkAlabaster,
+                        onClick = {
+                            viewModel.addAllowedWebsite(allowedSiteInput)
+                            allowedSiteInput = ""
+                        },
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                state.allowedWebsites.take(10).forEach { site ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(site.domainName, color = FocusPalette.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = { viewModel.removeAllowedWebsite(site.domainName) }) {
+                            Text("Remove", color = FocusPalette.Coral)
                         }
                     }
                 }
@@ -361,45 +432,49 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
         }
 
         item {
-            Text("Anti-Bypass & Strict Protections", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Strict Protections",
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
 
         items(BlockingViewModel.STRICT_FEATURES, key = { it.first }) { (id, label) ->
             val enabled = state.featureMap[id]?.isEnabled == true
-            Card(modifier = Modifier.fillMaxWidth()) {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Switch(
+                    Text(
+                        text = label,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                    )
+                    NocturnalSwitch(
                         checked = enabled,
                         onCheckedChange = { viewModel.toggleFeature(id, label, it) },
+                        accentColor = FocusPalette.Indigo,
                     )
                 }
             }
         }
 
         item {
-            OutlinedButton(
+            SilkAlabasterButton(
+                text = if (state.isDeviceAdminEnabled) {
+                    "Device Admin Active (Uninstall Protection)"
+                } else {
+                    "Activate Device Admin for Uninstall Protection"
+                },
                 onClick = {
                     runCatching {
                         context.startActivity(viewModel.deviceAdminIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                 },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    if (state.isDeviceAdminEnabled) {
-                        "Device Admin Active (Uninstall Protection)"
-                    } else {
-                        "Activate Device Admin for Uninstall Protection"
-                    },
-                )
-            }
+            )
         }
     }
 }

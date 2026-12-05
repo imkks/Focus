@@ -65,8 +65,10 @@ import com.focus.app.feature.tools.NotificationInboxSection
 import com.focus.app.feature.tools.OnboardingExamSection
 import com.focus.app.feature.tools.ToolsViewModel
 import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.NocturnalSwitch
 import com.focus.app.ui.components.RegaMascotVector
 import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.SilkAlabasterButton
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
 
@@ -349,59 +351,86 @@ private fun StampsTab(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Create Study Stamp (WebP 1080px / 256px)", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = caption,
-                        onValueChange = { if (it.length <= FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH) caption = it },
-                        label = { Text("Caption (${caption.length}/${FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH})") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Text(
+                    text = "Study Stamp Book · ${uiState.stamps.size} snaps",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = caption,
+                    onValueChange = { if (it.length <= FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH) caption = it },
+                    label = { Text("Caption (${caption.length}/${FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH})") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text("Shape", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.labelMedium)
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StudyStampShape.entries.forEach { shape ->
+                        val selected = selectedShape == shape
+                        StatusPillBadge(
+                            text = shape.key,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Cyan else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Cyan else FocusPalette.BorderHairline,
+                            onClick = { selectedShape = shape },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Borderless", color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                    NocturnalSwitch(checked = borderless, onCheckedChange = { borderless = it }, accentColor = FocusPalette.Cyan)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Filter Preset", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.labelMedium)
+                Spacer(modifier = Modifier.height(6.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    StudyStampFilter.entries.forEach { filter ->
+                        val selected = selectedFilter == filter
+                        StatusPillBadge(
+                            text = filter.key,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Gold else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Gold else FocusPalette.BorderHairline,
+                            onClick = { selectedFilter = filter },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatusPillBadge(
+                        text = "Pick Photo",
+                        accentColor = FocusPalette.SilkAlabasterInk,
+                        containerColor = FocusPalette.SilkAlabaster,
+                        borderColor = FocusPalette.SilkAlabaster,
+                        onClick = { galleryLauncher.launch("image/*") },
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Shape", style = MaterialTheme.typography.labelSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StudyStampShape.entries.forEach { shape ->
-                            FilterChip(
-                                selected = selectedShape == shape,
-                                onClick = { selectedShape = shape },
-                                label = { Text(shape.key) },
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Borderless", style = MaterialTheme.typography.bodySmall)
-                        Switch(checked = borderless, onCheckedChange = { borderless = it })
-                    }
-                    Text("Filter Preset", style = MaterialTheme.typography.labelSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StudyStampFilter.entries.forEach { filter ->
-                            FilterChip(
-                                selected = selectedFilter == filter,
-                                onClick = { selectedFilter = filter },
-                                label = { Text(filter.key) },
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { galleryLauncher.launch("image/*") }) {
-                            Text("Pick Photo")
-                        }
-                        OutlinedButton(onClick = { cameraLauncher.launch(null) }) {
-                            Text("Camera Snap")
-                        }
-                    }
+                    StatusPillBadge(
+                        text = "Camera Snap",
+                        accentColor = FocusPalette.Mint,
+                        containerColor = FocusPalette.MintContainer,
+                        borderColor = FocusPalette.MintBorder,
+                        onClick = { cameraLauncher.launch(null) },
+                    )
                 }
             }
         }
@@ -411,11 +440,9 @@ private fun StampsTab(
                 val f = viewModel.thumbFile(stamp.fileName)
                 if (f.exists()) BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() else null
             }
-            Card(modifier = Modifier.fillMaxWidth()) {
+            BentoCard(contentPadding = PaddingValues(14.dp)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -424,22 +451,36 @@ private fun StampsTab(
                             bitmap = thumbBitmap,
                             contentDescription = stamp.caption,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(64.dp),
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)),
                         )
                     }
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusPillBadge(
+                            text = "REGAIN · CERTIFIED",
+                            accentColor = FocusPalette.Gold,
+                            containerColor = FocusPalette.GoldContainer,
+                            borderColor = FocusPalette.GoldBorder,
+                        )
                         Text(
                             text = stamp.caption.ifBlank { "Study Stamp" },
-                            style = MaterialTheme.typography.titleSmall,
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
                             text = "${stamp.shape} · ${stamp.filter}",
-                            style = MaterialTheme.typography.bodySmall,
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    TextButton(onClick = { viewModel.deleteStamp(stamp.id) }) {
-                        Text("Delete")
-                    }
+                    StatusPillBadge(
+                        text = "Delete",
+                        accentColor = FocusPalette.Coral,
+                        containerColor = FocusPalette.CoralContainer,
+                        borderColor = FocusPalette.CoralBorder,
+                        onClick = { viewModel.deleteStamp(stamp.id) },
+                    )
                 }
             }
         }
@@ -454,27 +495,46 @@ private fun CoachTab(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Rega AI Coach (732-row Offline AICoach.db)", style = MaterialTheme.typography.titleSmall)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Test context-aware coaching across usage & time buckets:",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.previewCoach("com.instagram.android", 15, 9) }) {
-                            Text("Morning Low")
-                        }
-                        OutlinedButton(onClick = { viewModel.previewCoach("com.instagram.android", 95, 22) }) {
-                            Text("Night High (₹)")
-                        }
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    RegaMascotVector(size = 56.dp, mood = RegaMood.HAPPY, showHalo = true)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Rega AI Coach",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        Text(
+                            text = "732-row offline AICoach.db · Context-aware prompts",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusPillBadge(
+                        text = "Morning Low",
+                        accentColor = FocusPalette.Mint,
+                        containerColor = FocusPalette.MintContainer,
+                        borderColor = FocusPalette.MintBorder,
+                        onClick = { viewModel.previewCoach("com.instagram.android", 15, 9) },
+                    )
+                    StatusPillBadge(
+                        text = "Night High (₹)",
+                        accentColor = FocusPalette.Gold,
+                        containerColor = FocusPalette.GoldContainer,
+                        borderColor = FocusPalette.GoldBorder,
+                        onClick = { viewModel.previewCoach("com.instagram.android", 95, 22) },
+                    )
                 }
             }
         }
@@ -482,31 +542,48 @@ private fun CoachTab(
         val coach = uiState.coachPreview
         if (coach != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Category: ${coach.category}" + if (coach.isMoneyPrompt) " · Money Prompt" else "",
-                            style = MaterialTheme.typography.labelMedium,
+                BentoCard(
+                    containerColor = FocusPalette.ElevatedSurface,
+                    borderColor = FocusPalette.BorderHairline,
+                    contentPadding = PaddingValues(18.dp),
+                ) {
+                    StatusPillBadge(
+                        text = coach.category + if (coach.isMoneyPrompt) " · Money Prompt" else "",
+                        accentColor = FocusPalette.Indigo,
+                        containerColor = FocusPalette.IndigoContainer,
+                        borderColor = FocusPalette.IndigoBorder,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = coach.message,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    val pkg = coach.action?.resolvedPackage
+                    if (pkg != null && coach.action.text.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        SilkAlabasterButton(
+                            text = coach.action.text,
+                            onClick = { viewModel.launchPackage(pkg) },
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(coach.message, style = MaterialTheme.typography.bodyLarge)
-                        val pkg = coach.action?.resolvedPackage
-                        if (pkg != null && coach.action.text.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Button(onClick = { viewModel.launchPackage(pkg) }) {
-                                Text(coach.action.text)
-                            }
-                        }
-                        if (!coach.isMoneyPrompt && !coach.isWelcome) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { viewModel.rateCoach(coach.message, true) }) {
-                                    Text("Thumbs Up")
-                                }
-                                OutlinedButton(onClick = { viewModel.rateCoach(coach.message, false) }) {
-                                    Text("Thumbs Down")
-                                }
-                            }
+                    }
+                    if (!coach.isMoneyPrompt && !coach.isWelcome) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatusPillBadge(
+                                text = "Helpful",
+                                accentColor = FocusPalette.Mint,
+                                containerColor = FocusPalette.MintContainer,
+                                borderColor = FocusPalette.MintBorder,
+                                onClick = { viewModel.rateCoach(coach.message, true) },
+                            )
+                            StatusPillBadge(
+                                text = "Not Helpful",
+                                accentColor = FocusPalette.Coral,
+                                containerColor = FocusPalette.CoralContainer,
+                                borderColor = FocusPalette.CoralBorder,
+                                onClick = { viewModel.rateCoach(coach.message, false) },
+                            )
                         }
                     }
                 }

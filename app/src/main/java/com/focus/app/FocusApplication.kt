@@ -9,6 +9,7 @@ import com.focus.app.core.monitor.receivers.CheckServiceWorker
 import com.focus.app.core.notifications.DailyNBClearOldDataWorker
 import com.focus.app.core.notifications.DailyNotificationSendWorker
 import com.focus.app.core.streak.StreakIconManager
+import com.focus.app.core.streak.StudyStreakReminderWorker
 import com.focus.app.core.usage.DailyUsageSaveToDbWorker
 import com.focus.app.core.usage.PhoneLockUnlockReceiver
 import dagger.hilt.android.HiltAndroidApp
@@ -44,6 +45,7 @@ class FocusApplication : Application(), Configuration.Provider {
         CheckServiceWorker.schedulePeriodic(this)
         DailyNotificationSendWorker.schedule(this)
         DailyNBClearOldDataWorker.schedule(this)
+        StudyStreakReminderWorker.schedule(this)
 
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {

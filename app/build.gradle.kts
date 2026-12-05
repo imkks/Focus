@@ -42,6 +42,10 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        noCompress += listOf("mp3", "db")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

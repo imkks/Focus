@@ -39,6 +39,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,6 +98,7 @@ fun HomeScreen(
     val distractingFraction = (state.summary.distractingUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
     val productiveFraction = (state.summary.productiveUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
     val othersFraction = (1f - distractingFraction - productiveFraction).coerceAtLeast(0f)
+    var showGoalDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -133,7 +139,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusPillBadge(
-                        text = "${state.permissions.grantedCount}",
+                        text = "${state.currentStreak}",
                         accentColor = FocusPalette.Gold,
                         containerColor = FocusPalette.GoldContainer,
                         borderColor = FocusPalette.GoldBorder,
@@ -147,14 +153,16 @@ fun HomeScreen(
                             contentDescription = "Notification Inbox",
                             onClick = onOpenInbox,
                         )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(FocusPalette.Cyan)
-                                .border(1.5.dp, FocusPalette.Canvas, CircleShape),
-                        )
+                        if (state.batchedNotificationCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(FocusPalette.Cyan)
+                                    .border(1.5.dp, FocusPalette.Canvas, CircleShape),
+                            )
+                        }
                     }
                 }
             }
@@ -171,15 +179,20 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val goalMinutes = 360L
-                    val productiveMinutes = (state.summary.productiveUsageMillis / 60_000L).coerceAtLeast(0L)
-                    val ringProgress = (productiveMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0.08f, 1f)
+                    val goalMinutes = state.dailyGoalMinutes.coerceAtLeast(15)
+                    val focusedMinutes = (state.todayNetFocusMs / 60_000L).coerceAtLeast(0L)
+                    val ringProgress = (focusedMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0.05f, 1f)
+                    val goalText = if (goalMinutes % 60 == 0) {
+                        "Focus goal ${goalMinutes / 60}h"
+                    } else {
+                        "Focus goal ${goalMinutes / 60}h ${goalMinutes % 60}m"
+                    }
 
                     StudyGoalRing(
                         progress = ringProgress,
-                        focusedLabel = formatDurationMillis(state.summary.productiveUsageMillis),
-                        goalLabel = "Focus goal 6h",
-                        onEditGoal = onStartFocus,
+                        focusedLabel = formatDurationMillis(state.todayNetFocusMs),
+                        goalLabel = goalText,
+                        onEditGoal = { showGoalDialog = true },
                     )
                 }
 
@@ -232,7 +245,7 @@ fun HomeScreen(
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Evening Deep Study",
+                            text = state.upcomingSchedule?.name ?: "No Active Schedule",
                             color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 1,
@@ -240,7 +253,8 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Tap to launch Focus Sanctuary",
+                            text = state.upcomingSchedule?.let { viewModel.formatScheduleWindow(it) }
+                                ?: "Tap to plan a deep work window",
                             color = FocusPalette.TextSecondary,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
@@ -397,6 +411,44 @@ fun HomeScreen(
                 }
             }
         }
+    }
+
+    if (showGoalDialog) {
+        AlertDialog(
+            onDismissRequest = { showGoalDialog = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Daily Focus Goal") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Choose your daily deep study target:")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf(120, 240, 360, 480).forEach { mins ->
+                            val selected = state.dailyGoalMinutes == mins
+                            StatusPillBadge(
+                                text = "${mins / 60}h",
+                                accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                containerColor = if (selected) FocusPalette.Mint else FocusPalette.ElevatedSurface,
+                                borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                                onClick = {
+                                    viewModel.updateDailyGoalMinutes(mins)
+                                    showGoalDialog = false
+                                },
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showGoalDialog = false }) {
+                    Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 }
 

@@ -165,10 +165,7 @@ class PermissionManager @Inject constructor(
     }
 
     fun batteryOptimizationIntent(): Intent {
-        return Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:${context.packageName}"),
-        )
+        return Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
     }
 
     fun appDetailsIntent(): Intent {

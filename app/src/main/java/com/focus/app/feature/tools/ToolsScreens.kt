@@ -23,8 +23,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -210,7 +215,7 @@ fun NotificationInboxSection(
             }
         }
 
-        // 3. Batched Notification Items
+        // 3. Grouped Expandable App Drawers
         if (uiState.inboxItems.isEmpty()) {
             item {
                 BentoCard(contentPadding = PaddingValues(18.dp)) {
@@ -228,60 +233,107 @@ fun NotificationInboxSection(
                 }
             }
         } else {
-            items(uiState.inboxItems, key = { it.key }) { item ->
-                BentoCard(contentPadding = PaddingValues(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                            Text(
-                                text = item.title ?: item.packageName,
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            if (!item.text.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = item.text,
-                                    color = FocusPalette.TextSecondary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
+            val grouped = uiState.inboxItems.groupBy { it.packageName }.entries.toList()
+            item {
+                val expandedMap = remember { mutableStateMapOf<String, Boolean>() }
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    grouped.forEachIndexed { idx, (pkg, itemsForPkg) ->
+                        val isExpanded = expandedMap[pkg] ?: (idx == 0)
+                        val appLabel = pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { pkg }
+
+                        BentoCard(contentPadding = PaddingValues(16.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { expandedMap[pkg] = !isExpanded },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = "$appLabel · ${itemsForPkg.size}",
+                                        color = FocusPalette.TextPrimary,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        text = "${itemsForPkg.size} batched · Tap to ${if (isExpanded) "collapse" else "expand"}",
+                                        color = FocusPalette.TextMuted,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    StatusPillBadge(
+                                        text = "Always Instant",
+                                        accentColor = FocusPalette.TextSecondary,
+                                        containerColor = FocusPalette.ElevatedSurface,
+                                        borderColor = FocusPalette.BorderHairline,
+                                        onClick = { viewModel.setAppTag(pkg, NotificationTagEngine.TAG_INSTANT) },
+                                    )
+                                    Icon(
+                                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = FocusPalette.TextSecondary,
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "${item.packageName} · ${item.tag ?: NotificationTagEngine.TAG_SCHEDULED}",
-                                color = FocusPalette.TextMuted,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+
+                            if (isExpanded) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    itemsForPkg.forEach { item ->
+                                        BentoCard(
+                                            containerColor = FocusPalette.ElevatedSurface,
+                                            borderColor = FocusPalette.BorderHairline,
+                                            cornerRadius = 16.dp,
+                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                                    Text(
+                                                        text = item.title ?: appLabel,
+                                                        color = FocusPalette.TextPrimary,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                    )
+                                                    if (!item.text.isNullOrBlank()) {
+                                                        Text(
+                                                            text = item.text,
+                                                            color = FocusPalette.TextSecondary,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                        )
+                                                    }
+                                                }
+                                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.CheckCircleOutline,
+                                                        contentDescription = "Open",
+                                                        tint = FocusPalette.Mint,
+                                                        modifier = Modifier
+                                                            .size(20.dp)
+                                                            .clickable { viewModel.openAndDismissNotification(item.key) },
+                                                    )
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Close,
+                                                        contentDescription = "Dismiss",
+                                                        tint = FocusPalette.Coral,
+                                                        modifier = Modifier
+                                                            .size(20.dp)
+                                                            .clickable { viewModel.dismissNotification(item.key) },
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusPillBadge(
-                            text = "Open",
-                            accentColor = FocusPalette.Mint,
-                            containerColor = FocusPalette.MintContainer,
-                            borderColor = FocusPalette.MintBorder,
-                            onClick = { viewModel.openAndDismissNotification(item.key) },
-                        )
-                        StatusPillBadge(
-                            text = "Always Instant",
-                            accentColor = FocusPalette.Indigo,
-                            containerColor = FocusPalette.IndigoContainer,
-                            borderColor = FocusPalette.IndigoBorder,
-                            onClick = { viewModel.setAppTag(item.packageName, NotificationTagEngine.TAG_INSTANT) },
-                        )
-                        StatusPillBadge(
-                            text = "Dismiss",
-                            accentColor = FocusPalette.Coral,
-                            containerColor = FocusPalette.CoralContainer,
-                            borderColor = FocusPalette.CoralBorder,
-                            onClick = { viewModel.dismissNotification(item.key) },
-                        )
                     }
                 }
             }

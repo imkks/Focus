@@ -11,13 +11,8 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -67,85 +62,85 @@
         <activity-alias android:name=".StreakIcon_default" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="true" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_unhinged_cry" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_unhinged_cry" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_3" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_3" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_4" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_4" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_5" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_5" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_6" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_6" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_7" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_7" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_8" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_8" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_pre_streak_saver_9" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_pre_streak_saver_9" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver_2" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver_2" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver_3" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver_3" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver_4" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver_4" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver_5" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver_5" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver_6" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver_6" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_saver_7" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_saver_7" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_saver" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_frozen_1" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_frozen_1" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_frozen" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_frozen_2" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_frozen_2" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_frozen" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_streak_frozen_3" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_streak_frozen_3" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_streak_frozen" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_dark" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_dark" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_scream" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_scream" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_black_and_white" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_black_and_white" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_chicken" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_chicken" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_bone" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_bone" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_buffering" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_buffering" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_rock" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_rock" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_blob_fish" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_blob_fish" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".StreakIcon_inactive_horror" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_launcher" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".StreakIcon_inactive_horror" android:targetActivity=".MainActivity" android:icon="@drawable/ic_focus_inactive" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
 
@@ -178,6 +173,13 @@
             android:launchMode="singleInstance"
             android:resizeableActivity="false" />
 
+        <activity
+            android:name=".feature.permissions.PermissionStepsOverlayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Focus.Translucent" />
+
         <service
             android:name=".core.focus.FocusTimerNotificationService"
             android:enabled="true"
@@ -204,6 +206,9 @@
             android:exported="true"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Enforces user-configured Shorts/Reels, website, YouTube Study Mode, and anti-bypass blocks locally on-device." />
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>

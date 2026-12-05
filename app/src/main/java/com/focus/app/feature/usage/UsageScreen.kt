@@ -52,10 +52,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.focus.app.core.limits.AppLimitDifficulty
 import com.focus.app.core.usage.AppCategory
 import com.focus.app.core.usage.ResolvedAppUsageItem
 import com.focus.app.core.usage.formatDurationMillis
 import com.focus.app.feature.growth.GrowthHostScreen
+import com.focus.app.feature.limits.LimitsViewModel
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import com.focus.app.ui.components.BentoCard
 import com.focus.app.ui.components.SegmentedPillTabs
 import com.focus.app.ui.components.StatusPillBadge
@@ -68,10 +74,10 @@ fun ProgressHostScreen(
     onOpenInbox: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var subTab by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 2)) }
+    var subTab by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 3)) }
 
     LaunchedEffect(initialSubTab) {
-        subTab = initialSubTab.coerceIn(0, 2)
+        subTab = initialSubTab.coerceIn(0, 3)
     }
 
     Column(
@@ -137,8 +143,8 @@ fun ProgressHostScreen(
             }
 
             SegmentedPillTabs(
-                options = listOf("Screen Time", "Streaks", "Stamps"),
-                selectedIndex = subTab,
+                options = listOf("Screen Time", "Streaks", "Stamps", "Tools"),
+                selectedIndex = subTab.coerceIn(0, 3),
                 onSelect = { subTab = it },
                 activeColor = FocusPalette.SilkAlabaster,
                 activeTextColor = FocusPalette.SilkAlabasterInk,
@@ -148,7 +154,8 @@ fun ProgressHostScreen(
         when (subTab) {
             0 -> UsageScreen(modifier = Modifier.fillMaxSize())
             1 -> GrowthHostScreen(initialTab = 0, showHeaderTabs = false, modifier = Modifier.fillMaxSize())
-            else -> GrowthHostScreen(initialTab = 1, showHeaderTabs = false, modifier = Modifier.fillMaxSize())
+            2 -> GrowthHostScreen(initialTab = 1, showHeaderTabs = false, modifier = Modifier.fillMaxSize())
+            else -> GrowthHostScreen(initialTab = 2, showHeaderTabs = true, modifier = Modifier.fillMaxSize())
         }
     }
 }
@@ -157,8 +164,12 @@ fun ProgressHostScreen(
 fun UsageScreen(
     modifier: Modifier = Modifier,
     viewModel: UsageViewModel = hiltViewModel(),
+    limitsViewModel: LimitsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val limitsState by limitsViewModel.uiState.collectAsStateWithLifecycle()
+    val limitMap = remember(limitsState.limits) { limitsState.limits.associateBy { it.limit.appId } }
+    var editingLimitApp by remember { mutableStateOf<ResolvedAppUsageItem?>(null) }
     val totalMs = state.summary.totalUsageMillis.coerceAtLeast(1L)
     val distractingRatio = (state.summary.distractingUsageMillis.toFloat() / totalMs).coerceIn(0f, 1f)
     val productiveRatio = (state.summary.productiveUsageMillis.toFloat() / totalMs).coerceIn(0f, 1f)
@@ -171,91 +182,203 @@ fun UsageScreen(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Total Screen Time + Balance Bar + Refresh Pill
+        // 0. Today | 7 Days | 30 Days Toggle + Saved Time Pill
         item {
-            BentoCard(contentPadding = PaddingValues(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    UsageWindowRange.entries.forEach { range ->
+                        val selected = state.range == range
+                        StatusPillBadge(
+                            text = range.label,
+                            accentColor = if (selected) FocusPalette.TextPrimary else FocusPalette.TextMuted,
+                            containerColor = if (selected) FocusPalette.ElevatedSurface else FocusPalette.CardSurface,
+                            borderColor = if (selected) FocusPalette.IndigoBorder else FocusPalette.BorderHairline,
+                            onClick = { viewModel.selectRange(range) },
+                        )
+                    }
+                }
+
+                val savedLabel = if (state.impact.hasData && state.impact.timeSavedDailyMins >= 0) {
+                    "${state.impact.timeSavedDailyMins}m saved vs avg"
+                } else {
+                    "Sync"
+                }
+                StatusPillBadge(
+                    text = savedLabel,
+                    accentColor = FocusPalette.Mint,
+                    containerColor = FocusPalette.MintContainer,
+                    borderColor = FocusPalette.MintBorder,
+                    leadingIcon = Icons.Rounded.Sync,
+                    onClick = { viewModel.refresh() },
+                )
+            }
+        }
+
+        // 1. Total Screen Time + Phone Unlocks Bento Row
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BentoCard(
+                    modifier = Modifier.weight(1.75f),
+                    contentPadding = PaddingValues(16.dp),
+                ) {
+                    Text(
+                        text = if (state.range != UsageWindowRange.TODAY) {
+                            formatDurationMillis(state.windowFocusTotalMs)
+                        } else {
+                            formatDurationMillis(state.summary.totalUsageMillis)
+                        },
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                    )
+                    Text(
+                        text = when (state.range) {
+                            UsageWindowRange.TODAY -> "Total screen time"
+                            UsageWindowRange.SEVEN_DAYS -> "7d focus · ${state.averageDailyFocusMins}m/day avg"
+                            UsageWindowRange.THIRTY_DAYS -> "30d focus · ${state.averageDailyFocusMins}m/day avg"
+                        },
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(FocusPalette.ElevatedSurface),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (distractingRatio > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(distractingRatio.coerceAtLeast(0.05f))
+                                    .height(8.dp)
+                                    .background(FocusPalette.Coral),
+                            )
+                        }
+                        if (productiveRatio > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(productiveRatio.coerceAtLeast(0.05f))
+                                    .height(8.dp)
+                                    .background(FocusPalette.Mint),
+                            )
+                        }
+                        if (otherRatio > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(otherRatio.coerceAtLeast(0.05f))
+                                    .height(8.dp)
+                                    .background(FocusPalette.TextMuted),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        LegendDotColumn("Distracting", formatDurationMillis(state.summary.distractingUsageMillis), FocusPalette.Coral)
+                        LegendDotColumn("Productive", formatDurationMillis(state.summary.productiveUsageMillis), FocusPalette.Mint)
+                    }
+                }
+
+                BentoCard(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(16.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(FocusPalette.IndigoContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PhoneAndroid,
+                            contentDescription = null,
+                            tint = FocusPalette.Indigo,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "${state.unlockCount}",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                    )
+                    Text(
+                        text = "Phone unlocks",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        // 1b. Focus vs Distracting Bar Breakdown
+        item {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
-                        Text(
-                            text = formatDurationMillis(state.summary.totalUsageMillis),
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
-                        )
-                        Text(
-                            text = "Total screen time today",
-                            color = FocusPalette.TextMuted,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-
-                    StatusPillBadge(
-                        text = "Refresh",
-                        accentColor = FocusPalette.Mint,
-                        containerColor = FocusPalette.MintContainer,
-                        borderColor = FocusPalette.MintBorder,
-                        leadingIcon = Icons.Rounded.Sync,
-                        onClick = { viewModel.refresh() },
+                    Text(
+                        text = when (state.range) {
+                            UsageWindowRange.TODAY -> "Recent 7-Day Focus"
+                            UsageWindowRange.SEVEN_DAYS -> "Weekly Focus Breakdown"
+                            UsageWindowRange.THIRTY_DAYS -> "Monthly Study Stats (30 Days)"
+                        },
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("● Focus", color = FocusPalette.Mint, style = MaterialTheme.typography.labelSmall)
+                        Text("Target 30m+", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
-
                 Spacer(modifier = Modifier.height(14.dp))
-
-                // Stacked Coral / Mint / Slate Bar
+                val maxMins = (state.trendBars.maxOfOrNull { it.focusMinutes } ?: 60).coerceAtLeast(60)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(FocusPalette.ElevatedSurface),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (distractingRatio > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .weight(distractingRatio.coerceAtLeast(0.05f))
-                                .height(10.dp)
-                                .background(FocusPalette.Coral),
-                        )
-                    }
-                    if (productiveRatio > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .weight(productiveRatio.coerceAtLeast(0.05f))
-                                .height(10.dp)
-                                .background(FocusPalette.Mint),
-                        )
-                    }
-                    if (otherRatio > 0f) {
-                        Box(
-                            modifier = Modifier
-                                .weight(otherRatio.coerceAtLeast(0.05f))
-                                .height(10.dp)
-                                .background(FocusPalette.TextMuted),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+                        .height(84.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom,
                 ) {
-                    LegendDotColumn("Distracting", formatDurationMillis(state.summary.distractingUsageMillis), FocusPalette.Coral)
-                    LegendDotColumn("Productive", formatDurationMillis(state.summary.productiveUsageMillis), FocusPalette.Mint)
-                    LegendDotColumn(
-                        "Others",
-                        formatDurationMillis(
-                            (state.summary.totalUsageMillis -
-                                state.summary.distractingUsageMillis -
-                                state.summary.productiveUsageMillis).coerceAtLeast(0L),
-                        ),
-                        FocusPalette.TextMuted,
-                    )
+                    state.trendBars.forEach { bar ->
+                        val frac = (bar.focusMinutes.toFloat() / maxMins.toFloat()).coerceIn(0.08f, 1f)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 12.dp, height = (60f * frac).dp)
+                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                    .background(if (bar.focusMinutes > 0) FocusPalette.Mint else FocusPalette.ElevatedSurface),
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = bar.label,
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -339,12 +462,55 @@ fun UsageScreen(
             }
         } else {
             items(state.filteredItems, key = { it.appId }) { item ->
+                val existingLimit = limitMap[item.appId]
                 UsageAppRow(
                     item = item,
+                    limitMins = existingLimit?.limit?.appLimitMins,
+                    onEditLimit = { editingLimitApp = item },
                     onSelectCategory = { cat -> viewModel.setAppCategory(item.appId, cat) },
                 )
             }
         }
+    }
+
+    val targetApp = editingLimitApp
+    if (targetApp != null) {
+        var minsText by remember(targetApp.appId) {
+            mutableStateOf((limitMap[targetApp.appId]?.limit?.appLimitMins ?: 30).toString())
+        }
+        AlertDialog(
+            onDismissRequest = { editingLimitApp = null },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Daily Limit · ${targetApp.appName}") },
+            text = {
+                OutlinedTextField(
+                    value = minsText,
+                    onValueChange = { minsText = it.filter(Char::isDigit) },
+                    label = { Text("Minutes per day") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val mins = minsText.toIntOrNull()?.coerceIn(1, 720) ?: 30
+                        limitsViewModel.saveLimit(targetApp.appId, mins, AppLimitDifficulty.NORMAL, false)
+                        editingLimitApp = null
+                    },
+                ) {
+                    Text("Save", color = FocusPalette.Mint)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingLimitApp = null }) {
+                    Text("Cancel", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 }
 
@@ -383,6 +549,8 @@ private fun LegendDotColumn(
 @Composable
 private fun UsageAppRow(
     item: ResolvedAppUsageItem,
+    limitMins: Int?,
+    onEditLimit: () -> Unit,
     onSelectCategory: (AppCategory) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -441,23 +609,27 @@ private fun UsageAppRow(
             }
 
             Box {
-                if (item.category == AppCategory.PRODUCTIVE) {
-                    Icon(
-                        imageVector = Icons.Rounded.Verified,
-                        contentDescription = "Change Category",
-                        tint = FocusPalette.Mint,
-                        modifier = Modifier
-                            .size(22.dp)
-                            .clickable { expanded = true },
-                    )
-                } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     StatusPillBadge(
-                        text = "Category",
-                        accentColor = FocusPalette.Indigo,
-                        containerColor = FocusPalette.IndigoContainer,
-                        borderColor = FocusPalette.IndigoBorder,
-                        onClick = { expanded = true },
+                        text = if (limitMins != null) "${limitMins}m" else "+ Limit",
+                        accentColor = if (limitMins != null) FocusPalette.Gold else FocusPalette.Indigo,
+                        containerColor = if (limitMins != null) FocusPalette.GoldContainer else FocusPalette.IndigoContainer,
+                        borderColor = if (limitMins != null) FocusPalette.GoldBorder else FocusPalette.IndigoBorder,
+                        onClick = onEditLimit,
                     )
+                    if (item.category == AppCategory.PRODUCTIVE) {
+                        Icon(
+                            imageVector = Icons.Rounded.Verified,
+                            contentDescription = "Change Category",
+                            tint = FocusPalette.Mint,
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clickable { expanded = true },
+                        )
+                    }
                 }
 
                 DropdownMenu(

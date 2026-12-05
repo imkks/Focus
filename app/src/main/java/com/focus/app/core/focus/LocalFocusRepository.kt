@@ -175,11 +175,17 @@ class LocalFocusRepository @Inject constructor(
             localFileName = "",
             remoteUrl = "",
         )
+        val bundledAssetNames = runCatching {
+            context.assets.list("focus_music")?.toSet() ?: emptySet()
+        }.getOrDefault(emptySet())
+
         val parsed = runCatching {
             context.assets.open("seed/music.json").bufferedReader().use { reader ->
                 val listType = object : TypeToken<List<SeedMusicJson>>() {}.type
                 val items: List<SeedMusicJson> = gson.fromJson(reader, listType) ?: emptyList()
-                items.filter { it.key.isNotBlank() }.map { item ->
+                items.filter { item ->
+                    item.key.isNotBlank() && bundledAssetNames.contains("${item.key}.mp3")
+                }.map { item ->
                     val cat = when {
                         item.key.startsWith("binaural") -> "Binaural"
                         item.key.endsWith("noise") -> "Noise"
@@ -188,7 +194,7 @@ class LocalFocusRepository @Inject constructor(
                     MusicTrack(
                         id = item.key,
                         title = item.name.ifBlank { item.key },
-                        subtitle = "$cat · Offline/Local Ready",
+                        subtitle = "$cat · Bundled Offline",
                         category = cat,
                         localFileName = "${item.key}.mp3",
                         remoteUrl = item.url,

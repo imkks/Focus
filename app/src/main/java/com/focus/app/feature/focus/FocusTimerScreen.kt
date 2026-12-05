@@ -1,6 +1,27 @@
 package com.focus.app.feature.focus
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.AudioManager
+import android.net.Uri
+import androidx.compose.foundation.Image
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.focus.app.core.focus.FocusThemeCatalog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.focus.app.core.stamps.StudyStampFilter
+import com.focus.app.core.stamps.StudyStampShape
+import com.focus.app.feature.growth.GrowthViewModel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -104,16 +125,24 @@ fun FocusTimerScreen(
 
     val afterResult = uiState.afterSessionResult
     if (afterResult != null) {
+        val growthViewModel: GrowthViewModel = hiltViewModel()
         AfterFocusCelebrationModal(
             result = afterResult,
             todayTotalFocusMs = uiState.todayNetFocusMs,
             dailyGoalMins = uiState.config.dailyStudyGoalMins,
             tagLabel = uiState.tags.firstOrNull { it.id == uiState.config.selectedTagId }?.tagName ?: "Deep Work",
+            onSaveStampUri = { uri, notes, shape ->
+                growthViewModel.saveStampFromUri(uri, notes, StudyStampFilter.ORIGINAL, shape, false)
+            },
+            onSaveStampBitmap = { bmp, notes, shape ->
+                growthViewModel.saveStampFromBitmap(bmp, notes, StudyStampFilter.ORIGINAL, shape, false)
+            },
             onDismiss = viewModel::dismissAfterSessionDialog,
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActiveSanctuaryView(
     uiState: FocusUiState,
@@ -143,6 +172,32 @@ private fun ActiveSanctuaryView(
         (1f - remainingMs.toFloat() / totalTargetMs.toFloat()).coerceIn(0.06f, 1f)
     }
 
+    val context = LocalContext.current
+    val uiPrefs = remember { context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE) }
+    var selectedThemeId by remember {
+        mutableStateOf(uiPrefs.getString("selected_sanctuary_theme", FocusThemeCatalog.DEFAULT_THEME_ID) ?: FocusThemeCatalog.DEFAULT_THEME_ID)
+    }
+    var showThemePicker by remember { mutableStateOf(false) }
+    val selectedTheme = remember(selectedThemeId) { FocusThemeCatalog.findById(selectedThemeId) }
+    val themeBitmap = remember(selectedTheme.assetFileName) {
+        selectedTheme.assetFileName?.let { fname ->
+            runCatching {
+                context.assets.open("focus_themes/$fname").use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
+
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
+    val maxVol = remember { (audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 15).coerceAtLeast(1) }
+    var volumeLevel by remember {
+        mutableFloatStateOf(
+            ((audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: maxVol / 2).toFloat() / maxVol.toFloat())
+                .coerceIn(0f, 1f),
+        )
+    }
+
     val auroraBrush = Brush.verticalGradient(
         colors = listOf(
             FocusPalette.IndigoDeep,
@@ -151,15 +206,35 @@ private fun ActiveSanctuaryView(
         ),
     )
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(auroraBrush)
-            .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        if (themeBitmap != null) {
+            Image(
+                bitmap = themeBitmap,
+                contentDescription = selectedTheme.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(FocusPalette.Canvas.copy(alpha = 0.62f)),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(auroraBrush),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
         // 1. Top Status Pills (#Tag, Round X/Y, Strict Mode)
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -331,13 +406,32 @@ private fun ActiveSanctuaryView(
                 }
 
                 StatusPillBadge(
-                    text = "Nocturnal Aurora",
+                    text = selectedTheme.title,
                     accentColor = FocusPalette.Gold,
                     containerColor = FocusPalette.ElevatedSurface,
                     borderColor = FocusPalette.BorderHairline,
                     leadingIcon = Icons.Rounded.AutoAwesome,
+                    onClick = { showThemePicker = true },
                 )
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            Slider(
+                value = volumeLevel,
+                onValueChange = { level ->
+                    volumeLevel = level
+                    val targetVol = (level * maxVol).toInt().coerceIn(0, maxVol)
+                    audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                },
+                colors = SliderDefaults.colors(
+                    thumbColor = FocusPalette.Cyan,
+                    activeTrackColor = FocusPalette.Cyan,
+                    inactiveTrackColor = FocusPalette.ElevatedSurface,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(22.dp),
+            )
         }
 
         // 4. Bottom Action Dock (Pause / Break / Complete or Give Up)
@@ -469,6 +563,43 @@ private fun ActiveSanctuaryView(
                 }
             }
         }
+        }
+    }
+
+    if (showThemePicker) {
+        AlertDialog(
+            onDismissRequest = { showThemePicker = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Focus Sanctuary Themes (Unlocked)") },
+            text = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FocusThemeCatalog.allThemes.forEach { theme ->
+                        val selected = theme.id == selectedThemeId
+                        StatusPillBadge(
+                            text = theme.title,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Mint else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                            onClick = {
+                                selectedThemeId = theme.id
+                                uiPrefs.edit().putString("selected_sanctuary_theme", theme.id).apply()
+                                showThemePicker = false
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showThemePicker = false }) {
+                    Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 }
 
@@ -771,10 +902,26 @@ private fun AfterFocusCelebrationModal(
     todayTotalFocusMs: Long,
     dailyGoalMins: Int,
     tagLabel: String,
+    onSaveStampUri: (Uri, String, StudyStampShape) -> Unit,
+    onSaveStampBitmap: (Bitmap, String, StudyStampShape) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var notes by remember { mutableStateOf("") }
-    var selectedShape by remember { mutableStateOf("Scalloped") }
+    var selectedShape by remember { mutableStateOf(StudyStampShape.SCALLOPED) }
+    var stampSaved by remember { mutableStateOf(false) }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            onSaveStampUri(uri, notes, selectedShape)
+            stampSaved = true
+        }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
+        if (bmp != null) {
+            onSaveStampBitmap(bmp, notes, selectedShape)
+            stampSaved = true
+        }
+    }
     val goalMs = dailyGoalMins.coerceAtLeast(1) * 60_000L
     val goalPct = ((todayTotalFocusMs.toFloat() / goalMs.toFloat()) * 100f).toInt().coerceIn(0, 100)
 
@@ -991,13 +1138,19 @@ private fun AfterFocusCelebrationModal(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        listOf("Scalloped", "Circle", "Ticket", "Borderless").forEach { shape ->
-                            val selected = selectedShape == shape
+                        val shapeOptions = listOf(
+                            StudyStampShape.SCALLOPED to "Scalloped",
+                            StudyStampShape.CIRCLE to "Circle",
+                            StudyStampShape.TICKET to "Ticket",
+                            StudyStampShape.SQUARE to "Square",
+                        )
+                        shapeOptions.forEach { (shapeEnum, label) ->
+                            val selected = selectedShape == shapeEnum
                             Surface(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(999.dp))
-                                    .clickable { selectedShape = shape },
+                                    .clickable { selectedShape = shapeEnum },
                                 shape = RoundedCornerShape(999.dp),
                                 color = if (selected) FocusPalette.CyanContainer else FocusPalette.ElevatedSurface,
                                 border = BorderStroke(
@@ -1010,7 +1163,7 @@ private fun AfterFocusCelebrationModal(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = shape,
+                                        text = label,
                                         color = if (selected) FocusPalette.Cyan else FocusPalette.TextSecondary,
                                         style = MaterialTheme.typography.labelSmall,
                                         maxLines = 1,
@@ -1018,6 +1171,26 @@ private fun AfterFocusCelebrationModal(
                                 }
                             }
                         }
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        StatusPillBadge(
+                            text = if (stampSaved) "Snap Saved ✓" else "Take Photo",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { cameraLauncher.launch(null) },
+                        )
+                        StatusPillBadge(
+                            text = "Pick Gallery",
+                            accentColor = FocusPalette.Indigo,
+                            containerColor = FocusPalette.IndigoContainer,
+                            borderColor = FocusPalette.IndigoBorder,
+                            onClick = { galleryLauncher.launch("image/*") },
+                        )
                     }
                 }
             }

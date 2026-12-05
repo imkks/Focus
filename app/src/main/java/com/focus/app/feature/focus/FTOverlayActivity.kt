@@ -6,18 +6,21 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,8 +28,19 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.RegaMascotVector
+import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
+import com.focus.app.ui.theme.FocusTheme
 import androidx.lifecycle.lifecycleScope
 import com.focus.app.MainActivity
 import com.focus.app.core.focus.FocusMode
@@ -98,7 +112,7 @@ class FTOverlayActivity : ComponentActivity() {
     private fun renderUi(intent: Intent) {
         val blockedPkg = intent.getStringExtra(EXTRA_APP_ID).orEmpty()
         setContent {
-            MaterialTheme {
+            FocusTheme {
                 var modeLabel by remember { mutableStateOf("FOCUS") }
                 var timeLabel by remember { mutableStateOf("Stay Focused") }
                 var isStrict by remember { mutableStateOf(false) }
@@ -132,56 +146,81 @@ class FTOverlayActivity : ComponentActivity() {
                     }
                 }
 
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
+                val shortAppName = blockedPkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { "App" }
+                val auroraGlow = Brush.radialGradient(
+                    colors = listOf(FocusPalette.Indigo.copy(alpha = 0.2f), FocusPalette.Canvas),
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(FocusPalette.Canvas)
+                        .background(auroraGlow)
+                        .statusBarsPadding()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    StatusPillBadge(
+                        text = if (isStrict) "STRICT FOCUS LOCK" else "FOCUS SANCTUARY ACTIVE",
+                        accentColor = FocusPalette.Indigo,
+                        containerColor = FocusPalette.IndigoContainer,
+                        borderColor = FocusPalette.IndigoBorder,
+                        leadingIcon = Icons.Rounded.Shield,
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    RegaMascotVector(size = 108.dp, mood = RegaMood.HAPPY, showHalo = true)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    BentoCard(
+                        containerColor = FocusPalette.ElevatedSurface,
+                        borderColor = FocusPalette.BorderHairline,
+                        contentPadding = PaddingValues(20.dp),
                     ) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(20.dp)) {
-                                Text(
-                                    text = "Blocked During Focus",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "App: $blockedPkg",
-                                    style = MaterialTheme.typography.titleSmall,
-                                )
-                                Text(
-                                    text = modeLabel,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = timeLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Button(
-                                    onClick = { returnToFocusApp() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Return to Focus")
-                                }
-                                if (!isStrict && activeSessionId > 0L) {
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    OutlinedButton(
-                                        onClick = {
-                                            lifecycleScope.launch {
-                                                focusRepository.endSession(activeSessionId, markDeleted = false)
-                                                finish()
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text("End Focus Session")
+                        Text(
+                            text = "$shortAppName is blocked during focus",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = modeLabel,
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = timeLabel,
+                            color = FocusPalette.Cyan,
+                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(22.dp))
+                    SilkAlabasterButton(
+                        text = "Return to Focus",
+                        onClick = { returnToFocusApp() },
+                    )
+                    if (!isStrict && activeSessionId > 0L) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "End Focus Session",
+                            color = FocusPalette.Coral,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    lifecycleScope.launch {
+                                        focusRepository.endSession(activeSessionId, markDeleted = false)
+                                        finish()
                                     }
                                 }
-                            }
-                        }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
                     }
                 }
             }

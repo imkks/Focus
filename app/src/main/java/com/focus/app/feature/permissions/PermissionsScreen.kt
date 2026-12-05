@@ -54,7 +54,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.focus.app.core.permissions.GuidedPermissionType
+import com.focus.app.core.permissions.PermissionGrantWatcher
 import com.focus.app.core.permissions.PermissionManager
+import com.focus.app.feature.tools.ToolsViewModel
 import com.focus.app.ui.components.BentoCard
 import com.focus.app.ui.components.RegaMascotVector
 import com.focus.app.ui.components.RegaMood
@@ -74,11 +84,16 @@ fun PermissionsScreen(
     permissionManager: PermissionManager,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    permissionGrantWatcher: PermissionGrantWatcher? = null,
+    toolsViewModel: ToolsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val toolsState by toolsViewModel.uiState.collectAsStateWithLifecycle()
     var snapshot by remember { mutableStateOf(permissionManager.getSnapshot()) }
     var selectedGoalHours by rememberSaveable { mutableIntStateOf(6) }
+    var pendingDisclosure by remember { mutableStateOf<ProminentDisclosureType?>(null) }
+    val justGranted = permissionGrantWatcher?.lastGrantedPermission?.collectAsStateWithLifecycle()?.value
 
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -108,25 +123,49 @@ fun PermissionsScreen(
             title = "Usage Access",
             description = "Measures screen time & app limits locally.",
             granted = snapshot.usageAccess,
-            onOpen = { launch(permissionManager.usageAccessIntent()) },
+            onOpen = {
+                if (snapshot.usageAccess) {
+                    launch(permissionManager.usageAccessIntent())
+                } else {
+                    pendingDisclosure = ProminentDisclosureType.USAGE_ACCESS
+                }
+            },
         ),
         PermissionRowItem(
             title = "Display Over Apps",
             description = "Shows mindful breathing & limit overlays.",
             granted = snapshot.overlay,
-            onOpen = { launch(permissionManager.overlayIntent()) },
+            onOpen = {
+                if (snapshot.overlay) {
+                    launch(permissionManager.overlayIntent())
+                } else {
+                    pendingDisclosure = ProminentDisclosureType.OVERLAY
+                }
+            },
         ),
         PermissionRowItem(
             title = "Accessibility Shield",
             description = "Blocks Shorts/Reels, websites & bypasses.",
             granted = snapshot.accessibility,
-            onOpen = { launch(permissionManager.accessibilityIntent()) },
+            onOpen = {
+                if (snapshot.accessibility) {
+                    launch(permissionManager.accessibilityIntent())
+                } else {
+                    pendingDisclosure = ProminentDisclosureType.ACCESSIBILITY
+                }
+            },
         ),
         PermissionRowItem(
             title = "Notification Access",
             description = "Batches distracting alerts offline.",
             granted = snapshot.notificationListener,
-            onOpen = { launch(permissionManager.notificationListenerIntent()) },
+            onOpen = {
+                if (snapshot.notificationListener) {
+                    launch(permissionManager.notificationListenerIntent())
+                } else {
+                    pendingDisclosure = ProminentDisclosureType.NOTIFICATION_LISTENER
+                }
+            },
         ),
         PermissionRowItem(
             title = "Post Notifications",
@@ -144,13 +183,25 @@ fun PermissionsScreen(
             title = "Alarms & Reminders",
             description = "Triggers exact Pomodoro & C68 schedules.",
             granted = snapshot.exactAlarms,
-            onOpen = { launch(permissionManager.exactAlarmIntent()) },
+            onOpen = {
+                if (permissionGrantWatcher != null) {
+                    launchGuidedPermission(context, permissionManager, permissionGrantWatcher, GuidedPermissionType.EXACT_ALARMS)
+                } else {
+                    launch(permissionManager.exactAlarmIntent())
+                }
+            },
         ),
         PermissionRowItem(
             title = "Unrestricted Battery",
             description = "Keeps shields active in the background.",
             granted = snapshot.batteryOptimizationIgnored,
-            onOpen = { launch(permissionManager.batteryOptimizationIntent()) },
+            onOpen = {
+                if (permissionGrantWatcher != null) {
+                    launchGuidedPermission(context, permissionManager, permissionGrantWatcher, GuidedPermissionType.BATTERY)
+                } else {
+                    launch(permissionManager.batteryOptimizationIntent())
+                }
+            },
         ),
     )
 
@@ -236,8 +287,60 @@ fun PermissionsScreen(
             }
         }
 
+        // 2b. Target Exam Search (816 Exams)
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = toolsState.examQuery,
+                    onValueChange = toolsViewModel::setExamQuery,
+                    placeholder = { Text("Search your exam (NEET, JEE, UPSC, CBSE...)", color = FocusPalette.TextMuted) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = FocusPalette.TextMuted,
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = FocusPalette.Indigo,
+                        unfocusedBorderColor = FocusPalette.BorderHairline,
+                        focusedContainerColor = FocusPalette.CardSurface,
+                        unfocusedContainerColor = FocusPalette.CardSurface,
+                        focusedTextColor = FocusPalette.TextPrimary,
+                        unfocusedTextColor = FocusPalette.TextPrimary,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    toolsState.examResults.take(10).forEach { exam ->
+                        val selected = toolsState.selectedExamStory?.exam?.id == exam.id
+                        StatusPillBadge(
+                            text = exam.name,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Mint else FocusPalette.CardSurface,
+                            borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                            onClick = { toolsViewModel.selectExam(exam) },
+                        )
+                    }
+                }
+            }
+        }
+
         // 3. Exam Story Odds Card
         item {
+            val story = toolsState.selectedExamStory
+            val examTitle = story?.exam?.name ?: "NEET"
+            val appearedText = story?.appearedText?.takeIf { it.isNotBlank() } ?: "19,99,895"
+            val seatsText = story?.seatsText?.takeIf { it.isNotBlank() } ?: "64,121"
+            val chanceText = story?.chanceLabel?.takeIf { it.isNotBlank() } ?: "Only 3% chance"
+
             BentoCard(contentPadding = PaddingValues(18.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -245,24 +348,24 @@ fun PermissionsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "19,99,895",
+                            text = appearedText,
                             color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                         )
                         Text(
-                            text = "students appeared",
+                            text = "students appeared ($examTitle)",
                             color = FocusPalette.TextMuted,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "64,121",
+                            text = seatsText,
                             color = FocusPalette.Coral,
                             style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                         )
                         Text(
-                            text = "Govt MBBS seats",
+                            text = "Target seats",
                             color = FocusPalette.TextMuted,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -270,7 +373,7 @@ fun PermissionsScreen(
                 }
                 Spacer(modifier = Modifier.height(14.dp))
                 StatusPillBadge(
-                    text = "Only 3% chance — Protect every hour",
+                    text = "$chanceText — Protect every hour",
                     accentColor = FocusPalette.Gold,
                     containerColor = FocusPalette.GoldContainer,
                     borderColor = FocusPalette.GoldBorder,
@@ -433,6 +536,17 @@ fun PermissionsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(14.dp))
+                if (justGranted != null) {
+                    StatusPillBadge(
+                        text = "${justGranted.label} enabled ✓ Returned automatically",
+                        accentColor = FocusPalette.Mint,
+                        containerColor = FocusPalette.MintContainer,
+                        borderColor = FocusPalette.MintBorder,
+                        showDot = true,
+                        onClick = { permissionGrantWatcher.clearLastGranted() },
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     rows.forEach { row ->
@@ -536,9 +650,36 @@ fun PermissionsScreen(
             SilkAlabasterButton(
                 text = "Continue to Home Dashboard",
                 leadingIcon = Icons.Rounded.ArrowForward,
-                onClick = onBack,
+                onClick = {
+                    toolsViewModel.saveExamCommitment(selectedGoalHours * 60)
+                    onBack()
+                },
             )
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+
+    val disclosure = pendingDisclosure
+    if (disclosure != null) {
+        ProminentDisclosureDialog(
+            type = disclosure,
+            onAgree = {
+                pendingDisclosure = null
+                if (permissionGrantWatcher != null) {
+                    launchGuidedPermission(context, permissionManager, permissionGrantWatcher, disclosure.guidedType)
+                } else {
+                    val intent = when (disclosure.guidedType) {
+                        GuidedPermissionType.USAGE_ACCESS -> permissionManager.usageAccessIntent()
+                        GuidedPermissionType.OVERLAY -> permissionManager.overlayIntent()
+                        GuidedPermissionType.ACCESSIBILITY -> permissionManager.accessibilityIntent()
+                        GuidedPermissionType.NOTIFICATION_LISTENER -> permissionManager.notificationListenerIntent()
+                        GuidedPermissionType.EXACT_ALARMS -> permissionManager.exactAlarmIntent()
+                        GuidedPermissionType.BATTERY -> permissionManager.batteryOptimizationIntent()
+                    }
+                    launch(intent)
+                }
+            },
+            onDecline = { pendingDisclosure = null },
+        )
     }
 }

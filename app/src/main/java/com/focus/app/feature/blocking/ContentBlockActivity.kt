@@ -5,21 +5,30 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.RegaMascotVector
+import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.SilkAlabasterButton
+import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.theme.FocusPalette
+import com.focus.app.ui.theme.FocusTheme
 import androidx.lifecycle.lifecycleScope
 import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.entity.PMAllowedWebsiteEntity
@@ -75,37 +84,69 @@ class ContentBlockActivity : ComponentActivity() {
         val target = intent.getStringExtra(EXTRA_TARGET).orEmpty()
 
         setContent {
-            MaterialTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
+            FocusTheme {
+                val glow = Brush.radialGradient(
+                    colors = listOf(FocusPalette.Coral.copy(alpha = 0.14f), FocusPalette.Canvas),
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(FocusPalette.Canvas)
+                        .background(glow)
+                        .statusBarsPadding()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    StatusPillBadge(
+                        text = when (kind) {
+                            KIND_SHORTS -> "SHORTS & REELS SHIELD"
+                            KIND_WEBSITE -> "WEBSITE BLOCKER"
+                            else -> "STUDY MODE GUARD"
+                        },
+                        accentColor = FocusPalette.Coral,
+                        containerColor = FocusPalette.CoralContainer,
+                        borderColor = FocusPalette.CoralBorder,
+                        showDot = true,
+                    )
+                    Spacer(modifier = Modifier.height(18.dp))
+                    RegaMascotVector(size = 104.dp, mood = RegaMood.HAPPY, showHalo = true)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    BentoCard(
+                        containerColor = FocusPalette.ElevatedSurface,
+                        borderColor = FocusPalette.BorderHairline,
+                        contentPadding = PaddingValues(20.dp),
                     ) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(20.dp)) {
-                                Text(title, style = MaterialTheme.typography.headlineSmall)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(subtitle, style = MaterialTheme.typography.bodyMedium)
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Button(
-                                    onClick = { goHome() },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text("Back to Focus")
-                                }
-                                if ((kind == KIND_PM_YT || kind == KIND_PM_WEBSITE) && target.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    OutlinedButton(
-                                        onClick = { allowTargetAndFinish(kind, target) },
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Text("Mark \"$target\" as Study Allowlist")
-                                    }
-                                }
-                            }
-                        }
+                        Text(
+                            text = title,
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = subtitle,
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(22.dp))
+                    SilkAlabasterButton(
+                        text = "Back to Focus",
+                        onClick = { goHome() },
+                    )
+                    if ((kind == KIND_PM_YT || kind == KIND_PM_WEBSITE) && target.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        StatusPillBadge(
+                            text = "Mark \"$target\" as Study Allowlist",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { allowTargetAndFinish(kind, target) },
+                        )
                     }
                 }
             }

@@ -35,6 +35,8 @@ data class WidgetContent(
     val title: String,
     val metric: String,
     val subtitle: String,
+    val accentColor: Int = 0xFF34D399.toInt(),
+    val progressPercent: Int? = null,
 )
 
 @EntryPoint
@@ -80,8 +82,15 @@ abstract class BaseFocusWidgetProvider : AppWidgetProvider() {
                 appWidgetIds.forEach { widgetId ->
                     val views = RemoteViews(context.packageName, R.layout.widget_focus_card).apply {
                         setTextViewText(R.id.widget_title, content.title)
+                        setTextColor(R.id.widget_title, content.accentColor)
                         setTextViewText(R.id.widget_metric, content.metric)
                         setTextViewText(R.id.widget_subtitle, content.subtitle)
+                        if (content.progressPercent != null) {
+                            setViewVisibility(R.id.widget_progress, android.view.View.VISIBLE)
+                            setProgressBar(R.id.widget_progress, 100, content.progressPercent.coerceIn(0, 100), false)
+                        } else {
+                            setViewVisibility(R.id.widget_progress, android.view.View.GONE)
+                        }
                         setOnClickPendingIntent(R.id.widget_root, clickPi)
                     }
                     appWidgetManager.updateAppWidget(widgetId, views)
@@ -102,6 +111,8 @@ class UsageWidgetReceiverV1 : BaseFocusWidgetProvider() {
             title = "Screen Time Today",
             metric = formatDurationMillis(totalMs),
             subtitle = "Distracting: ${formatDurationMillis(distractingMs)}",
+            accentColor = 0xFFFB7185.toInt(),
+            progressPercent = if (totalMs > 0L) ((distractingMs * 100L) / totalMs).toInt() else 0,
         )
     }
 }
@@ -114,6 +125,7 @@ class UsageWidgetReceiverSmallV1 : BaseFocusWidgetProvider() {
             title = "Screen Time",
             metric = formatDurationMillis(totalMs),
             subtitle = "Today",
+            accentColor = 0xFFFB7185.toInt(),
         )
     }
 }
@@ -127,6 +139,7 @@ class FocusWidgetReceiverV1 : BaseFocusWidgetProvider() {
             title = "Focus Today",
             metric = formatDurationMillis(netMs),
             subtitle = if (isActive) "Session in progress" else "Tap to start timer",
+            accentColor = 0xFF34D399.toInt(),
         )
     }
 }
@@ -142,6 +155,8 @@ class StudyCalendarWidgetReceiverV1 : BaseFocusWidgetProvider() {
             title = "Study Calendar",
             metric = "$activeDays / 30 days",
             subtitle = "Last 30 days active",
+            accentColor = 0xFF38BDF8.toInt(),
+            progressPercent = (activeDays * 100) / 30,
         )
     }
 }
@@ -155,6 +170,7 @@ class PhoneUnlockCountWidgetReceiverV1 : BaseFocusWidgetProvider() {
             title = "Phone Unlocks",
             metric = "$unlocks",
             subtitle = "Unlocked today",
+            accentColor = 0xFF818CF8.toInt(),
         )
     }
 }
@@ -185,6 +201,7 @@ open class BaseGoalWidgetReceiver(private val titlePrefix: String) : BaseFocusWi
             title = titlePrefix,
             metric = ep.studyGoalWidgetStateEngine().headlineFor(state),
             subtitle = "${todayMins}m / ${goalMins}m goal",
+            progressPercent = if (goalMins > 0) ((todayMins * 100) / goalMins).coerceIn(0, 100) else 0,
         )
     }
 }
@@ -210,6 +227,7 @@ open class BaseStreakWidgetReceiver(private val compact: Boolean) : BaseFocusWid
             title = "Study Streak",
             metric = "${snap.currentStreak} day${if (snap.currentStreak == 1) "" else "s"}",
             subtitle = if (compact) "Best: ${snap.longestStreak}d" else "Freezes left: ${snap.freezesLeftThisWeek}/2",
+            accentColor = 0xFFF5B74F.toInt(),
         )
     }
 }

@@ -1,9 +1,11 @@
 package com.focus.app
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,11 +47,14 @@ import androidx.compose.ui.unit.dp
 import com.focus.app.core.monitor.FocusMonitorService
 import com.focus.app.core.monitor.MonitorStateHolder
 import com.focus.app.core.monitor.ProxyLauncherManager
+import com.focus.app.core.permissions.PermissionGrantWatcher
 import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.feature.blocking.BlocksHostScreen
 import com.focus.app.feature.focus.FocusHostScreen
 import com.focus.app.feature.home.HomeScreen
+import com.focus.app.feature.onboarding.OnboardingFlowScreen
 import com.focus.app.feature.permissions.PermissionsScreen
+import com.focus.app.feature.settings.SettingsScreen
 import com.focus.app.feature.tools.NotificationInboxScreen
 import com.focus.app.feature.usage.ProgressHostScreen
 import com.focus.app.ui.theme.FocusPalette
@@ -66,6 +72,9 @@ class MainActivity : ComponentActivity() {
     lateinit var permissionManager: PermissionManager
 
     @Inject
+    lateinit var permissionGrantWatcher: PermissionGrantWatcher
+
+    @Inject
     lateinit var proxyLauncherManager: ProxyLauncherManager
 
     @Inject
@@ -76,7 +85,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             FocusTheme {
-                FocusShellApp(permissionManager = permissionManager)
+                FocusShellApp(
+                    permissionManager = permissionManager,
+                    permissionGrantWatcher = permissionGrantWatcher,
+                )
             }
         }
     }
@@ -102,9 +114,18 @@ private enum class FocusTab(
 }
 
 @Composable
-private fun FocusShellApp(permissionManager: PermissionManager) {
+private fun FocusShellApp(
+    permissionManager: PermissionManager,
+    permissionGrantWatcher: PermissionGrantWatcher,
+) {
+    val context = LocalContext.current
+    val uiPrefs = remember { context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE) }
     var selectedTab by rememberSaveable { mutableStateOf(FocusTab.HOME) }
+    var showOnboarding by rememberSaveable {
+        mutableStateOf(!uiPrefs.getBoolean("onboarding_completed", false))
+    }
     var showPermissions by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showInbox by rememberSaveable { mutableStateOf(false) }
     var plannerInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
     var progressInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
@@ -113,7 +134,7 @@ private fun FocusShellApp(permissionManager: PermissionManager) {
         containerColor = FocusPalette.Canvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (!showPermissions && !showInbox) {
+            if (!showOnboarding && !showPermissions && !showSettings && !showInbox) {
                 NocturnalBottomBar(
                     selectedTab = selectedTab,
                     onSelectTab = { selectedTab = it },
@@ -126,10 +147,37 @@ private fun FocusShellApp(permissionManager: PermissionManager) {
             .padding(innerPadding)
 
         when {
+            showOnboarding -> {
+                OnboardingFlowScreen(
+                    permissionManager = permissionManager,
+                    permissionGrantWatcher = permissionGrantWatcher,
+                    onCompleted = { showOnboarding = false },
+                    modifier = contentModifier,
+                )
+            }
             showPermissions -> {
                 PermissionsScreen(
                     permissionManager = permissionManager,
-                    onBack = { showPermissions = false },
+                    permissionGrantWatcher = permissionGrantWatcher,
+                    onBack = {
+                        uiPrefs.edit().putBoolean("onboarding_completed", true).apply()
+                        showPermissions = false
+                    },
+                    modifier = contentModifier,
+                )
+            }
+            showSettings -> {
+                SettingsScreen(
+                    permissionManager = permissionManager,
+                    onBack = { showSettings = false },
+                    onOpenPermissions = {
+                        showSettings = false
+                        showPermissions = true
+                    },
+                    onRerunOnboarding = {
+                        showSettings = false
+                        showOnboarding = true
+                    },
                     modifier = contentModifier,
                 )
             }
@@ -146,7 +194,7 @@ private fun FocusShellApp(permissionManager: PermissionManager) {
             else -> {
                 when (selectedTab) {
                     FocusTab.HOME -> HomeScreen(
-                        onOpenPermissions = { showPermissions = true },
+                        onOpenPermissions = { showSettings = true },
                         onOpenInbox = { showInbox = true },
                         onOpenUsage = {
                             progressInitialSubTab = 0
@@ -171,7 +219,7 @@ private fun FocusShellApp(permissionManager: PermissionManager) {
                     )
                     FocusTab.PROGRESS -> ProgressHostScreen(
                         initialSubTab = progressInitialSubTab,
-                        onOpenPermissions = { showPermissions = true },
+                        onOpenPermissions = { showSettings = true },
                         onOpenInbox = { showInbox = true },
                         modifier = contentModifier,
                     )

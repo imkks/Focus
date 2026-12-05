@@ -36,8 +36,9 @@ class FocusMusicStateHolder @Inject constructor() {
 }
 
 /**
- * Offline-compatible foreground music playback service using Android MediaPlayer (isLooping = true)
- * and Regain's AudioFocus policy (pause on LOSS / LOSS_TRANSIENT, ignore LOSS_TRANSIENT_CAN_DUCK).
+ * Offline-first foreground music playback service using Android MediaPlayer (isLooping = true),
+ * bundled `assets/focus_music/` MP3s (with `filesDir/focus_music/` override), and Regain's
+ * AudioFocus policy (pause on LOSS / LOSS_TRANSIENT, ignore LOSS_TRANSIENT_CAN_DUCK).
  */
 @AndroidEntryPoint
 class FocusMusicService : Service() {
@@ -78,16 +79,16 @@ class FocusMusicService : Service() {
     private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         when (focusChange) {
             AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                mediaPlayer?.let { if (it.isPlaying) it.pause() }
+                runCatching { mediaPlayer?.let { if (it.isPlaying) it.pause() } }
                 musicStateHolder.update(
                     musicStateHolder.state.value.copy(
                         isPlaying = false,
-                        statusMessage = "Paused on audio focus loss",
+                        statusMessage = "Paused: $currentTitle",
                     ),
                 )
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
-                mediaPlayer?.let { if (!it.isPlaying) it.start() }
+                runCatching { mediaPlayer?.let { if (!it.isPlaying) it.start() } }
                 musicStateHolder.update(
                     musicStateHolder.state.value.copy(
                         isPlaying = mediaPlayer?.isPlaying == true,
@@ -95,7 +96,7 @@ class FocusMusicService : Service() {
                     ),
                 )
             }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Unit // Ignored per Regain policy
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> Unit
         }
     }
 
@@ -148,21 +149,6 @@ class FocusMusicService : Service() {
         currentTitle = title
         releasePlayerAndFocus()
 
-        val musicDir = File(filesDir, "focus_music")
-        val file = File(musicDir, localFileName)
-        if (!file.exists()) {
-            musicStateHolder.update(
-                MusicPlaybackState(
-                    selectedTrackId = trackId,
-                    isPlaying = false,
-                    isFileCached = false,
-                    statusMessage = "$title selected (audio file not cached locally)",
-                ),
-            )
-            stopSelf()
-            return
-        }
-
         if (!requestAudioFocus()) {
             musicStateHolder.update(
                 MusicPlaybackState(
@@ -172,6 +158,7 @@ class FocusMusicService : Service() {
                     statusMessage = "Audio focus denied",
                 ),
             )
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
         }
@@ -183,22 +170,97 @@ class FocusMusicService : Service() {
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .build(),
             )
-            setDataSource(file.absolutePath)
             isLooping = true
-            prepare()
-            start()
+            setOnPreparedListener { mp ->
+                mp.start()
+                musicStateHolder.update(
+                    MusicPlaybackState(
+                        selectedTrackId = trackId,
+                        isPlaying = true,
+                        isFileCached = true,
+                        statusMessage = "Playing $title",
+                    ),
+                )
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                nm.notify(NOTIFICATION_ID, buildNotification("Focus Music", "Playing: $title"))
+            }
+            setOnErrorListener { _, what, extra ->
+                musicStateHolder.update(
+                    MusicPlaybackState(
+                        selectedTrackId = trackId,
+                        isPlaying = false,
+                        isFileCached = false,
+                        statusMessage = "Playback error ($what/$extra) for $title",
+                    ),
+                )
+                ServiceCompat.stopForeground(this@FocusMusicService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                true
+            }
         }
+
+        val dataSourceConfigured = runCatching {
+            val localFile = File(File(filesDir, "focus_music"), localFileName)
+            if (localFile.exists()) {
+                player.setDataSource(localFile.absolutePath)
+                true
+            } else {
+                val assetPath = "focus_music/$localFileName"
+                try {
+                    assets.openFd(assetPath).use { afd ->
+                        player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    }
+                    true
+                } catch (_: Exception) {
+                    val cached = File(cacheDir, localFileName)
+                    if (!cached.exists()) {
+                        assets.open(assetPath).use { input ->
+                            cached.outputStream().use { output -> input.copyTo(output) }
+                        }
+                    }
+                    player.setDataSource(cached.absolutePath)
+                    true
+                }
+            }
+        }.getOrDefault(false)
+
+        if (!dataSourceConfigured) {
+            runCatching { player.release() }
+            musicStateHolder.update(
+                MusicPlaybackState(
+                    selectedTrackId = trackId,
+                    isPlaying = false,
+                    isFileCached = false,
+                    statusMessage = "$title unavailable offline",
+                ),
+            )
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
+
         mediaPlayer = player
         musicStateHolder.update(
             MusicPlaybackState(
                 selectedTrackId = trackId,
-                isPlaying = true,
+                isPlaying = false,
                 isFileCached = true,
-                statusMessage = "Playing $title",
+                statusMessage = "Loading $title...",
             ),
         )
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID, buildNotification("Focus Music", "Playing: $title"))
+        runCatching { player.prepareAsync() }.onFailure {
+            releasePlayerAndFocus()
+            musicStateHolder.update(
+                MusicPlaybackState(
+                    selectedTrackId = trackId,
+                    isPlaying = false,
+                    isFileCached = false,
+                    statusMessage = "Failed to load $title",
+                ),
+            )
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            stopSelf()
+        }
     }
 
     private fun requestAudioFocus(): Boolean {
@@ -227,7 +289,7 @@ class FocusMusicService : Service() {
 
     private fun releasePlayerAndFocus() {
         runCatching {
-            mediaPlayer?.stop()
+            if (mediaPlayer?.isPlaying == true) mediaPlayer?.stop()
             mediaPlayer?.release()
         }
         mediaPlayer = null
@@ -244,7 +306,16 @@ class FocusMusicService : Service() {
 
     private fun stopPlaybackAndSelf() {
         releasePlayerAndFocus()
-        musicStateHolder.update(MusicPlaybackState())
+        val pausedMsg = if (currentTrackId != "NO_SOUND") "Paused: $currentTitle" else "No Sound"
+        musicStateHolder.update(
+            MusicPlaybackState(
+                selectedTrackId = currentTrackId,
+                isPlaying = false,
+                isFileCached = currentTrackId != "NO_SOUND",
+                statusMessage = pausedMsg,
+            ),
+        )
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
