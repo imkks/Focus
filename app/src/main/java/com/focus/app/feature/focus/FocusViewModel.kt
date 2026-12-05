@@ -1,11 +1,13 @@
 package com.focus.app.feature.focus
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.focus.app.core.config.FocusDefaults
+import com.focus.app.core.database.dao.UsageDao
 import com.focus.app.core.database.entity.FocusScheduleConfigEntity
 import com.focus.app.core.database.entity.FocusTimerAllowedAppEntity
 import com.focus.app.core.database.entity.FocusTimerAppRestrictionEntity
@@ -13,6 +15,7 @@ import com.focus.app.core.database.entity.FocusTimerConfigEntity
 import com.focus.app.core.database.entity.FocusTimerEventEntity
 import com.focus.app.core.database.entity.FocusTimerSessionEntity
 import com.focus.app.core.database.entity.FtUserTagEntity
+import com.focus.app.core.database.entity.InstalledAppMetaEntity
 import com.focus.app.core.focus.AfterSessionResult
 import com.focus.app.core.focus.AppAccessControl
 import com.focus.app.core.focus.AppRestrictionType
@@ -56,6 +59,7 @@ data class FocusUiState(
     val musicPlayback: MusicPlaybackState = MusicPlaybackState(),
     val schedules: List<FocusScheduleConfigEntity> = emptyList(),
     val allowedApps: List<FocusTimerAllowedAppEntity> = emptyList(),
+    val installedApps: List<InstalledAppMetaEntity> = emptyList(),
     val restrictions: List<FocusTimerAppRestrictionEntity> = emptyList(),
     val afterSessionResult: AfterSessionResult? = null,
 )
@@ -65,10 +69,12 @@ data class FocusUiState(
 class FocusViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val focusRepository: FocusRepository,
+    private val usageDao: UsageDao,
     private val statsEngine: FocusSessionStatsEngine,
     private val pomodoroEngine: PomodoroEngine,
     private val scheduleEngine: FocusScheduleEngine,
     private val musicStateHolder: FocusMusicStateHolder,
+    private val soundEffects: com.focus.app.core.media.FocusSoundEffectsManager,
 ) : ViewModel() {
 
     private val afterSessionResultFlow = MutableStateFlow<AfterSessionResult?>(null)
@@ -116,13 +122,20 @@ class FocusViewModel @Inject constructor(
         SecondaryTuple(recent, todayMs, catalog, musicState, schedules)
     }
 
+    private val appsBundleFlow = combine(
+        focusRepository.observeAllowedApps(),
+        usageDao.observeInstalledApps(),
+        focusRepository.observeRestrictions(),
+    ) { allowedApps, installedApps, restrictions ->
+        Triple(allowedApps, installedApps, restrictions)
+    }
+
     val uiState: StateFlow<FocusUiState> = combine(
         coreSessionFlow,
         secondaryDataFlow,
-        focusRepository.observeAllowedApps(),
-        focusRepository.observeRestrictions(),
+        appsBundleFlow,
         afterSessionResultFlow,
-    ) { core, secondary, allowedApps, restrictions, afterResult ->
+    ) { core, secondary, (allowedApps, installedApps, restrictions), afterResult ->
         FocusUiState(
             config = core.config,
             tags = core.tags,
@@ -135,6 +148,7 @@ class FocusViewModel @Inject constructor(
             musicPlayback = secondary.musicState,
             schedules = secondary.schedules,
             allowedApps = allowedApps,
+            installedApps = installedApps,
             restrictions = restrictions,
             afterSessionResult = afterResult,
         )
@@ -171,9 +185,18 @@ class FocusViewModel @Inject constructor(
     fun adjustTimerMinutes(deltaMins: Int) {
         viewModelScope.launch {
             focusRepository.updateConfig { cfg ->
-                val currentMins = (cfg.timerDurationMs / 60_000L).toInt()
-                val nextMins = (currentMins + deltaMins).coerceIn(5, 180)
-                cfg.copy(timerDurationMs = nextMins * 60_000L)
+                when (FocusMode.fromString(cfg.defaultMode)) {
+                    FocusMode.POMODORO -> {
+                        val currentMins = (cfg.pomodoroFocusDurationMs / 60_000L).toInt()
+                        val nextMins = (currentMins + deltaMins).coerceIn(5, 180)
+                        cfg.copy(pomodoroFocusDurationMs = nextMins * 60_000L)
+                    }
+                    else -> {
+                        val currentMins = (cfg.timerDurationMs / 60_000L).toInt()
+                        val nextMins = (currentMins + deltaMins).coerceIn(5, 180)
+                        cfg.copy(timerDurationMs = nextMins * 60_000L)
+                    }
+                }
             }
         }
     }
@@ -181,9 +204,18 @@ class FocusViewModel @Inject constructor(
     fun adjustBreakMinutes(deltaMins: Int) {
         viewModelScope.launch {
             focusRepository.updateConfig { cfg ->
-                val currentMins = (cfg.breakDurationMs / 60_000L).toInt()
-                val nextMins = (currentMins + deltaMins).coerceIn(1, 30)
-                cfg.copy(breakDurationMs = nextMins * 60_000L)
+                when (FocusMode.fromString(cfg.defaultMode)) {
+                    FocusMode.STOPWATCH -> {
+                        val currentMins = (cfg.stopwatchBreakDurationMs / 60_000L).toInt()
+                        val nextMins = (currentMins + deltaMins).coerceIn(1, 30)
+                        cfg.copy(stopwatchBreakDurationMs = nextMins * 60_000L)
+                    }
+                    else -> {
+                        val currentMins = (cfg.breakDurationMs / 60_000L).toInt()
+                        val nextMins = (currentMins + deltaMins).coerceIn(1, 30)
+                        cfg.copy(breakDurationMs = nextMins * 60_000L)
+                    }
+                }
             }
         }
     }
@@ -194,6 +226,17 @@ class FocusViewModel @Inject constructor(
                 val currentMins = (cfg.longBreakDurationMs / 60_000L).toInt()
                 val nextMins = (currentMins + deltaMins).coerceIn(5, 45)
                 cfg.copy(longBreakDurationMs = nextMins * 60_000L)
+            }
+        }
+    }
+
+    fun adjustBreaksAllowed(delta: Int) {
+        viewModelScope.launch {
+            focusRepository.updateConfig { cfg ->
+                when (FocusMode.fromString(cfg.defaultMode)) {
+                    FocusMode.STOPWATCH -> cfg.copy(stopwatchBreaksAllowed = (cfg.stopwatchBreaksAllowed + delta).coerceIn(0, 10))
+                    else -> cfg.copy(breaksAllowed = (cfg.breaksAllowed + delta).coerceIn(0, 10))
+                }
             }
         }
     }
@@ -223,32 +266,46 @@ class FocusViewModel @Inject constructor(
         viewModelScope.launch { focusRepository.updateConfig { it.copy(isNotificationsBlocked = enabled) } }
     }
 
-    fun startSession() {
+    fun startSession(scheduleId: Long? = null) {
         viewModelScope.launch {
-            val session = focusRepository.startSessionFromConfig()
+            val catalog = musicCatalogFlow.value.ifEmpty {
+                focusRepository.getMusicCatalog().also { musicCatalogFlow.value = it }
+            }
+            val session = focusRepository.startSessionFromConfig(scheduleId = scheduleId)
+            soundEffects.playSessionStart()
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
             val cfg = focusRepository.getConfig()
-            val track = musicCatalogFlow.value.firstOrNull { it.id == cfg.selectedMusicId }
+            val track = catalog.firstOrNull { it.id == cfg.selectedMusicId }
             if (track != null && track.id != "NO_SOUND") {
                 startMusicService(track)
             }
-            // Also refresh active session state if needed
             session.id
         }
     }
 
     fun pauseSession() {
         val activeId = uiState.value.activeSession?.id ?: return
-        viewModelScope.launch { focusRepository.pauseSession(activeId) }
+        viewModelScope.launch {
+            focusRepository.pauseSession(activeId)
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+        }
     }
 
     fun resumeSession() {
         val activeId = uiState.value.activeSession?.id ?: return
-        viewModelScope.launch { focusRepository.resumeSession(activeId) }
+        viewModelScope.launch {
+            focusRepository.resumeSession(activeId)
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+        }
     }
 
     fun takeBreak(isLongBreak: Boolean) {
         val activeId = uiState.value.activeSession?.id ?: return
-        viewModelScope.launch { focusRepository.startBreak(activeId, isLongBreak) }
+        viewModelScope.launch {
+            focusRepository.startBreak(activeId, isLongBreak)
+            soundEffects.playBreakStart()
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+        }
     }
 
     fun finishSession() {
@@ -256,7 +313,55 @@ class FocusViewModel @Inject constructor(
         viewModelScope.launch {
             val result = focusRepository.endSession(activeId, markDeleted = false)
             stopMusic()
+            if (result != null && result.celebrationTier != com.focus.app.core.focus.CelebrationTier.NONE) {
+                soundEffects.playStreakMilestone(1)
+            } else {
+                soundEffects.playSessionEnd()
+            }
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
             afterSessionResultFlow.value = result
+        }
+    }
+
+    fun endBreak() {
+        val activeId = uiState.value.activeSession?.id ?: return
+        viewModelScope.launch {
+            focusRepository.endBreak(activeId)
+        }
+    }
+
+    fun discardAfterSession() {
+        val sessionId = afterSessionResultFlow.value?.sessionId
+        afterSessionResultFlow.value = null
+        if (sessionId != null) {
+            viewModelScope.launch {
+                focusRepository.discardCompletedSession(sessionId)
+            }
+        }
+    }
+
+    fun saveAfterSessionNotes(notes: String) {
+        val sessionId = afterSessionResultFlow.value?.sessionId
+        if (sessionId != null && notes.isNotBlank()) {
+            viewModelScope.launch {
+                focusRepository.saveSessionNotes(sessionId, notes.trim())
+            }
+        }
+        afterSessionResultFlow.value = null
+    }
+
+    fun setSanctuaryTheme(themeId: String) {
+        viewModelScope.launch {
+            focusRepository.updateConfig { cfg ->
+                cfg.copy(sanctuaryThemeId = themeId)
+            }
+        }
+    }
+
+    fun skipScheduleToday(scheduleId: Long) {
+        viewModelScope.launch {
+            val todayKey = java.time.LocalDate.now().toString()
+            focusRepository.skipScheduleDate(scheduleId, todayKey)
         }
     }
 
@@ -281,7 +386,18 @@ class FocusViewModel @Inject constructor(
     }
 
     fun stopMusic() {
-        runCatching { context.startService(FocusMusicService.createStopIntent(context)) }
+        runCatching { context.stopService(Intent(context, FocusMusicService::class.java)) }
+        val current = musicStateHolder.state.value
+        musicStateHolder.update(
+            current.copy(
+                isPlaying = false,
+                statusMessage = if (current.selectedTrackId != "NO_SOUND") "Paused" else "No Sound",
+            ),
+        )
+    }
+
+    fun setAppAccessControl(appId: String, control: AppAccessControl) {
+        viewModelScope.launch { focusRepository.setAppAccessControl(appId, control) }
     }
 
     fun cycleAppAccess(appId: String, current: AppAccessControl) {
@@ -294,6 +410,7 @@ class FocusViewModel @Inject constructor(
     }
 
     fun toggleYouTubeRestriction(type: AppRestrictionType, enabled: Boolean) {
+        if (uiState.value.activeSession?.isStrictMode == true && !enabled) return
         viewModelScope.launch {
             FocusDefaults.YOUTUBE_PACKAGES.forEach { ytPkg ->
                 focusRepository.setAppRestriction(ytPkg, type, enabled)
@@ -309,21 +426,41 @@ class FocusViewModel @Inject constructor(
         daysCsv: String,
         isStrictMode: Boolean,
         isLauncherBlocked: Boolean,
+        scheduleId: Long = 0L,
+        colorHex: String = "#818CF8",
+        emoji: String = "\uD83D\uDCDA",
+        breakDurationMs: Long = 300_000L,
+        breaksAllowed: Int = 1,
+        alarmEnabled: Boolean = true,
     ) {
         viewModelScope.launch {
             val cfg = focusRepository.getConfig()
+            val existing = if (scheduleId > 0L) uiState.value.schedules.firstOrNull { it.id == scheduleId } else null
             focusRepository.saveSchedule(
                 FocusScheduleConfigEntity(
+                    id = scheduleId,
                     name = name.ifBlank { "Deep Focus" },
                     scheduleType = scheduleType.name,
-                    configStatus = ScheduleConfigStatus.ACTIVE.name,
+                    configStatus = existing?.configStatus ?: ScheduleConfigStatus.ACTIVE.name,
                     startMinutesOfDay = startMinutesOfDay.coerceIn(0, 1439),
                     durationMinutes = durationMinutes.coerceIn(5, 720),
                     daysCsv = daysCsv.ifBlank { "1,2,3,4,5" },
-                    tagId = cfg.selectedTagId,
+                    tagId = existing?.tagId ?: cfg.selectedTagId,
                     isStrictMode = isStrictMode,
                     isLauncherBlocked = isLauncherBlocked,
-                    isNotificationsBlocked = cfg.isNotificationsBlocked,
+                    isNotificationsBlocked = existing?.isNotificationsBlocked ?: cfg.isNotificationsBlocked,
+                    streakCount = existing?.streakCount ?: 0,
+                    streakUpdatedTimestamp = existing?.streakUpdatedTimestamp ?: 0L,
+                    colorHex = colorHex,
+                    emoji = emoji,
+                    breakDurationMs = breakDurationMs.coerceIn(60_000L, 1_800_000L),
+                    breaksAllowed = breaksAllowed.coerceIn(0, 10),
+                    alarmEnabled = alarmEnabled,
+                    alarmThemeId = existing?.alarmThemeId ?: "keep_going",
+                    badAppIdsCsv = existing?.badAppIdsCsv ?: "",
+                    startDateMs = existing?.startDateMs,
+                    endDateMs = existing?.endDateMs,
+                    createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                 ),
             )
         }

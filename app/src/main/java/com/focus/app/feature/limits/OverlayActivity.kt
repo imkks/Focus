@@ -194,10 +194,22 @@ class OverlayActivity : ComponentActivity() {
                     chips = chips,
                     coachPrompt = coachPrompt,
                     onLaunchCoachApp = { pkg ->
-                        packageManager.getLaunchIntentForPackage(pkg)?.let { launchIntent ->
-                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(launchIntent)
+                        if (pkg.startsWith("LINK:")) {
+                            val link = pkg.removePrefix("LINK:")
+                            val intent = if (link.startsWith("http", ignoreCase = true)) {
+                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))
+                            } else {
+                                Intent(this@OverlayActivity, com.focus.app.MainActivity::class.java)
+                            }
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                            runCatching { startActivity(intent) }
                             finish()
+                        } else {
+                            packageManager.getLaunchIntentForPackage(pkg)?.let { launchIntent ->
+                                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(launchIntent)
+                                finish()
+                            }
                         }
                     },
                     onRateCoach = { msg, liked ->
@@ -353,21 +365,44 @@ private fun OverlayContent(
             ) {
             val bubbleMessage = coachPrompt?.message
                 ?: "You have spent ${formatDurationMillis(todayUsageMs)} on $shortAppName today. Close it now to protect your focus streak!"
+            var typedChars by remember(bubbleMessage, action) {
+                androidx.compose.runtime.mutableIntStateOf(
+                    if (action == OverlayAction.SHOW_GAME_REGA_OVERLAY) 0 else bubbleMessage.length,
+                )
+            }
+            LaunchedEffect(bubbleMessage, action) {
+                if (action == OverlayAction.SHOW_GAME_REGA_OVERLAY) {
+                    typedChars = 0
+                    for (i in 1..bubbleMessage.length) {
+                        typedChars = i
+                        kotlinx.coroutines.delay(20L)
+                    }
+                } else {
+                    typedChars = bubbleMessage.length
+                }
+            }
             Text(
-                text = bubbleMessage,
+                text = bubbleMessage.take(typedChars.coerceAtMost(bubbleMessage.length)),
                 color = FocusPalette.TextPrimary,
                 style = MaterialTheme.typography.bodyLarge,
             )
 
             val ctaPkg = coachPrompt?.action?.resolvedPackage
-            if (ctaPkg != null && coachPrompt.action.text.isNotBlank()) {
+            val ctaLink = coachPrompt?.action?.link
+            if (coachPrompt?.action != null && coachPrompt.action.text.isNotBlank() && (ctaPkg != null || !ctaLink.isNullOrBlank())) {
                 Spacer(modifier = Modifier.height(10.dp))
                 StatusPillBadge(
                     text = coachPrompt.action.text,
                     accentColor = FocusPalette.Mint,
                     containerColor = FocusPalette.MintContainer,
                     borderColor = FocusPalette.MintBorder,
-                    onClick = { onLaunchCoachApp(ctaPkg) },
+                    onClick = {
+                        if (ctaPkg != null) {
+                            onLaunchCoachApp(ctaPkg)
+                        } else if (!ctaLink.isNullOrBlank()) {
+                            onLaunchCoachApp("LINK:$ctaLink")
+                        }
+                    },
                 )
             }
 
@@ -408,24 +443,32 @@ private fun OverlayContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, FocusPalette.Mint, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
+                if (openWaitTimeSecs > 0) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .border(2.dp, FocusPalette.Mint, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "${openWaitTimeSecs}s",
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        )
+                    }
                     Text(
-                        text = "${openWaitTimeSecs.coerceAtLeast(1)}s",
-                        color = FocusPalette.Mint,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        text = "Take a deep breath before you decide",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Text(
+                        text = "Mindful check before opening $shortAppName",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Text(
-                    text = "Take a deep breath before you decide",
-                    color = FocusPalette.TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -492,6 +535,9 @@ private fun OverlayContent(
                 onClick = onCloseApp,
             )
 
+            var showEuConfirm by remember { mutableStateOf(false) }
+            var showIgnoreConfirm by remember { mutableStateOf(false) }
+
             if (action == OverlayAction.SHOW_LE_OVERLAY) {
                 if (euLeft > 0) {
                     Text(
@@ -501,23 +547,23 @@ private fun OverlayContent(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onEmergencyUse)
+                            .clickable { showEuConfirm = true }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                     Text(
-                        text = "Using emergency bypass risks your streak",
+                        text = "Emergency use grants 5 mins (your streak stays safe)",
                         color = FocusPalette.TextMuted,
                         style = MaterialTheme.typography.labelSmall,
                     )
                 } else {
                     Text(
-                        text = "Continue for 10 more mins (resets streak)",
+                        text = "Ignore Limit for 10 mins (resets streak)",
                         color = FocusPalette.Coral,
                         style = MaterialTheme.typography.labelLarge,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onIgnoreLimit)
+                            .clickable { showIgnoreConfirm = true }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
@@ -543,6 +589,66 @@ private fun OverlayContent(
                         )
                     }
                 }
+            }
+
+            if (showEuConfirm) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showEuConfirm = false },
+                    containerColor = FocusPalette.CardSurface,
+                    titleContentColor = FocusPalette.TextPrimary,
+                    textContentColor = FocusPalette.TextSecondary,
+                    title = { Text("Use Emergency Bypass?") },
+                    text = {
+                        Text(
+                            "Open $shortAppName for 5 minutes? You have $euLeft emergency uses left today (your streak will not reset).",
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                showEuConfirm = false
+                                onEmergencyUse()
+                            },
+                        ) {
+                            Text("Open for 5m", color = FocusPalette.Gold)
+                        }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { showEuConfirm = false }) {
+                            Text("Keep Closed", color = FocusPalette.Mint)
+                        }
+                    },
+                )
+            }
+
+            if (showIgnoreConfirm) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showIgnoreConfirm = false },
+                    containerColor = FocusPalette.CardSurface,
+                    titleContentColor = FocusPalette.TextPrimary,
+                    textContentColor = FocusPalette.TextSecondary,
+                    title = { Text("Ignore Today's Limit?") },
+                    text = {
+                        Text(
+                            "Continuing for 10 more minutes will immediately reset your $shortAppName limit streak to 0 days.",
+                        )
+                    },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                showIgnoreConfirm = false
+                                onIgnoreLimit()
+                            },
+                        ) {
+                            Text("Ignore & Reset Streak", color = FocusPalette.Coral)
+                        }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { showIgnoreConfirm = false }) {
+                            Text("Stay on Track", color = FocusPalette.Mint)
+                        }
+                    },
+                )
             }
         }
     }

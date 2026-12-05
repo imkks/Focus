@@ -194,9 +194,11 @@ class GrowthViewModel @Inject constructor(
         filter: StudyStampFilter,
         shape: StudyStampShape,
         borderless: Boolean,
+        sessionId: Long? = null,
+        sessionStartMs: Long? = null,
     ) {
         viewModelScope.launch {
-            stampPipeline.saveStampFromUri(uri, caption, filter, shape, borderless)
+            stampPipeline.saveStampFromUri(uri, caption, filter, shape, borderless, sessionId, sessionStartMs)
         }
     }
 
@@ -206,9 +208,23 @@ class GrowthViewModel @Inject constructor(
         filter: StudyStampFilter,
         shape: StudyStampShape,
         borderless: Boolean,
+        sessionId: Long? = null,
+        sessionStartMs: Long? = null,
     ) {
         viewModelScope.launch {
-            stampPipeline.saveStampFromBitmap(bitmap, caption, filter, shape, borderless)
+            stampPipeline.saveStampFromBitmap(bitmap, caption, filter, shape, borderless, sessionId, sessionStartMs)
+        }
+    }
+
+    fun updateStamp(
+        id: String,
+        caption: String,
+        filter: StudyStampFilter,
+        shape: StudyStampShape,
+        borderless: Boolean,
+    ) {
+        viewModelScope.launch {
+            stampPipeline.updateStampMeta(id, caption, filter, shape, borderless)
         }
     }
 
@@ -219,4 +235,6 @@ class GrowthViewModel @Inject constructor(
     }
 
     fun thumbFile(fileName: String): File = stampPipeline.thumbImageFile(fileName)
+
+    fun fullFile(fileName: String): File = stampPipeline.fullImageFile(fileName)
 }

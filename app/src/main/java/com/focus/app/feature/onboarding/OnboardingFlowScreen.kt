@@ -152,6 +152,7 @@ fun OnboardingFlowScreen(
     fun finishOnboarding() {
         uiPrefs.edit()
             .putString("user_display_name", displayName.trim().ifBlank { "Focused Learner" })
+            .putString("ob_commitments", selectedCommitments.joinToString("|"))
             .putBoolean("onboarding_completed", true)
             .apply()
         toolsViewModel.saveExamCommitment(selectedGoalHours * 60)

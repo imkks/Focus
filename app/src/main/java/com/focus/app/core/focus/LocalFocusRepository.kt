@@ -2,6 +2,7 @@ package com.focus.app.core.focus
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.focus.app.core.config.FocusDefaults
@@ -51,8 +52,14 @@ class LocalFocusRepository @Inject constructor(
     private val alarmScheduler: FocusAlarmScheduler,
     private val usageSyncManager: UsageSyncManager,
     private val permissionManager: PermissionManager,
+    private val musicStateHolder: FocusMusicStateHolder,
+    private val prefs: SharedPreferences,
     private val gson: Gson,
 ) : FocusRepository {
+
+    companion object {
+        private const val KEY_YT_FOCUS_BLOCK_MIGRATED_V1 = "yt_focus_block_migrated_v1"
+    }
 
     private data class SeedMusicJson(
         val key: String = "",
@@ -82,14 +89,9 @@ class LocalFocusRepository @Inject constructor(
             if (focusDao.getAllowedApps().isEmpty()) {
                 val now = System.currentTimeMillis()
                 val installedDistracting = usageDao.getInstalledDistractingAppIds().toSet()
-                val seeds = (installedDistracting + FocusDefaults.PRE_SELECTED_DISTRACTING_APPS)
+                val seeds = (installedDistracting + FocusDefaults.PRE_SELECTED_DISTRACTING_APPS + FocusDefaults.YOUTUBE_PACKAGES)
                 seeds.forEach { appId ->
-                    val control = if (appId in FocusDefaults.YOUTUBE_PACKAGES) {
-                        AppAccessControl.RESTRICTED.name
-                    } else {
-                        AppAccessControl.BLOCKED.name
-                    }
-                    focusDao.upsertAllowedApp(FocusTimerAllowedAppEntity(appId, control, now))
+                    focusDao.upsertAllowedApp(FocusTimerAllowedAppEntity(appId, AppAccessControl.BLOCKED.name, now))
                 }
                 FocusDefaults.YOUTUBE_PACKAGES.forEach { ytPkg ->
                     focusDao.upsertRestriction(
@@ -101,6 +103,25 @@ class LocalFocusRepository @Inject constructor(
                         ),
                     )
                 }
+                prefs.edit().putBoolean(KEY_YT_FOCUS_BLOCK_MIGRATED_V1, true).apply()
+            } else if (!prefs.getBoolean(KEY_YT_FOCUS_BLOCK_MIGRATED_V1, false)) {
+                val now = System.currentTimeMillis()
+                val existingApps = focusDao.getAllowedApps().associateBy { it.appId }
+                val restrictions = FocusDefaults.YOUTUBE_PACKAGES.flatMap { focusDao.getRestrictionsForApp(it) }
+                val hasStudyMode = restrictions.any {
+                    it.restrictionType == AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS.name && it.isEnabled
+                }
+                if (!hasStudyMode) {
+                    FocusDefaults.YOUTUBE_PACKAGES.forEach { ytPkg ->
+                        val cur = existingApps[ytPkg]
+                        if (cur == null || cur.accessControl == AppAccessControl.RESTRICTED.name) {
+                            focusDao.upsertAllowedApp(
+                                FocusTimerAllowedAppEntity(ytPkg, AppAccessControl.BLOCKED.name, now),
+                            )
+                        }
+                    }
+                }
+                prefs.edit().putBoolean(KEY_YT_FOCUS_BLOCK_MIGRATED_V1, true).apply()
             }
         }
     }
@@ -217,11 +238,26 @@ class LocalFocusRepository @Inject constructor(
     override suspend fun setAppRestriction(appId: String, type: AppRestrictionType, enabled: Boolean) {
         val now = System.currentTimeMillis()
         focusDao.upsertRestriction(FocusTimerAppRestrictionEntity(appId, type.name, enabled, now))
-        // Apply implication rule immediately
-        if (enabled && type == AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS) {
-            focusDao.upsertRestriction(
-                FocusTimerAppRestrictionEntity(appId, AppRestrictionType.YOUTUBE_SHORTS.name, true, now),
-            )
+        // Apply implication & Focus access rules immediately
+        if (type == AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS) {
+            if (enabled) {
+                focusDao.upsertRestriction(
+                    FocusTimerAppRestrictionEntity(appId, AppRestrictionType.YOUTUBE_SHORTS.name, true, now),
+                )
+                val existing = focusDao.getAllowedApps().firstOrNull { it.appId == appId }
+                if (existing == null || existing.accessControl == AppAccessControl.BLOCKED.name) {
+                    focusDao.upsertAllowedApp(
+                        FocusTimerAllowedAppEntity(appId, AppAccessControl.RESTRICTED.name, now),
+                    )
+                }
+            } else {
+                val existing = focusDao.getAllowedApps().firstOrNull { it.appId == appId }
+                if (existing?.accessControl == AppAccessControl.RESTRICTED.name) {
+                    focusDao.upsertAllowedApp(
+                        FocusTimerAllowedAppEntity(appId, AppAccessControl.BLOCKED.name, now),
+                    )
+                }
+            }
         }
     }
 
@@ -233,29 +269,15 @@ class LocalFocusRepository @Inject constructor(
 
     override suspend fun getActiveFocusSessionSnapshot(nowMs: Long): ActiveFocusSessionSnapshot {
         val allowedEntries = focusDao.getAllowedApps()
-        val blocked = mutableSetOf<String>()
-        val restricted = mutableSetOf<String>()
-        val allowedSet = mutableSetOf<String>()
-
-        allowedEntries.forEach { entry ->
-            when (AppAccessControl.fromString(entry.accessControl)) {
-                AppAccessControl.BLOCKED -> blocked.add(entry.appId)
-                AppAccessControl.RESTRICTED -> restricted.add(entry.appId)
-                AppAccessControl.ALLOWED -> allowedSet.add(entry.appId)
-            }
-        }
-
-        // Default Regain behavior: block installed non-system/distracting apps not explicitly ALLOWED or RESTRICTED
-        val installedIds = usageDao.getAllInstalledApps().map { it.appId }
-        val candidatePool = (installedIds + FocusDefaults.PRE_SELECTED_DISTRACTING_APPS).distinct()
-        for (appId in candidatePool) {
-            if (appId !in allowedSet &&
-                appId !in restricted &&
-                !isExemptFromAutoFocusBlock(appId)
-            ) {
-                blocked.add(appId)
-            }
-        }
+        val installedDistracting = usageDao.getInstalledDistractingAppIds().toSet()
+        val accessSets = resolveFocusAccessSets(
+            allowedEntries = allowedEntries,
+            installedDistractingIds = installedDistracting,
+            isExempt = ::isExemptFromAutoFocusBlock,
+        )
+        val blocked = accessSets.blocked
+        val restricted = accessSets.restricted
+        val allowedSet = accessSets.allowed
 
         val activeSession = focusDao.getActiveSession()
         if (activeSession != null) {
@@ -269,6 +291,7 @@ class LocalFocusRepository @Inject constructor(
                 isOnBreak = isOnBreak,
                 isPaused = isPaused,
                 isLauncherBlocked = activeSession.isLauncherBlocked,
+                isNotificationsBlocked = !isPaused && !isOnBreak && activeSession.isNotificationsBlocked,
                 blockedApps = blocked,
                 restrictedApps = restricted,
             )
@@ -282,12 +305,23 @@ class LocalFocusRepository @Inject constructor(
                 .toSet()
             val window = scheduleEngine.computeActiveWindow(schedule, nowMs, deletedKeys)
             if (window != null) {
+                val customBadApps = schedule.badAppIdsCsv
+                    .split(",")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
+                val effectiveBlocked = if (customBadApps.isNotEmpty()) {
+                    blocked + customBadApps - restricted - allowedSet
+                } else {
+                    blocked
+                }
                 return ActiveFocusSessionSnapshot(
                     isActive = true,
                     isOnBreak = false,
                     isPaused = false,
                     isLauncherBlocked = schedule.isLauncherBlocked,
-                    blockedApps = blocked,
+                    isNotificationsBlocked = schedule.isNotificationsBlocked,
+                    blockedApps = effectiveBlocked,
                     restrictedApps = restricted,
                 )
             }
@@ -308,11 +342,34 @@ class LocalFocusRepository @Inject constructor(
 
         val config = getConfig()
         val now = System.currentTimeMillis()
-        val mode = if (scheduleId != null) FocusMode.TIMER else FocusMode.fromString(config.defaultMode)
-        val durationMs = overrideDurationMs ?: config.timerDurationMs
-        val expectedEnd = if (mode == FocusMode.STOPWATCH) null else now + durationMs
-
         val schedule = scheduleId?.let { focusDao.getScheduleById(it) }
+        val mode = if (schedule != null) {
+            FocusMode.STOPWATCH
+        } else {
+            FocusMode.fromString(config.defaultMode)
+        }
+        val durationMs = overrideDurationMs ?: when {
+            schedule != null -> schedule.durationMinutes.coerceAtLeast(5) * 60_000L
+            mode == FocusMode.POMODORO -> config.pomodoroFocusDurationMs
+            mode == FocusMode.TIMER -> config.timerDurationMs
+            else -> config.timerDurationMs
+        }
+        val breakDurMs = when {
+            schedule != null -> schedule.breakDurationMs
+            mode == FocusMode.STOPWATCH -> config.stopwatchBreakDurationMs
+            else -> config.breakDurationMs
+        }
+        val breaksAllowed = when {
+            schedule != null -> schedule.breaksAllowed
+            mode == FocusMode.STOPWATCH -> config.stopwatchBreaksAllowed
+            else -> config.breaksAllowed
+        }
+        val expectedEnd = when {
+            schedule != null -> now + durationMs
+            mode == FocusMode.STOPWATCH -> null
+            else -> now + durationMs
+        }
+
         val session = FocusTimerSessionEntity(
             tagId = schedule?.tagId ?: config.selectedTagId,
             mode = mode.name,
@@ -320,9 +377,9 @@ class LocalFocusRepository @Inject constructor(
             startTime = now,
             expectedEndTime = expectedEnd,
             durationMs = durationMs,
-            breakDurationMs = config.breakDurationMs,
+            breakDurationMs = breakDurMs,
             longBreakDurationMs = config.longBreakDurationMs,
-            breaksAllowed = config.breaksAllowed,
+            breaksAllowed = breaksAllowed,
             pomodoroRoundsPerCycle = config.pomodoroRoundsPerCycle,
             isStrictMode = schedule?.isStrictMode ?: config.isStrictMode,
             isLauncherBlocked = schedule?.isLauncherBlocked ?: config.isLauncherBlocked,
@@ -347,8 +404,8 @@ class LocalFocusRepository @Inject constructor(
             )
         }
 
-        val triggerAt = if (mode == FocusMode.STOPWATCH) null else expectedEnd
-        alarmScheduler.scheduleSessionAlarms(savedSession, triggerAt)
+        val triggerAt = expectedEnd
+        alarmScheduler.scheduleSessionAlarms(savedSession, triggerAt, isPaused = false)
         startTimerNotificationService()
         if (permissionManager.hasUsageStatsPermission()) {
             runCatching { FocusMonitorService.start(context) }
@@ -367,7 +424,8 @@ class LocalFocusRepository @Inject constructor(
                 timestamp = now,
             ),
         )
-        alarmScheduler.scheduleSessionAlarms(session, null)
+        alarmScheduler.scheduleSessionAlarms(session, triggerAtMs = null, isPaused = true)
+        stopFocusMusicService(paused = true)
     }
 
     override suspend fun resumeSession(sessionId: Long) = withContext(Dispatchers.IO) {
@@ -381,6 +439,7 @@ class LocalFocusRepository @Inject constructor(
                 timestamp = now,
             ),
         )
+        FocusAlarmReceiver.cancelAlertNotifications(context)
         val events = focusDao.getEventsForSession(sessionId)
         val phaseState = pomodoroEngine.evaluateCurrentPhase(session, events, now)
         val updatedSession = if (FocusMode.fromString(session.mode) == FocusMode.TIMER && phaseState.phaseEndMs > now) {
@@ -389,7 +448,7 @@ class LocalFocusRepository @Inject constructor(
             session
         }
         val triggerAt = if (phaseState.phaseEndMs > now) phaseState.phaseEndMs else null
-        alarmScheduler.scheduleSessionAlarms(updatedSession, triggerAt)
+        alarmScheduler.scheduleSessionAlarms(updatedSession, triggerAt, isPaused = false)
     }
 
     override suspend fun startBreak(sessionId: Long, isLongBreak: Boolean) = withContext(Dispatchers.IO) {
@@ -410,7 +469,19 @@ class LocalFocusRepository @Inject constructor(
                 durationMs = breakLen,
             ),
         )
-        alarmScheduler.scheduleSessionAlarms(session, now + breakLen)
+        alarmScheduler.scheduleSessionAlarms(session, now + breakLen, isPaused = false)
+    }
+
+    override suspend fun endBreak(sessionId: Long) = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext
+        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
+        val now = System.currentTimeMillis()
+        val events = focusDao.getEventsForSession(sessionId)
+        val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+        if (state.phase != PomodoroPhase.SHORT_BREAK && state.phase != PomodoroPhase.LONG_BREAK) {
+            return@withContext
+        }
+        resumeSession(sessionId)
     }
 
     override suspend fun handlePhaseAlarmTransition(sessionId: Long): String? = withContext(Dispatchers.IO) {
@@ -458,11 +529,23 @@ class LocalFocusRepository @Inject constructor(
         val events = focusDao.getEventsForSession(sessionId)
         val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
         if (state.phase == PomodoroPhase.PAUSED) return@withContext false
-        val lastTs = events.lastOrNull()?.timestamp ?: session.startTime
-        if (statsEngine.shouldAutoPauseForInactivity(lastTs, now)) {
+
+        val lastFtTs = events.lastOrNull()?.timestamp ?: session.startTime
+        val productivePkgs = usageDao.getInstalledProductiveAppIds()
+        val lastProductiveTs = if (productivePkgs.isNotEmpty()) {
+            usageDao.getLatestEventTimestampForPackages(productivePkgs) ?: 0L
+        } else {
+            0L
+        }
+        val lastActivityTs = maxOf(lastFtTs, lastProductiveTs)
+
+        if (statsEngine.shouldAutoPauseForInactivity(lastActivityTs, now)) {
             pauseSession(sessionId)
             true
         } else {
+            val thresholdMs = FocusDefaults.FT_INACTIVITY_THRESHOLD_HOURS * 3_600_000L
+            val remainingToIdleMs = (thresholdMs - (now - lastActivityTs)).coerceAtLeast(60_000L)
+            alarmScheduler.rescheduleInactivityCheck(sessionId, now + remainingToIdleMs + 300_000L)
             false
         }
     }
@@ -475,7 +558,9 @@ class LocalFocusRepository @Inject constructor(
             val now = System.currentTimeMillis()
             val events = focusDao.getEventsForSession(sessionId)
             alarmScheduler.cancelSessionAlarms(sessionId)
+            FocusAlarmReceiver.cancelAlertNotifications(context)
             stopTimerNotificationService()
+            stopFocusMusicService(paused = false)
 
             if (markDeleted) {
                 focusDao.updateSession(
@@ -543,6 +628,13 @@ class LocalFocusRepository @Inject constructor(
                 )
             }
 
+            val productivePkgs = usageDao.getInstalledProductiveAppIds().toSet()
+            var productiveMs = 0L
+            var distractingMs = 0L
+            filtered.forEach { (pkg, ms) ->
+                if (pkg in productivePkgs) productiveMs += ms else distractingMs += ms
+            }
+
             // Update Focus Schedule streak (+1/day on REPEAT schedules)
             val scheduleId = session.scheduleId
             if (scheduleId != null) {
@@ -573,16 +665,38 @@ class LocalFocusRepository @Inject constructor(
             }
 
             val config = getConfig()
-            afterSessionEngine.evaluate(
+            val examName = prefs.getString("OB_SELECTED_EXAM_NAME", null)
+            val baseResult = afterSessionEngine.evaluate(
                 previousTodayFocusMs = previousTodayMs,
                 sessionFocusMs = stats.totalNetFocusMs,
                 dailyGoalMins = config.dailyStudyGoalMins,
+                examName = examName,
+            )
+            baseResult.copy(
+                sessionId = sessionId,
+                sessionStartMs = session.startTime,
+                productiveAppUsageMs = productiveMs,
+                distractingAppUsageMs = distractingMs,
+                sessionAppsCount = filtered.size,
             )
         }
 
-    override suspend fun endActiveSessionOnClockTamper() = withContext(Dispatchers.IO) {
-        val active = focusDao.getActiveSession() ?: return@withContext
+    override suspend fun discardCompletedSession(sessionId: Long) = withContext(Dispatchers.IO) {
+        val session = focusDao.getSessionById(sessionId) ?: return@withContext
+        focusDao.updateSession(session.copy(status = FocusSessionStatus.DELETED.name))
+        focusDao.deleteSessionStatsForSession(sessionId)
+        focusDao.deleteSessionAppUsageForSession(sessionId)
+    }
+
+    override suspend fun saveSessionNotes(sessionId: Long, notes: String) = withContext(Dispatchers.IO) {
+        if (sessionId <= 0L) return@withContext
+        focusDao.updateSessionNotes(sessionId, notes.trim())
+    }
+
+    override suspend fun endActiveSessionOnClockTamper(): Boolean = withContext(Dispatchers.IO) {
+        val active = focusDao.getActiveSession() ?: return@withContext false
         endSession(active.id, markDeleted = false)
+        true
     }
 
     override suspend fun saveSchedule(schedule: FocusScheduleConfigEntity): Long = withContext(Dispatchers.IO) {
@@ -649,6 +763,17 @@ class LocalFocusRepository @Inject constructor(
         }
     }
 
+    private fun stopFocusMusicService(paused: Boolean = false) {
+        runCatching {
+            context.stopService(Intent(context, FocusMusicService::class.java))
+        }
+        val cur = musicStateHolder.state.value
+        if (cur.isPlaying) {
+            val msg = if (paused && cur.selectedTrackId != "NO_SOUND") "Paused" else "Music stopped"
+            musicStateHolder.update(cur.copy(isPlaying = false, statusMessage = msg))
+        }
+    }
+
     private fun isExemptFromAutoFocusBlock(appId: String): Boolean {
         val lower = appId.lowercase(Locale.ROOT)
         if (lower == context.packageName.lowercase(Locale.ROOT)) return true
@@ -661,4 +786,43 @@ class LocalFocusRepository @Inject constructor(
             lower.contains("permissioncontroller") ||
             lower.contains("inputmethod")
     }
+}
+
+internal data class FocusAccessSets(
+    val blocked: Set<String>,
+    val restricted: Set<String>,
+    val allowed: Set<String>,
+)
+
+internal fun resolveFocusAccessSets(
+    allowedEntries: List<FocusTimerAllowedAppEntity>,
+    installedDistractingIds: Set<String>,
+    isExempt: (String) -> Boolean,
+): FocusAccessSets {
+    val blocked = mutableSetOf<String>()
+    val restricted = mutableSetOf<String>()
+    val allowed = mutableSetOf<String>()
+
+    allowedEntries.forEach { entry ->
+        when (AppAccessControl.fromString(entry.accessControl)) {
+            AppAccessControl.BLOCKED -> blocked.add(entry.appId)
+            AppAccessControl.RESTRICTED -> restricted.add(entry.appId)
+            AppAccessControl.ALLOWED -> allowed.add(entry.appId)
+        }
+    }
+
+    // Only distracting/pre-selected apps default to blocked unless explicitly ALLOWED/RESTRICTED;
+    // regular/neutral installed apps stay allowed by default.
+    val defaultDistractingPool = if (allowedEntries.isEmpty()) {
+        installedDistractingIds + FocusDefaults.PRE_SELECTED_DISTRACTING_APPS + FocusDefaults.YOUTUBE_PACKAGES
+    } else {
+        installedDistractingIds
+    }
+    for (appId in defaultDistractingPool) {
+        if (appId !in allowed && appId !in restricted && !isExempt(appId)) {
+            blocked.add(appId)
+        }
+    }
+
+    return FocusAccessSets(blocked = blocked, restricted = restricted, allowed = allowed)
 }

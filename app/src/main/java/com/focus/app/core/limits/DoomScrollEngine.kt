@@ -17,6 +17,8 @@ class DoomScrollEngine @Inject constructor() {
         appLimitMins: Int,
         now: Long,
         regaCooldownExpiryMs: Long,
+        recent20MinUsageMs: Long = recent30MinUsageMs,
+        recent10MinUsageMs: Long = recent30MinUsageMs,
     ): Int {
         if (now < regaCooldownExpiryMs) {
             return 0
@@ -29,8 +31,10 @@ class DoomScrollEngine @Inject constructor() {
         val minsList = FocusDefaults.DOOM_SCROLL_MINUTES
         val waitList = FocusDefaults.DOOM_SCROLL_WAIT_SECS
         val threshold = FocusDefaults.DOOM_SCROLL_THRESHOLD
+        val recentWindows = listOf(recent30MinUsageMs, recent20MinUsageMs, recent10MinUsageMs)
         for (i in minsList.indices) {
-            if (recent30MinUsageMs > minsList[i] * 60_000L * threshold) {
+            val windowUsageMs = recentWindows.getOrElse(i) { recent30MinUsageMs }
+            if (windowUsageMs > minsList[i] * 60_000L * threshold) {
                 return waitList[i]
             }
         }

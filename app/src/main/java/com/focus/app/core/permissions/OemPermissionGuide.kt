@@ -15,6 +15,7 @@ data class OemGuideSpec(
     val deviceLabel: String,
     val steps: List<String>,
     val restrictedSettingsHint: String? = null,
+    val miuiExtraSteps: List<String> = emptyList(),
 )
 
 /**
@@ -96,10 +97,20 @@ object OemPermissionGuide {
             )
         }
 
+        val miuiSteps = if (brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco")) {
+            listOf(
+                "Security app -> Permissions -> Autostart -> Enable 'Focus'",
+                "App Info -> Other permissions -> Enable 'Display pop-up windows while running in the background'",
+            )
+        } else {
+            emptyList()
+        }
+
         return OemGuideSpec(
             deviceLabel = deviceLabel,
             steps = steps,
             restrictedSettingsHint = restrictedHint,
+            miuiExtraSteps = miuiSteps,
         )
     }
 }

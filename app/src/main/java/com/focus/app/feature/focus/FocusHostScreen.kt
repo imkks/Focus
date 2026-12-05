@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,14 +18,18 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,8 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.ui.components.SegmentedPillTabs
+import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FocusHostScreen(
     modifier: Modifier = Modifier,
@@ -44,6 +52,7 @@ fun FocusHostScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var subTabIndex by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 1)) }
+    var showMusicPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialSubTab) {
         subTabIndex = initialSubTab.coerceIn(0, 1)
@@ -84,7 +93,7 @@ fun FocusHostScreen(
 
                 val selectedTrackName = uiState.musicCatalog
                     .firstOrNull { it.id == uiState.config.selectedMusicId }
-                    ?.title ?: "Alarm Sound"
+                    ?.title ?: "No Sound"
 
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -92,7 +101,7 @@ fun FocusHostScreen(
                     border = BorderStroke(1.dp, FocusPalette.BorderHairline),
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .clickable { subTabIndex = 1 },
+                        .clickable { showMusicPicker = true },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -136,5 +145,40 @@ fun FocusHostScreen(
                 viewModel = viewModel,
             )
         }
+    }
+
+    if (showMusicPicker && uiState.musicCatalog.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { showMusicPicker = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Ambient Soundscape") },
+            text = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    uiState.musicCatalog.forEach { track ->
+                        val selected = track.id == uiState.config.selectedMusicId
+                        StatusPillBadge(
+                            text = track.title,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Cyan else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Cyan else FocusPalette.BorderHairline,
+                            onClick = {
+                                viewModel.selectMusicTrack(track)
+                                showMusicPicker = false
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMusicPicker = false }) {
+                    Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 }

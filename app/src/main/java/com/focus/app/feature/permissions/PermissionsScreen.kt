@@ -629,7 +629,7 @@ fun PermissionsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                text = "Prevents Xiaomi, Oppo, Vivo & OnePlus battery kills",
+                                text = "Prevents Xiaomi, Oppo, Vivo & OnePlus battery kills (+ MIUI display pop-ups)",
                                 color = FocusPalette.TextMuted,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -639,6 +639,33 @@ fun PermissionsScreen(
                             color = FocusPalette.Cyan,
                             style = MaterialTheme.typography.labelLarge,
                         )
+                    }
+                    val miuiNotes = com.focus.app.core.permissions.OemPermissionGuide
+                        .stepsFor(GuidedPermissionType.ACCESSIBILITY)
+                        .miuiExtraSteps
+                    if (miuiNotes.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        BentoCard(
+                            containerColor = FocusPalette.GoldContainer.copy(alpha = 0.35f),
+                            borderColor = FocusPalette.GoldBorder,
+                            cornerRadius = 14.dp,
+                            contentPadding = PaddingValues(12.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = "MIUI Dual Permission Checklist",
+                                    color = FocusPalette.Gold,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                )
+                                miuiNotes.forEach { step ->
+                                    Text(
+                                        text = "• $step",
+                                        color = FocusPalette.TextSecondary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

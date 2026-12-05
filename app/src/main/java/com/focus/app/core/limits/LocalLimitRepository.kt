@@ -47,32 +47,63 @@ class LocalLimitRepository @Inject constructor(
         limitMins: Int,
         difficulty: AppLimitDifficulty,
         strictMode: Boolean,
+        strictDurationDays: Int?,
     ) {
         val now = System.currentTimeMillis()
-        val nextMidnight = usageSyncManager.endOfDayMillis(now) + 1L
+        val endOfDay = usageSyncManager.endOfDayMillis(now)
+        val nextMidnight = endOfDay + 1L
         val existing = appLimitDao.getByAppId(appId)
-        val euTotal = appLimitEngine.computeEuTotal(limitMins)
+        val isExistingStrict = existing != null && appLimitEngine.isStrictModeActive(existing, now)
+
+        val effectiveMins = if (isExistingStrict) minOf(limitMins, existing!!.appLimitMins) else limitMins
+        val effectiveStrict = if (isExistingStrict) true else strictMode
+        val effectiveDifficulty = if (isExistingStrict) {
+            AppLimitDifficulty.fromRaw(existing!!.difficulty)
+        } else {
+            difficulty
+        }
+        val computedStrictExpiry = when {
+            isExistingStrict -> existing!!.strictModeExpiryTime
+            !effectiveStrict -> null
+            strictDurationDays == null -> null // permanent until disabled when not active
+            strictDurationDays == 0 -> endOfDay // rest of today
+            else -> now + strictDurationDays * FocusDefaults.MILLIS_IN_DAY
+        }
+
+        val euTotal = appLimitEngine.computeEuTotal(effectiveMins)
         val entity = (existing ?: AppLimitEntity(
             appId = appId,
-            appLimitMins = limitMins,
+            appLimitMins = effectiveMins,
             enabled = true,
-            difficulty = difficulty.raw,
+            difficulty = effectiveDifficulty.raw,
             streakStartTimestamp = now,
             createdAt = now,
             euTotal = euTotal,
             euTodayResetExpiry = nextMidnight,
-            isStrictModeEnabled = strictMode,
+            isStrictModeEnabled = effectiveStrict,
+            strictModeExpiryTime = computedStrictExpiry,
         )).copy(
-            appLimitMins = limitMins,
+            appLimitMins = effectiveMins,
             enabled = true,
-            difficulty = difficulty.raw,
+            difficulty = effectiveDifficulty.raw,
             euTotal = euTotal,
-            isStrictModeEnabled = strictMode,
-            strictModeExpiryTime = if (strictMode) null else existing?.strictModeExpiryTime,
-            pauseExpiryTime = if (strictMode) null else existing?.pauseExpiryTime,
+            isStrictModeEnabled = effectiveStrict,
+            strictModeExpiryTime = computedStrictExpiry,
+            pauseExpiryTime = if (effectiveStrict) null else existing?.pauseExpiryTime,
             snoozeExpiryTime = null,
         )
         appLimitDao.upsert(entity)
+    }
+
+    override suspend fun enableStrictMode(appId: String, strictDurationDays: Int?) {
+        val now = System.currentTimeMillis()
+        val endOfDay = usageSyncManager.endOfDayMillis(now)
+        val expiry = when (strictDurationDays) {
+            null -> null
+            0 -> endOfDay
+            else -> now + strictDurationDays * FocusDefaults.MILLIS_IN_DAY
+        }
+        appLimitDao.enableStrictMode(appId, expiry)
     }
 
     override suspend fun getSuggestedLimitMins(appId: String): Int {
@@ -87,12 +118,24 @@ class LocalLimitRepository @Inject constructor(
 
     override suspend fun togglePaused(appId: String, pauseDurationMs: Long?) {
         val now = System.currentTimeMillis()
-        val expiry = pauseDurationMs?.let { now + it }
-        appLimitDao.setPauseExpiry(appId, expiry, resetStreak = false, now = now)
+        val existing = appLimitDao.getByAppId(appId)
+        if (existing != null && appLimitEngine.isStrictModeActive(existing, now)) {
+            return
+        }
+        val expiry = pauseDurationMs?.let {
+            if (it == 0L) usageSyncManager.endOfDayMillis(now) else now + it
+        }
+        appLimitDao.setPauseExpiry(appId, expiry, resetStreak = expiry != null, now = now)
     }
 
-    override suspend fun deleteLimit(appId: String) {
+    override suspend fun deleteLimit(appId: String): Boolean {
+        val now = System.currentTimeMillis()
+        val existing = appLimitDao.getByAppId(appId)
+        if (existing != null && appLimitEngine.isStrictModeActive(existing, now)) {
+            return false
+        }
         appLimitDao.deleteByAppId(appId)
+        return true
     }
 
     override suspend fun applySnooze(appId: String, minutes: Int) {

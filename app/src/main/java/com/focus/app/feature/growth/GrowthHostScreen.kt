@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import com.focus.app.ui.components.FocusTextField
@@ -250,47 +251,154 @@ private fun StreaksTab(
             }
         }
 
-        // 3. Last 14 Days Calendar Rings
+        // 3. Monthly Streak Calendar Grid with Day Detail Modal
         item {
+            var monthOffset by remember { mutableIntStateOf(0) }
+            var selectedEpochDay by remember { mutableStateOf<Long?>(null) }
+
+            val monthCal = remember(monthOffset) {
+                java.util.Calendar.getInstance().apply {
+                    set(java.util.Calendar.DAY_OF_MONTH, 1)
+                    add(java.util.Calendar.MONTH, monthOffset)
+                }
+            }
+            val monthTitle = remember(monthCal) {
+                java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.US).format(monthCal.time)
+            }
+            val daysInMonth = monthCal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+            val firstDowMon1 = ((monthCal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7) // 0=Mon..6=Sun
+            val firstDayEpoch = remember(monthCal) {
+                val utc = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply {
+                    clear()
+                    set(
+                        monthCal.get(java.util.Calendar.YEAR),
+                        monthCal.get(java.util.Calendar.MONTH),
+                        1,
+                    )
+                }
+                utc.timeInMillis / FocusDefaults.MILLIS_IN_DAY
+            }
+
             BentoCard(contentPadding = PaddingValues(16.dp)) {
-                Text(
-                    text = "Last 14 Days",
-                    color = FocusPalette.TextPrimary,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    val today = uiState.todayEpochDay
-                    for (offset in -13..0) {
-                        val day = today + offset
-                        val status = streak.dayStatuses[day] ?: StreakDayStatus.INACTIVE
-                        val (ringColor, bgColor) = when (status) {
-                            StreakDayStatus.COMPLETED -> FocusPalette.Mint to FocusPalette.MintContainer
-                            StreakDayStatus.FROZEN -> FocusPalette.Cyan to FocusPalette.CyanContainer
-                            StreakDayStatus.REPAIRED -> FocusPalette.Gold to FocusPalette.GoldContainer
-                            StreakDayStatus.OPEN_TODAY -> FocusPalette.Indigo to FocusPalette.IndigoContainer
-                            StreakDayStatus.MISSED -> FocusPalette.Coral to FocusPalette.CoralContainer
-                            StreakDayStatus.INACTIVE -> FocusPalette.TextMuted to FocusPalette.ElevatedSurface
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(bgColor)
-                                .border(1.5.dp, ringColor, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = if (offset == 0) "T" else "${14 + offset}",
-                                color = ringColor,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
+                    Text(
+                        text = monthTitle,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "< Prev",
+                            accentColor = FocusPalette.TextSecondary,
+                            containerColor = FocusPalette.ElevatedSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            onClick = { monthOffset -= 1 },
+                        )
+                        StatusPillBadge(
+                            text = "Next >",
+                            accentColor = FocusPalette.TextSecondary,
+                            containerColor = FocusPalette.ElevatedSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            onClick = { if (monthOffset < 0) monthOffset += 1 },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    listOf("M", "T", "W", "T", "F", "S", "S").forEach { d ->
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Text(d, color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                val totalCells = firstDowMon1 + daysInMonth
+                val weeks = (totalCells + 6) / 7
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (w in 0 until weeks) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            for (dow in 0 until 7) {
+                                val cellIndex = w * 7 + dow
+                                val dayNum = cellIndex - firstDowMon1 + 1
+                                if (dayNum !in 1..daysInMonth) {
+                                    Spacer(modifier = Modifier.weight(1f).height(34.dp))
+                                } else {
+                                    val epoch = firstDayEpoch + (dayNum - 1)
+                                    val status = streak.dayStatuses[epoch] ?: StreakDayStatus.INACTIVE
+                                    val isFuture = epoch > uiState.todayEpochDay
+                                    val hasStamp = uiState.stamps.any { it.epochDay == epoch }
+                                    val (ringColor, bgColor) = when {
+                                        isFuture -> FocusPalette.TextMuted.copy(alpha = 0.4f) to FocusPalette.Canvas
+                                        status == StreakDayStatus.COMPLETED -> FocusPalette.Mint to FocusPalette.MintContainer
+                                        status == StreakDayStatus.FROZEN -> FocusPalette.Cyan to FocusPalette.CyanContainer
+                                        status == StreakDayStatus.REPAIRED -> FocusPalette.Gold to FocusPalette.GoldContainer
+                                        status == StreakDayStatus.OPEN_TODAY -> FocusPalette.Indigo to FocusPalette.IndigoContainer
+                                        status == StreakDayStatus.MISSED -> FocusPalette.Coral to FocusPalette.CoralContainer
+                                        else -> FocusPalette.TextMuted to FocusPalette.ElevatedSurface
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(34.dp)
+                                            .padding(horizontal = 2.dp)
+                                            .clip(CircleShape)
+                                            .background(bgColor)
+                                            .border(
+                                                width = if (epoch == uiState.todayEpochDay) 2.dp else 1.dp,
+                                                color = ringColor,
+                                                shape = CircleShape,
+                                            )
+                                            .clickable(enabled = !isFuture) {
+                                                selectedEpochDay = epoch
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = if (hasStamp) "$dayNum•" else "$dayNum",
+                                            color = ringColor,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            selectedEpochDay?.let { targetEpoch ->
+                val dayStatus = streak.dayStatuses[targetEpoch] ?: StreakDayStatus.INACTIVE
+                val dayGoalMins = uiState.recentGoals.firstOrNull { it.epochDay == targetEpoch }?.goalMinutes
+                    ?: uiState.dailyGoalMinutes
+                val dayStamps = uiState.stamps.filter { it.epochDay == targetEpoch }
+                val dateLabel = java.text.SimpleDateFormat("EEE, MMM d, yyyy", java.util.Locale.US)
+                    .format(java.util.Date(targetEpoch * FocusDefaults.MILLIS_IN_DAY))
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { selectedEpochDay = null },
+                    containerColor = FocusPalette.CardSurface,
+                    titleContentColor = FocusPalette.TextPrimary,
+                    textContentColor = FocusPalette.TextSecondary,
+                    title = { Text(dateLabel) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Streak status: ${dayStatus.name}")
+                            Text("Daily Study Goal: ${dayGoalMins}m")
+                            Text("Study Stamps captured: ${dayStamps.size}")
+                            dayStamps.take(3).forEach { s ->
+                                Text("• ${s.caption.ifBlank { "Untitled Stamp" }} (${s.filter})", color = FocusPalette.Cyan)
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { selectedEpochDay = null }) {
+                            Text("Close", color = FocusPalette.Mint)
+                        }
+                    },
+                )
             }
         }
 
@@ -348,6 +456,7 @@ private fun StampsTab(
     var selectedShape by remember { mutableStateOf(StudyStampShape.SCALLOPED) }
     var borderless by rememberSaveable { mutableStateOf(false) }
     var selectedFilter by remember { mutableStateOf(StudyStampFilter.ORIGINAL) }
+    var selectedStamp by remember { mutableStateOf<com.focus.app.core.database.entity.StudyStampEntity?>(null) }
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -451,11 +560,21 @@ private fun StampsTab(
         }
 
         items(uiState.stamps, key = { it.id }) { stamp ->
-            val thumbBitmap = remember(stamp.id) {
+            val (parsedShape, parsedBorderless) = StudyStampShape.parse(stamp.shape)
+            val stampClip = when (parsedShape) {
+                StudyStampShape.CIRCLE -> CircleShape
+                StudyStampShape.SQUARE -> androidx.compose.foundation.shape.RoundedCornerShape(6.dp)
+                StudyStampShape.TICKET -> androidx.compose.foundation.shape.CutCornerShape(10.dp)
+                StudyStampShape.SCALLOPED -> androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+            }
+            val thumbBitmap = remember(stamp.id, stamp.updatedAt) {
                 val f = viewModel.thumbFile(stamp.fileName)
                 if (f.exists()) BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() else null
             }
-            BentoCard(contentPadding = PaddingValues(14.dp)) {
+            BentoCard(
+                contentPadding = PaddingValues(14.dp),
+                modifier = Modifier.clickable { selectedStamp = stamp },
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -468,7 +587,11 @@ private fun StampsTab(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(68.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)),
+                                .clip(stampClip)
+                                .then(
+                                    if (!parsedBorderless) Modifier.border(1.5.dp, FocusPalette.GoldBorder, stampClip)
+                                    else Modifier,
+                                ),
                         )
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -490,15 +613,126 @@ private fun StampsTab(
                         )
                     }
                     StatusPillBadge(
-                        text = "Delete",
-                        accentColor = FocusPalette.Coral,
-                        containerColor = FocusPalette.CoralContainer,
-                        borderColor = FocusPalette.CoralBorder,
-                        onClick = { viewModel.deleteStamp(stamp.id) },
+                        text = "View",
+                        accentColor = FocusPalette.Cyan,
+                        containerColor = FocusPalette.CyanContainer,
+                        borderColor = FocusPalette.CyanBorder,
+                        onClick = { selectedStamp = stamp },
                     )
                 }
             }
         }
+    }
+
+    selectedStamp?.let { activeStamp ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var editCaption by remember(activeStamp.id) { mutableStateOf(activeStamp.caption) }
+        val (initShape, initBorderless) = StudyStampShape.parse(activeStamp.shape)
+        var editShape by remember(activeStamp.id) { mutableStateOf(initShape) }
+        var editBorderless by remember(activeStamp.id) { mutableStateOf(initBorderless) }
+        val fullBitmap = remember(activeStamp.id) {
+            val f = viewModel.fullFile(activeStamp.fileName)
+            if (f.exists()) BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() else null
+        }
+
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { selectedStamp = null },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Study Stamp · ${activeStamp.filter}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (fullBitmap != null) {
+                        Image(
+                            bitmap = fullBitmap,
+                            contentDescription = editCaption,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(220.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                        )
+                    }
+                    FocusTextField(
+                        value = editCaption,
+                        onValueChange = { if (it.length <= FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH) editCaption = it },
+                        label = "Caption",
+                        placeholder = "Add a reflection...",
+                        accentColor = FocusPalette.Cyan,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StudyStampShape.entries.forEach { shape ->
+                            val isSel = editShape == shape
+                            StatusPillBadge(
+                                text = shape.key,
+                                accentColor = if (isSel) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                containerColor = if (isSel) FocusPalette.Cyan else FocusPalette.ElevatedSurface,
+                                borderColor = if (isSel) FocusPalette.Cyan else FocusPalette.BorderHairline,
+                                onClick = { editShape = shape },
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "Share Stamp",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = {
+                                val fullFile = viewModel.fullFile(activeStamp.fileName)
+                                if (fullFile.exists()) {
+                                    val shareUri = androidx.core.content.FileProvider.getUriForFile(
+                                        ctx,
+                                        "${ctx.packageName}.fileprovider",
+                                        fullFile,
+                                    )
+                                    val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "image/webp"
+                                        putExtra(android.content.Intent.EXTRA_STREAM, shareUri)
+                                        putExtra(android.content.Intent.EXTRA_TEXT, editCaption.ifBlank { "My Focus Study Stamp" })
+                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    ctx.startActivity(android.content.Intent.createChooser(shareIntent, "Share Study Stamp"))
+                                }
+                            },
+                        )
+                        StatusPillBadge(
+                            text = "Delete",
+                            accentColor = FocusPalette.Coral,
+                            containerColor = FocusPalette.CoralContainer,
+                            borderColor = FocusPalette.CoralBorder,
+                            onClick = {
+                                viewModel.deleteStamp(activeStamp.id)
+                                selectedStamp = null
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateStamp(
+                            id = activeStamp.id,
+                            caption = editCaption,
+                            filter = StudyStampFilter.fromKey(activeStamp.filter),
+                            shape = editShape,
+                            borderless = editBorderless,
+                        )
+                        selectedStamp = null
+                    },
+                ) {
+                    Text("Save", color = FocusPalette.SilkAlabaster)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedStamp = null }) {
+                    Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 }
 

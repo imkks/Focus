@@ -81,9 +81,7 @@ class FocusNotificationListener : NotificationListenerService() {
             runCatching {
                 val now = System.currentTimeMillis()
                 val snapshot = focusRepository.getActiveFocusSessionSnapshot(now)
-                val activeSession = focusDao.getActiveSession()
-                val blockNotifsInSession = activeSession?.isNotificationsBlocked == true ||
-                    snapshot.isActive
+                val blockNotifsInSession = snapshot.isNotificationsBlocked
 
                 val isPkgBlocked = pkg in snapshot.blockedApps || pkg in snapshot.restrictedApps
 
@@ -122,9 +120,15 @@ class FocusNotificationListener : NotificationListenerService() {
                 if (pauseUntil != null && now < pauseUntil) return@runCatching
                 if (pkg == packageName) return@runCatching
 
-                // Step 3: 6-tier tag resolution
+                // Step 3: 6-tier tag resolution (with Gmail subText grouping key)
                 val isSystemNonLauncher = isSystemNonLauncherApp(pkg)
-                val userExactKeyTag = notificationDao.getUserTag(pkg, channelId, key)
+                val effectiveRuleKey = if (pkg == "com.google.android.gm" && !subText.isNullOrBlank()) {
+                    subText
+                } else {
+                    key
+                }
+                val userExactKeyTag = notificationDao.getUserTag(pkg, channelId, effectiveRuleKey)
+                    ?: if (effectiveRuleKey != key) notificationDao.getUserTag(pkg, channelId, key) else null
                 val userChannelTag = notificationDao.getUserTag(pkg, channelId, "")
                 val userAppTag = notificationDao.getUserTag(pkg, "", "")
                 val adminChannelTag = notificationDao.getAdminWhitelistedTag(pkg, channelId)
@@ -133,7 +137,7 @@ class FocusNotificationListener : NotificationListenerService() {
                 val resolvedTag = tagEngine.resolveSixTierTag(
                     packageName = pkg,
                     channelId = channelId,
-                    notificationKey = key,
+                    notificationKey = effectiveRuleKey,
                     notificationId = notifId,
                     isOngoing = isOngoing,
                     isSystemNonLauncherApp = isSystemNonLauncher,
@@ -148,7 +152,7 @@ class FocusNotificationListener : NotificationListenerService() {
                     NotificationCurrentTagEntity(
                         packageName = pkg,
                         channelId = channelId,
-                        notificationKey = key,
+                        notificationKey = effectiveRuleKey,
                         tag = resolvedTag,
                         createdAt = now,
                         modifiedAt = now,
@@ -180,6 +184,16 @@ class FocusNotificationListener : NotificationListenerService() {
                     )
                     cancelNotification(key)
                 }
+            }
+        }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        val key = sbn?.key ?: return
+        removeCachedIntent(key)
+        scope.launch {
+            runCatching {
+                notificationDao.markDismissed(key, System.currentTimeMillis())
             }
         }
     }

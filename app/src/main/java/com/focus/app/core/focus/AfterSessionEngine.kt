@@ -46,12 +46,26 @@ class AfterSessionEngine @Inject constructor() {
         previousTodayFocusMs: Long,
         sessionFocusMs: Long,
         dailyGoalMins: Int,
+        examName: String? = null,
     ): AfterSessionResult {
+        if (dailyGoalMins <= 0) {
+            return AfterSessionResult(
+                percentOfGoal = 0,
+                bandIndex = 21,
+                headline = "No goal for today",
+                subtext = "Set a daily focus goal in Streaks to track goal milestones.",
+                celebrationTier = CelebrationTier.NONE,
+                crossedMilestone = null,
+                sessionFocusMs = max(0L, sessionFocusMs),
+                noGoalConfigured = true,
+            )
+        }
+
         val prevMins = (max(0L, previousTodayFocusMs) / 60_000L).toInt()
         val totalMins = ((max(0L, previousTodayFocusMs) + max(0L, sessionFocusMs)) / 60_000L).toInt()
 
-        val prevPct = if (dailyGoalMins <= 0) 0 else (prevMins * 100) / dailyGoalMins
-        val pct = if (dailyGoalMins <= 0) 100 else max(1, (totalMins * 100) / dailyGoalMins)
+        val prevPct = (prevMins * 100) / dailyGoalMins
+        val pct = max(1, (totalMins * 100) / dailyGoalMins)
 
         val band = when {
             pct > 100 -> bands[0]
@@ -78,6 +92,20 @@ class AfterSessionEngine @Inject constructor() {
             else -> bands[21]
         }
 
+        val cleanExam = examName?.trim()?.takeIf { it.isNotEmpty() }
+        val resolvedHeadline = if (cleanExam != null) {
+            when (band.index) {
+                6 -> "75%+ — Ahead of the $cleanExam pack!"
+                9 -> "60%+ — Real $cleanExam momentum!"
+                11 -> "50%+ — Halfway to today's $cleanExam target!"
+                13 -> "40%+ — Outworking most $cleanExam aspirants"
+                17 -> "20%+ — $cleanExam prep underway"
+                else -> band.headline
+            }
+        } else {
+            band.headline
+        }
+
         val crossedMilestone = FocusDefaults.CONFETTI_MILESTONE_PERCENTAGES
             .lastOrNull { milestone -> prevPct < milestone && pct >= milestone }
 
@@ -90,10 +118,11 @@ class AfterSessionEngine @Inject constructor() {
         return AfterSessionResult(
             percentOfGoal = pct,
             bandIndex = band.index,
-            headline = band.headline,
+            headline = resolvedHeadline,
             subtext = band.subtext,
             celebrationTier = celebrationTier,
             crossedMilestone = if (celebrationTier == CelebrationTier.GOAL_COMPLETE) 100 else crossedMilestone,
+            sessionFocusMs = max(0L, sessionFocusMs),
         )
     }
 }

@@ -2,6 +2,7 @@ package com.focus.app.core.focus
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -26,8 +27,93 @@ class FocusAlarmReceiver : BroadcastReceiver() {
     @Inject lateinit var alarmScheduler: FocusAlarmScheduler
 
     companion object {
-        private const val ALERT_CHANNEL_ID = "focus_alerts_channel"
-        private const val ALERT_NOTIFICATION_ID = 1003
+        const val ALERT_CHANNEL_ID = "focus_alerts_channel"
+        const val ALERT_NOTIFICATION_ID = 1003
+        const val INACTIVITY_NOTIFICATION_ID = 1102
+        const val SCHEDULE_REMINDER_NOTIFICATION_ID = 505
+
+        fun cancelAlertNotifications(context: Context) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            nm.cancel(ALERT_NOTIFICATION_ID)
+            nm.cancel(INACTIVITY_NOTIFICATION_ID)
+        }
+
+        fun postAlertNotification(
+            context: Context,
+            title: String,
+            message: String,
+            notificationId: Int = ALERT_NOTIFICATION_ID,
+            resumeSessionId: Long? = null,
+        ) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                nm.getNotificationChannel(ALERT_CHANNEL_ID) == null
+            ) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        ALERT_CHANNEL_ID,
+                        "Focus Session Alerts",
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ),
+                )
+            }
+            val builder = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setAutoCancel(true)
+            if (resumeSessionId != null && resumeSessionId > 0L) {
+                val resumeIntent = Intent(context, FocusAlarmReceiver::class.java).apply {
+                    action = FocusAlarmScheduler.ACTION_FT_RESUME
+                    putExtra(FocusAlarmScheduler.EXTRA_SESSION_ID, resumeSessionId)
+                }
+                val resumePi = PendingIntent.getBroadcast(
+                    context,
+                    resumeSessionId.toInt() + 900,
+                    resumeIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                builder.addAction(0, "Resume timer", resumePi)
+            }
+            runCatching { nm.notify(notificationId, builder.build()) }
+        }
+
+        fun postFullScreenScheduleAlarm(
+            context: Context,
+            scheduleName: String,
+            scheduleId: Int,
+            alarmIntent: Intent,
+        ) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                nm.getNotificationChannel(ALERT_CHANNEL_ID) == null
+            ) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        ALERT_CHANNEL_ID,
+                        "Focus Session Alerts",
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ),
+                )
+            }
+            val fullScreenPi = PendingIntent.getActivity(
+                context,
+                9500 + scheduleId,
+                alarmIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notif = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("Focus Schedule · $scheduleName")
+                .setContentText("Slide to start your scheduled focus session")
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setFullScreenIntent(fullScreenPi, true)
+                .setAutoCancel(true)
+                .setContentIntent(fullScreenPi)
+                .build()
+            runCatching { nm.notify(7100 + scheduleId, notif) }
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -41,7 +127,7 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                         if (sessionId > 0L) {
                             val msg = focusRepository.handlePhaseAlarmTransition(sessionId)
                             if (msg != null) {
-                                postTransitionAlert(context, msg)
+                                postAlertNotification(context, "Focus", msg)
                             }
                         }
                     }
@@ -50,7 +136,13 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                         if (sessionId > 0L) {
                             val paused = focusRepository.checkAndAutoPauseForInactivity(sessionId)
                             if (paused) {
-                                postTransitionAlert(context, "Focus session auto-paused after inactivity.")
+                                postAlertNotification(
+                                    context = context,
+                                    title = "Focus Session Paused",
+                                    message = "Auto-paused after 2 hours of inactivity. Tap Resume to continue.",
+                                    notificationId = INACTIVITY_NOTIFICATION_ID,
+                                    resumeSessionId = sessionId,
+                                )
                             }
                         }
                     }
@@ -64,17 +156,42 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                         val sessionId = intent.getLongExtra(FocusAlarmScheduler.EXTRA_SESSION_ID, -1L)
                         if (sessionId > 0L) {
                             focusRepository.resumeSession(sessionId)
+                            cancelAlertNotifications(context)
                         }
+                    }
+                    FocusAlarmScheduler.ACTION_SCHEDULE_REMINDER -> {
+                        val scheduleName = intent.getStringExtra(FocusAlarmScheduler.EXTRA_SCHEDULE_NAME)
+                            ?: "Focus Schedule"
+                        postAlertNotification(
+                            context = context,
+                            title = "Upcoming Focus Session",
+                            message = "$scheduleName starts in 15 minutes.",
+                            notificationId = SCHEDULE_REMINDER_NOTIFICATION_ID,
+                        )
                     }
                     FocusAlarmScheduler.ACTION_SCHEDULE_START -> {
                         val scheduleId = intent.getLongExtra(FocusAlarmScheduler.EXTRA_SCHEDULE_ID, -1L)
+                        val scheduleName = intent.getStringExtra(FocusAlarmScheduler.EXTRA_SCHEDULE_NAME)
+                            ?: "Scheduled Focus"
                         val durationMs = intent.getLongExtra(FocusAlarmScheduler.EXTRA_DURATION_MS, 0L)
                         if (scheduleId > 0L) {
-                            focusRepository.startSessionFromConfig(
-                                scheduleId = scheduleId,
-                                overrideDurationMs = if (durationMs > 0L) durationMs else null,
-                            )
-                            postTransitionAlert(context, "Focus Schedule started.")
+                            val schedule = focusDao.getScheduleById(scheduleId)
+                            if (schedule?.alarmEnabled == true) {
+                                val alarmIntent = com.focus.app.feature.focus.C68AlarmActivity.createIntent(
+                                    context = context,
+                                    scheduleId = scheduleId,
+                                    scheduleName = schedule.name,
+                                    durationMs = if (durationMs > 0L) durationMs else schedule.durationMinutes * 60_000L,
+                                )
+                                postFullScreenScheduleAlarm(context, schedule.name, scheduleId.toInt(), alarmIntent)
+                                runCatching { context.startActivity(alarmIntent) }
+                            } else {
+                                focusRepository.startSessionFromConfig(
+                                    scheduleId = scheduleId,
+                                    overrideDurationMs = if (durationMs > 0L) durationMs else null,
+                                )
+                                postAlertNotification(context, "Focus", "$scheduleName started.")
+                            }
                         }
                     }
                     FocusAlarmScheduler.ACTION_SCHEDULE_END -> {
@@ -82,7 +199,7 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                         val active = focusRepository.getActiveSession()
                         if (active != null && (scheduleId <= 0L || active.scheduleId == scheduleId)) {
                             focusRepository.endSession(active.id, markDeleted = false)
-                            postTransitionAlert(context, "Focus Schedule completed!")
+                            postAlertNotification(context, "Focus", "Focus Schedule completed!")
                         }
                         if (scheduleId > 0L) {
                             val schedule = focusDao.getScheduleById(scheduleId)
@@ -96,27 +213,5 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
-    }
-
-    private fun postTransitionAlert(context: Context, message: String) {
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            nm.getNotificationChannel(ALERT_CHANNEL_ID) == null
-        ) {
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    ALERT_CHANNEL_ID,
-                    "Focus Session Alerts",
-                    NotificationManager.IMPORTANCE_HIGH,
-                ),
-            )
-        }
-        val notification = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Focus")
-            .setContentText(message)
-            .setAutoCancel(true)
-            .build()
-        runCatching { nm.notify(ALERT_NOTIFICATION_ID, notification) }
     }
 }

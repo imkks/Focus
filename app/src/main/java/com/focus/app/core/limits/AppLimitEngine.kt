@@ -80,10 +80,11 @@ class AppLimitEngine @Inject constructor(
         now: Long,
         nextMidnightMs: Long,
         regaCooldownExpiryMs: Long,
-        showLrRegaOverlay: Boolean = false,
+        showLrRegaOverlay: Boolean = true,
         queryTodayUsageMs: suspend () -> Pair<Long, Long>, // (todayUsageMs, recent30MinUsageMs)
         queryUsageSinceMs: suspend (sinceTs: Long) -> Long,
         onUpdateSnoozeExpiry: suspend (newExpiryMs: Long) -> Unit,
+        queryRecent20And10UsageMs: (suspend () -> Pair<Long, Long>)? = null,
     ): OverlayDecision {
         if (!limit.enabled || isPaused(limit, now)) {
             return OverlayDecision(OverlayAction.DO_NOTHING, appId = limit.appId)
@@ -112,6 +113,7 @@ class AppLimitEngine @Inject constructor(
                 queryTodayUsageMs = queryTodayUsageMs,
                 queryUsageSinceMs = queryUsageSinceMs,
                 onUpdateSnoozeExpiry = onUpdateSnoozeExpiry,
+                queryRecent20And10UsageMs = queryRecent20And10UsageMs,
             )
         }
 
@@ -126,6 +128,7 @@ class AppLimitEngine @Inject constructor(
                 showLrRegaOverlay = showLrRegaOverlay,
                 precomputedToday = null,
                 queryTodayUsageMs = queryTodayUsageMs,
+                queryRecent20And10UsageMs = queryRecent20And10UsageMs,
             )
         }
 
@@ -139,6 +142,7 @@ class AppLimitEngine @Inject constructor(
             queryTodayUsageMs = queryTodayUsageMs,
             queryUsageSinceMs = queryUsageSinceMs,
             onUpdateSnoozeExpiry = onUpdateSnoozeExpiry,
+            queryRecent20And10UsageMs = queryRecent20And10UsageMs,
         )
     }
 
@@ -152,6 +156,7 @@ class AppLimitEngine @Inject constructor(
         queryTodayUsageMs: suspend () -> Pair<Long, Long>,
         queryUsageSinceMs: suspend (sinceTs: Long) -> Long,
         onUpdateSnoozeExpiry: suspend (newExpiryMs: Long) -> Unit,
+        queryRecent20And10UsageMs: (suspend () -> Pair<Long, Long>)? = null,
     ): OverlayDecision {
         val snoozeStart = limit.snoozeStartTime
         val snoozeSelected = limit.snoozeSelectedTimeMs
@@ -164,6 +169,7 @@ class AppLimitEngine @Inject constructor(
                 showLrRegaOverlay = showLrRegaOverlay,
                 precomputedToday = precomputedToday,
                 queryTodayUsageMs = queryTodayUsageMs,
+                queryRecent20And10UsageMs = queryRecent20And10UsageMs,
             )
         }
 
@@ -182,6 +188,7 @@ class AppLimitEngine @Inject constructor(
                 showLrRegaOverlay = showLrRegaOverlay,
                 precomputedToday = precomputedToday,
                 queryTodayUsageMs = queryTodayUsageMs,
+                queryRecent20And10UsageMs = queryRecent20And10UsageMs,
             )
         } else {
             onUpdateSnoozeExpiry(min(nextMidnightMs, now + max(0L, snoozeSelected - usageSinceSnoozeMs)))
@@ -197,14 +204,18 @@ class AppLimitEngine @Inject constructor(
         showLrRegaOverlay: Boolean,
         precomputedToday: Pair<Long, Long>?,
         queryTodayUsageMs: suspend () -> Pair<Long, Long>,
+        queryRecent20And10UsageMs: (suspend () -> Pair<Long, Long>)? = null,
     ): OverlayDecision {
         val (todayUsageMs, recent30Ms) = precomputedToday ?: queryTodayUsageMs()
+        val (recent20Ms, recent10Ms) = queryRecent20And10UsageMs?.invoke() ?: Pair(recent30Ms, recent30Ms)
         val rawWaitSecs = doomScrollEngine.computeWaitTimeSecs(
             todayUsageMs = todayUsageMs,
             recent30MinUsageMs = recent30Ms,
             appLimitMins = limit.appLimitMins,
             now = now,
             regaCooldownExpiryMs = regaCooldownExpiryMs,
+            recent20MinUsageMs = recent20Ms,
+            recent10MinUsageMs = recent10Ms,
         )
         val openWaitTime = if (isFirstOverlay) 0 else rawWaitSecs
         val limitLeftMs = (limit.appLimitMins * 60_000L) - todayUsageMs

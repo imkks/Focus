@@ -152,15 +152,45 @@ class StudyStampPipeline @Inject constructor(
         return out
     }
 
+    suspend fun updateStampMeta(
+        id: String,
+        caption: String,
+        filter: StudyStampFilter,
+        shape: StudyStampShape,
+        borderless: Boolean,
+    ): StudyStampEntity? = withContext(Dispatchers.IO) {
+        val existing = growthDao.getStampById(id) ?: return@withContext null
+        val updated = existing.copy(
+            caption = StudyStampRules.sanitizeCaption(caption),
+            filter = filter.key,
+            shape = shape.formatValue(borderless),
+            updatedAt = System.currentTimeMillis(),
+        )
+        growthDao.upsertStamp(updated)
+        updated
+    }
+
     private fun rotateIfNeeded(bitmap: Bitmap, orientation: Int): Bitmap {
-        val degrees = when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> 0f
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> {
+                matrix.setRotate(180f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.setRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.setRotate(-90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(270f)
+            else -> return bitmap
         }
-        if (degrees == 0f) return bitmap
-        val matrix = Matrix().apply { postRotate(degrees) }
         return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
     }
 

@@ -8,7 +8,10 @@ import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.dao.FocusDao
 import com.focus.app.core.database.dao.GrowthDao
 import com.focus.app.core.database.dao.NotificationDao
+import com.focus.app.core.database.dao.UsageDao
 import com.focus.app.core.focus.FocusAlarmScheduler
+import com.focus.app.core.notifications.DailyNotificationSendWorker
+import com.focus.app.core.stamps.StudyStampPipeline
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +31,8 @@ class LocalBackupManager @Inject constructor(
     private val focusDao: FocusDao,
     private val growthDao: GrowthDao,
     private val notificationDao: NotificationDao,
+    private val usageDao: UsageDao,
+    private val stampPipeline: StudyStampPipeline,
     private val alarmScheduler: FocusAlarmScheduler,
     private val prefs: SharedPreferences,
     private val gson: Gson,
@@ -50,15 +55,38 @@ class LocalBackupManager @Inject constructor(
         val focusAllowed = focusDao.getAllowedApps()
         val focusRestrictions = focusDao.getAllEnabledRestrictions()
         val focusSchedules = focusDao.getActiveSchedules()
+        val focusSessions = focusDao.getAllSessions()
+        val focusEvents = focusDao.getAllEvents()
+        val focusStats = focusDao.getAllSessionStats()
         val goals = growthDao.getGoalsInRange(0L, Long.MAX_VALUE)
+        val stamps = growthDao.getAllActiveStamps()
         val notifTags = notificationDao.getAllUserTags()
+        val totalUsage = usageDao.getAllTotalUsage()
+        val beforeUsage = usageDao.getAllBeforeRegainUsage()
+        val userCategories = usageDao.getAllUserCategories()
 
+        val uiPrefs = context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
         val onboarding = OnboardingProfileBackup(
             selectedExamId = prefs.getString(KEY_OB_EXAM_ID, "").orEmpty(),
             selectedExamName = prefs.getString(KEY_OB_EXAM_NAME, "").orEmpty(),
             screenBucketKey = prefs.getString(KEY_OB_SCREEN_BUCKET, "h3_6").orEmpty(),
             dailyGoalMins = focusCfg?.dailyStudyGoalMins ?: 120,
+            selectedSanctuaryTheme = uiPrefs.getString("selected_sanctuary_theme", "nocturnal_aurora").orEmpty(),
+            nbScheduleSlotsCsv = uiPrefs.getString(DailyNotificationSendWorker.KEY_NB_SCHEDULE_SLOTS, "").orEmpty(),
+            streakRemindersEnabled = uiPrefs.getBoolean("streak_reminders_enabled", true),
         )
+
+        val attachments = linkedMapOf<String, ByteArray>()
+        stamps.forEach { stamp ->
+            val fullFile = stampPipeline.fullImageFile(stamp.fileName)
+            if (fullFile.exists()) {
+                attachments["study_snaps/${stamp.fileName}"] = fullFile.readBytes()
+            }
+            val thumbFile = stampPipeline.thumbImageFile(stamp.fileName)
+            if (thumbFile.exists()) {
+                attachments["study_snaps/thumbs/${stamp.fileName}"] = thumbFile.readBytes()
+            }
+        }
 
         val payload = FocusBackupPayload(
             appLimits = limits,
@@ -71,26 +99,34 @@ class LocalBackupManager @Inject constructor(
             focusAllowedApps = focusAllowed,
             focusRestrictions = focusRestrictions,
             focusSchedules = focusSchedules,
+            focusSessions = focusSessions,
+            focusEvents = focusEvents,
+            focusSessionStats = focusStats,
             dailyStudyGoals = goals,
+            studyStamps = stamps,
             notificationUserTags = notifTags,
+            userTotalUsage = totalUsage,
+            beforeRegainUsage = beforeUsage,
+            userAppCategories = userCategories,
             onboardingProfile = onboarding,
         )
 
         val json = gson.toJson(payload)
-        val zipBytes = BackupZipCodec.encodeBackupZip(json)
+        val zipBytes = BackupZipCodec.encodeBackupZip(json, attachments)
         context.contentResolver.openOutputStream(uri)?.use { out ->
             out.write(zipBytes)
         } ?: error("Unable to open output stream for backup URI")
 
-        limits.size + domains.size + focusSchedules.size + goals.size + notifTags.size
+        limits.size + domains.size + focusSchedules.size + focusSessions.size +
+            stamps.size + goals.size + notifTags.size
     }
 
     suspend fun importFromUri(uri: Uri): Int = withContext(Dispatchers.IO) {
         val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
             ?: error("Unable to read backup URI")
 
-        val json = BackupZipCodec.decodeBackupZip(rawBytes)
-            ?: rawBytes.toString(Charsets.UTF_8)
+        val decoded = BackupZipCodec.decodeBackupArchive(rawBytes)
+        val json = decoded?.jsonPayload ?: rawBytes.toString(Charsets.UTF_8)
         val payload = gson.fromJson(json, FocusBackupPayload::class.java)
             ?: error("Invalid backup payload")
 
@@ -104,11 +140,39 @@ class LocalBackupManager @Inject constructor(
         payload.focusAllowedApps.forEach { focusDao.upsertAllowedApp(it) }
         payload.focusRestrictions.forEach { focusDao.upsertRestriction(it) }
         payload.focusSchedules.forEach { focusDao.insertSchedule(it) }
+        if (payload.focusSessions.isNotEmpty()) {
+            focusDao.insertSessions(payload.focusSessions)
+        }
+        if (payload.focusEvents.isNotEmpty()) {
+            focusDao.insertEvents(payload.focusEvents)
+        }
+        if (payload.focusSessionStats.isNotEmpty()) {
+            focusDao.insertSessionStatsList(payload.focusSessionStats)
+        }
         if (payload.dailyStudyGoals.isNotEmpty()) {
             growthDao.upsertGoals(payload.dailyStudyGoals)
         }
+        val attachments = decoded?.attachmentsByPath.orEmpty()
+        payload.studyStamps.forEach { stamp ->
+            attachments["study_snaps/${stamp.fileName}"]?.let { bytes ->
+                stampPipeline.fullImageFile(stamp.fileName).writeBytes(bytes)
+            }
+            attachments["study_snaps/thumbs/${stamp.fileName}"]?.let { bytes ->
+                stampPipeline.thumbImageFile(stamp.fileName).writeBytes(bytes)
+            }
+            growthDao.upsertStamp(stamp)
+        }
         if (payload.notificationUserTags.isNotEmpty()) {
             notificationDao.upsertUserTags(payload.notificationUserTags)
+        }
+        if (payload.userTotalUsage.isNotEmpty()) {
+            usageDao.upsertTotalUsageList(payload.userTotalUsage)
+        }
+        if (payload.beforeRegainUsage.isNotEmpty()) {
+            usageDao.upsertBeforeRegainUsageList(payload.beforeRegainUsage)
+        }
+        if (payload.userAppCategories.isNotEmpty()) {
+            usageDao.upsertUserCategories(payload.userAppCategories)
         }
         payload.onboardingProfile?.let { ob ->
             prefs.edit()
@@ -116,9 +180,17 @@ class LocalBackupManager @Inject constructor(
                 .putString(KEY_OB_EXAM_NAME, ob.selectedExamName)
                 .putString(KEY_OB_SCREEN_BUCKET, ob.screenBucketKey)
                 .apply()
+            val uiPrefs = context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
+            uiPrefs.edit()
+                .putString("selected_sanctuary_theme", ob.selectedSanctuaryTheme.ifBlank { "nocturnal_aurora" })
+                .putString(DailyNotificationSendWorker.KEY_NB_SCHEDULE_SLOTS, ob.nbScheduleSlotsCsv)
+                .putBoolean("streak_reminders_enabled", ob.streakRemindersEnabled)
+                .apply()
         }
 
         alarmScheduler.rescheduleAll()
-        payload.appLimits.size + payload.blockedDomains.size + payload.focusSchedules.size + payload.dailyStudyGoals.size
+        DailyNotificationSendWorker.scheduleExactNext(context)
+        payload.appLimits.size + payload.blockedDomains.size + payload.focusSchedules.size +
+            payload.focusSessions.size + payload.studyStamps.size + payload.dailyStudyGoals.size
     }
 }

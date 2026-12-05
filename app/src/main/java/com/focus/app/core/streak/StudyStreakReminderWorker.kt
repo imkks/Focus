@@ -63,10 +63,16 @@ class StudyStreakReminderWorker @AssistedInject constructor(
         }
 
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        if (hour < 18) return Result.success()
+        if (hour !in 21..23) return Result.success()
 
         val now = System.currentTimeMillis()
         val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now))
+        if (prefs.getString("last_streak_reminder_day", null) == todayKey) {
+            return Result.success()
+        }
+        if (focusDao.getActiveSession() != null) {
+            return Result.success()
+        }
         val todayFocusMs = focusDao.getTotalNetFocusForDate(todayKey)
         if (todayFocusMs >= FocusDefaults.STREAK_MIN_SESSION_MS) {
             return Result.success()
@@ -86,6 +92,7 @@ class StudyStreakReminderWorker @AssistedInject constructor(
         val streak = streakEngine.computeStreak(summaries, todayEpoch).currentStreak
         if (streak <= 0) return Result.success()
 
+        prefs.edit().putString("last_streak_reminder_day", todayKey).apply()
         postReminder(streak)
         return Result.success()
     }

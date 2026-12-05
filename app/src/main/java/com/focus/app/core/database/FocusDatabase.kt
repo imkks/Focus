@@ -105,7 +105,7 @@ import com.focus.app.core.database.entity.WebsiteMetaDataEntity
         NotificationHistoryEntity::class,
         NotificationCurrentTagEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class FocusDatabase : RoomDatabase() {

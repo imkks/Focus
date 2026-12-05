@@ -14,6 +14,7 @@ data class ActiveFocusSessionSnapshot(
     val isOnBreak: Boolean = false,
     val isPaused: Boolean = false,
     val isLauncherBlocked: Boolean = false,
+    val isNotificationsBlocked: Boolean = false,
     val blockedApps: Set<String> = emptySet(),
     val restrictedApps: Set<String> = emptySet(),
 )
@@ -29,7 +30,9 @@ class OverlayDecisionEngine @Inject constructor(
 
     fun isWhitelistedClass(className: String): Boolean {
         if (className.isBlank()) return false
-        return className in FocusDefaults.OVERLAY_WHITELIST_CLASS_NAMES
+        if (className in FocusDefaults.OVERLAY_WHITELIST_CLASS_NAMES) return true
+        val lower = className.lowercase(Locale.ROOT)
+        return FocusDefaults.SETTINGS_APP_LOCK_TOKENS.any { lower.contains(it) }
     }
 
     fun isUnsupportedApp(appId: String): Boolean {
@@ -69,13 +72,15 @@ class OverlayDecisionEngine @Inject constructor(
         queryTodayUsageMs: suspend () -> Pair<Long, Long>,
         queryUsageSinceMs: suspend (sinceTs: Long) -> Long,
         onUpdateSnoozeExpiry: suspend (newExpiryMs: Long) -> Unit,
+        showLrRegaOverlay: Boolean = true,
+        queryRecent20And10UsageMs: (suspend () -> Pair<Long, Long>)? = null,
     ): OverlayDecision {
         // 1. Global Pause
         if (isGlobalPaused || isUnsupportedApp(appId)) {
             return OverlayDecision(OverlayAction.DO_NOTHING, appId = appId)
         }
 
-        // 2. Whitelisted Activity Class
+        // 2. Whitelisted Activity Class & System Biometric/App-Lock screens
         if (isWhitelistedClass(className)) {
             return if (focusSession.isActive && appId != ownPkg) {
                 OverlayDecision(OverlayAction.MINIMIZE_FT_OVERLAY, appId = appId)
@@ -88,6 +93,9 @@ class OverlayDecisionEngine @Inject constructor(
 
         // 3. Active Focus / Schedule session
         if (focusSession.isActive) {
+            if (appId == ownPkg) {
+                return OverlayDecision(OverlayAction.HIDE_FT_OVERLAY, appId = appId)
+            }
             val isLauncherBlockedForPkg = isLauncherOrRecentsBlocked(
                 appId = appId,
                 className = className,
@@ -139,10 +147,11 @@ class OverlayDecisionEngine @Inject constructor(
                 now = now,
                 nextMidnightMs = nextMidnightMs,
                 regaCooldownExpiryMs = regaCooldownExpiryMs,
-                showLrRegaOverlay = false,
+                showLrRegaOverlay = showLrRegaOverlay,
                 queryTodayUsageMs = queryTodayUsageMs,
                 queryUsageSinceMs = queryUsageSinceMs,
                 onUpdateSnoozeExpiry = onUpdateSnoozeExpiry,
+                queryRecent20And10UsageMs = queryRecent20And10UsageMs,
             )
         }
 

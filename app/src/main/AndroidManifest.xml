@@ -12,6 +12,7 @@
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -172,6 +173,35 @@
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
             android:resizeableActivity="false" />
+
+        <activity
+            android:name=".feature.focus.C68AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <activity
+            android:name=".feature.blocking.PMTagOverlayActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance" />
+
+        <service
+            android:name=".feature.limits.ActiveBlocksFloatingButtonService"
+            android:enabled="true"
+            android:exported="false" />
+
+        <service
+            android:name=".feature.focus.FTOverlayService"
+            android:enabled="true"
+            android:exported="false" />
+
+        <service
+            android:name=".feature.blocking.PMFloatingButtonService"
+            android:enabled="true"
+            android:exported="false" />
 
         <activity
             android:name=".feature.permissions.PermissionStepsOverlayActivity"
@@ -350,6 +380,16 @@
         </receiver>
 
         <!-- Disable WorkManager default initializer since FocusApplication provides HiltWorkerFactory -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

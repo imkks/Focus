@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -70,6 +71,8 @@ fun SchedulesScreen(
     modifier: Modifier = Modifier,
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
+    var editingSchedule by remember { mutableStateOf<com.focus.app.core.database.entity.FocusScheduleConfigEntity?>(null) }
+    var deletingSchedule by remember { mutableStateOf<com.focus.app.core.database.entity.FocusScheduleConfigEntity?>(null) }
 
     Box(
         modifier = modifier
@@ -303,7 +306,7 @@ fun SchedulesScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "${schedule.durationMinutes}m · ${schedule.scheduleType}",
+                                text = "${schedule.emoji} ${schedule.durationMinutes}m · ${schedule.scheduleType}",
                                 color = FocusPalette.TextMuted,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
@@ -313,12 +316,20 @@ fun SchedulesScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "Edit schedule",
+                                    tint = FocusPalette.TextSecondary,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clickable { editingSchedule = schedule },
+                                )
+                                Icon(
                                     imageVector = Icons.Rounded.DeleteOutline,
                                     contentDescription = "Delete schedule",
                                     tint = FocusPalette.TextMuted,
                                     modifier = Modifier
                                         .size(20.dp)
-                                        .clickable { viewModel.deleteSchedule(schedule.id) },
+                                        .clickable { deletingSchedule = schedule },
                                 )
                                 StatusPillBadge(
                                     text = "Start now",
@@ -326,7 +337,7 @@ fun SchedulesScreen(
                                     containerColor = FocusPalette.MintContainer,
                                     borderColor = FocusPalette.MintBorder,
                                     leadingIcon = Icons.Rounded.PlayArrow,
-                                    onClick = { viewModel.startSession() },
+                                    onClick = { viewModel.startSession(schedule.id) },
                                 )
                             }
                         }
@@ -366,10 +377,14 @@ fun SchedulesScreen(
         }
     }
 
-    if (showCreateDialog) {
-        CreateScheduleDialog(
-            onDismiss = { showCreateDialog = false },
-            onCreate = { name, type, startMins, durationMins, daysCsv, strict, blockLauncher ->
+    if (showCreateDialog || editingSchedule != null) {
+        CreateOrEditScheduleDialog(
+            initial = editingSchedule,
+            onDismiss = {
+                showCreateDialog = false
+                editingSchedule = null
+            },
+            onSave = { name, type, startMins, durationMins, daysCsv, strict, blockLauncher, colorHex, emoji, breakMins, breaksAllowed, alarmEnabled ->
                 viewModel.createSchedule(
                     name = name,
                     scheduleType = type,
@@ -378,8 +393,53 @@ fun SchedulesScreen(
                     daysCsv = daysCsv,
                     isStrictMode = strict,
                     isLauncherBlocked = blockLauncher,
+                    scheduleId = editingSchedule?.id ?: 0L,
+                    colorHex = colorHex,
+                    emoji = emoji,
+                    breakDurationMs = breakMins * 60_000L,
+                    breaksAllowed = breaksAllowed,
+                    alarmEnabled = alarmEnabled,
                 )
                 showCreateDialog = false
+                editingSchedule = null
+            },
+        )
+    }
+
+    deletingSchedule?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deletingSchedule = null },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Remove ${target.emoji} ${target.name}?") },
+            text = {
+                Text("Skip just today's occurrence (keeps your streak intact), or permanently delete this schedule.")
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            viewModel.skipScheduleToday(target.id)
+                            deletingSchedule = null
+                        },
+                    ) {
+                        Text("Skip Today", color = FocusPalette.Cyan)
+                    }
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteSchedule(target.id)
+                            deletingSchedule = null
+                        },
+                    ) {
+                        Text("Delete All", color = FocusPalette.Coral)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingSchedule = null }) {
+                    Text("Cancel", color = FocusPalette.TextSecondary)
+                }
             },
         )
     }
@@ -387,25 +447,44 @@ fun SchedulesScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CreateScheduleDialog(
+private fun CreateOrEditScheduleDialog(
+    initial: com.focus.app.core.database.entity.FocusScheduleConfigEntity? = null,
     onDismiss: () -> Unit,
-    onCreate: (String, ScheduleType, Int, Int, String, Boolean, Boolean) -> Unit,
+    onSave: (String, ScheduleType, Int, Int, String, Boolean, Boolean, String, String, Int, Int, Boolean) -> Unit,
 ) {
-    var name by remember { mutableStateOf("Morning Deep Work") }
-    var scheduleType by remember { mutableStateOf(ScheduleType.REPEAT) }
-    var startHour by remember { mutableIntStateOf(9) }
-    var startMin by remember { mutableIntStateOf(0) }
-    var durationMins by remember { mutableIntStateOf(60) }
-    var daysCsv by remember { mutableStateOf("1,2,3,4,5") }
-    var strictMode by remember { mutableStateOf(true) }
-    var blockLauncher by remember { mutableStateOf(true) }
+    var name by remember { mutableStateOf(initial?.name ?: "Morning Deep Work") }
+    var scheduleType by remember { mutableStateOf(initial?.let { ScheduleType.valueOf(it.scheduleType) } ?: ScheduleType.REPEAT) }
+    var startHour by remember { mutableIntStateOf((initial?.startMinutesOfDay ?: 540) / 60) }
+    var startMin by remember { mutableIntStateOf((initial?.startMinutesOfDay ?: 540) % 60) }
+    var durationMins by remember { mutableIntStateOf(initial?.durationMinutes ?: 60) }
+    var selectedDays by remember {
+        mutableStateOf(
+            (initial?.daysCsv ?: "1,2,3,4,5")
+                .split(',')
+                .mapNotNull { it.trim().toIntOrNull() }
+                .filter { it in 1..7 }
+                .toSet()
+                .ifEmpty { setOf(1, 2, 3, 4, 5) },
+        )
+    }
+    var strictMode by remember { mutableStateOf(initial?.isStrictMode ?: true) }
+    var blockLauncher by remember { mutableStateOf(initial?.isLauncherBlocked ?: true) }
+    var selectedColor by remember { mutableStateOf(initial?.colorHex ?: "#818CF8") }
+    var selectedEmoji by remember { mutableStateOf(initial?.emoji ?: "\uD83D\uDCDA") }
+    var breakMins by remember { mutableIntStateOf(((initial?.breakDurationMs ?: 300_000L) / 60_000L).toInt().coerceIn(1, 30)) }
+    var breaksAllowed by remember { mutableIntStateOf(initial?.breaksAllowed ?: 1) }
+    var alarmEnabled by remember { mutableStateOf(initial?.alarmEnabled ?: true) }
+
+    val dayLabels = listOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
+    val emojiOptions = listOf("\uD83D\uDCDA", "\uD83D\uDCBB", "\u270D\uFE0F", "\uD83E\uDDE0", "\uD83C\uDFAF", "\uD83D\uDD2C")
+    val colorOptions = listOf("#818CF8", "#34D399", "#22D3EE", "#FBBF24", "#FB7185")
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FocusPalette.CardSurface,
         titleContentColor = FocusPalette.TextPrimary,
         textContentColor = FocusPalette.TextSecondary,
-        title = { Text("Create Focus Schedule") },
+        title = { Text(if (initial == null) "Create Focus Schedule" else "Edit Schedule") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -420,6 +499,37 @@ private fun CreateScheduleDialog(
                         unfocusedTextColor = FocusPalette.TextPrimary,
                     ),
                 )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    emojiOptions.forEach { emoji ->
+                        val active = emoji == selectedEmoji
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (active) FocusPalette.IndigoContainer else FocusPalette.ElevatedSurface,
+                            border = BorderStroke(1.dp, if (active) FocusPalette.Indigo else FocusPalette.BorderHairline),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { selectedEmoji = emoji },
+                        ) {
+                            Text(emoji, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                        }
+                    }
+                    colorOptions.forEach { hex ->
+                        val active = hex == selectedColor
+                        val tint = runCatching { androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex)) }
+                            .getOrDefault(FocusPalette.Indigo)
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(tint)
+                                .then(
+                                    if (active) Modifier.border(2.dp, FocusPalette.TextPrimary, androidx.compose.foundation.shape.CircleShape)
+                                    else Modifier,
+                                )
+                                .clickable { selectedColor = hex },
+                        )
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ScheduleType.entries.forEach { t ->
                         val selected = scheduleType == t
@@ -455,12 +565,48 @@ private fun CreateScheduleDialog(
                         singleLine = true,
                     )
                 }
-                OutlinedTextField(
-                    value = daysCsv,
-                    onValueChange = { daysCsv = it },
-                    label = { Text("Days (1=Mon..7=Sun)") },
-                    singleLine = true,
-                )
+                if (scheduleType == ScheduleType.REPEAT) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        dayLabels.forEach { (dayNum, label) ->
+                            val isSelected = selectedDays.contains(dayNum)
+                            Surface(
+                                shape = androidx.compose.foundation.shape.CircleShape,
+                                color = if (isSelected) FocusPalette.Indigo else FocusPalette.ElevatedSurface,
+                                border = BorderStroke(1.dp, if (isSelected) FocusPalette.Indigo else FocusPalette.BorderHairline),
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .clickable {
+                                        val next = if (isSelected && selectedDays.size > 1) selectedDays - dayNum else selectedDays + dayNum
+                                        selectedDays = next
+                                    },
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = label,
+                                        color = if (isSelected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Breaks ($breaksAllowed × ${breakMins}m)", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = { breaksAllowed = (breaksAllowed - 1).coerceAtLeast(0) }) { Text("-Cnt") }
+                        TextButton(onClick = { breaksAllowed = (breaksAllowed + 1).coerceAtMost(10) }) { Text("+Cnt") }
+                        TextButton(onClick = { breakMins = (breakMins + 5).let { if (it > 20) 5 else it } }) { Text("${breakMins}m") }
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -477,19 +623,32 @@ private fun CreateScheduleDialog(
                     Text("Block Launcher", color = FocusPalette.TextPrimary)
                     NocturnalSwitch(checked = blockLauncher, onCheckedChange = { blockLauncher = it }, accentColor = FocusPalette.Indigo)
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Pre-start Alarm", color = FocusPalette.TextPrimary)
+                    NocturnalSwitch(checked = alarmEnabled, onCheckedChange = { alarmEnabled = it }, accentColor = FocusPalette.Mint)
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    onCreate(
+                    onSave(
                         name,
                         scheduleType,
                         startHour * 60 + startMin,
                         durationMins,
-                        daysCsv,
+                        selectedDays.sorted().joinToString(","),
                         strictMode,
                         blockLauncher,
+                        selectedColor,
+                        selectedEmoji,
+                        breakMins,
+                        breaksAllowed,
+                        alarmEnabled,
                     )
                 },
                 colors = ButtonDefaults.buttonColors(

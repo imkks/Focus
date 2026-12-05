@@ -104,6 +104,12 @@ interface FocusDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSessionStats(stats: List<FocusTimerSessionStatsEntity>)
 
+    @Query("DELETE FROM focus_timer_session_stats WHERE session_id = :sessionId")
+    suspend fun deleteSessionStatsForSession(sessionId: Long)
+
+    @Query("UPDATE focus_timer_session SET notes = :notes WHERE id = :sessionId")
+    suspend fun updateSessionNotes(sessionId: Long, notes: String)
+
     @Query("SELECT * FROM focus_timer_session_stats WHERE date_key = :dateKey")
     suspend fun getStatsForDate(dateKey: String): List<FocusTimerSessionStatsEntity>
 
@@ -115,6 +121,12 @@ interface FocusDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSessionAppUsages(usages: List<FocusTimerSessionAppUsageEntity>)
+
+    @Query("DELETE FROM focus_timer_session_app_usage WHERE session_id = :sessionId")
+    suspend fun deleteSessionAppUsageForSession(sessionId: Long)
+
+    @Query("SELECT * FROM focus_timer_session_app_usage WHERE session_id = :sessionId ORDER BY usage_ms DESC")
+    suspend fun getSessionAppUsages(sessionId: Long): List<FocusTimerSessionAppUsageEntity>
 
     // --- Music ---
 
@@ -155,4 +167,22 @@ interface FocusDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDeleteEntry(entry: FocusScheduleDeleteEntryEntity)
+
+    @Query("SELECT * FROM focus_timer_session")
+    suspend fun getAllSessions(): List<FocusTimerSessionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSessions(sessions: List<FocusTimerSessionEntity>)
+
+    @Query("SELECT * FROM focus_timer_events")
+    suspend fun getAllEvents(): List<FocusTimerEventEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEvents(events: List<FocusTimerEventEntity>)
+
+    @Query("SELECT * FROM focus_timer_session_stats")
+    suspend fun getAllSessionStats(): List<FocusTimerSessionStatsEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertSessionStatsList(stats: List<FocusTimerSessionStatsEntity>)
 }

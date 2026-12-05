@@ -90,9 +90,17 @@ class LimitsViewModel @Inject constructor(
         limitMins: Int,
         difficulty: AppLimitDifficulty,
         strictMode: Boolean,
+        strictDurationDays: Int? = null,
     ) {
         viewModelScope.launch {
-            limitRepository.saveLimit(appId, limitMins.coerceAtLeast(1), difficulty, strictMode)
+            limitRepository.saveLimit(
+                appId = appId,
+                limitMins = limitMins.coerceAtLeast(1),
+                difficulty = difficulty,
+                strictMode = strictMode,
+                strictDurationDays = strictDurationDays,
+            )
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
             if (!monitorStateHolder.isMonitorServiceRunning) {
                 runCatching { FocusMonitorService.start(context) }
                 isMonitorRunningFlow.value = true
@@ -100,11 +108,11 @@ class LimitsViewModel @Inject constructor(
         }
     }
 
-    fun togglePause(appId: String, currentlyPaused: Boolean) {
+    fun togglePause(appId: String, currentlyPaused: Boolean, pauseDurationMs: Long? = 30 * 60_000L) {
         viewModelScope.launch {
             limitRepository.togglePaused(
                 appId = appId,
-                pauseDurationMs = if (currentlyPaused) null else 30 * 60_000L,
+                pauseDurationMs = if (currentlyPaused) null else pauseDurationMs,
             )
         }
     }

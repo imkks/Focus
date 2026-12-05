@@ -206,6 +206,7 @@ class FTOverlayActivity : ComponentActivity() {
                         onClick = { returnToFocusApp() },
                     )
                     if (!isStrict && activeSessionId > 0L) {
+                        var showEndConfirm by remember { mutableStateOf(false) }
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "End Focus Session",
@@ -213,14 +214,39 @@ class FTOverlayActivity : ComponentActivity() {
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    lifecycleScope.launch {
-                                        focusRepository.endSession(activeSessionId, markDeleted = false)
-                                        finish()
-                                    }
-                                }
+                                .clickable { showEndConfirm = true }
                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                         )
+                        if (showEndConfirm) {
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { showEndConfirm = false },
+                                containerColor = FocusPalette.CardSurface,
+                                titleContentColor = FocusPalette.TextPrimary,
+                                textContentColor = FocusPalette.TextSecondary,
+                                title = { Text("End Focus Session?") },
+                                text = {
+                                    Text("You'll lose your active focus momentum and streak if you stop focusing early.")
+                                },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(
+                                        onClick = {
+                                            showEndConfirm = false
+                                            lifecycleScope.launch {
+                                                focusRepository.endSession(activeSessionId, markDeleted = false)
+                                                finish()
+                                            }
+                                        },
+                                    ) {
+                                        Text("End Session", color = FocusPalette.Coral)
+                                    }
+                                },
+                                dismissButton = {
+                                    androidx.compose.material3.TextButton(onClick = { showEndConfirm = false }) {
+                                        Text("Keep Focusing", color = FocusPalette.Cyan)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -231,19 +231,15 @@ fun UsageScreen(
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Text(
-                        text = if (state.range != UsageWindowRange.TODAY) {
-                            formatDurationMillis(state.windowFocusTotalMs)
-                        } else {
-                            formatDurationMillis(state.summary.totalUsageMillis)
-                        },
+                        text = formatDurationMillis(state.summary.totalUsageMillis),
                         color = FocusPalette.TextPrimary,
                         style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                     )
                     Text(
                         text = when (state.range) {
                             UsageWindowRange.TODAY -> "Total screen time"
-                            UsageWindowRange.SEVEN_DAYS -> "7d focus · ${state.averageDailyFocusMins}m/day avg"
-                            UsageWindowRange.THIRTY_DAYS -> "30d focus · ${state.averageDailyFocusMins}m/day avg"
+                            UsageWindowRange.SEVEN_DAYS -> "7d screen time · Focus ${formatDurationMillis(state.windowFocusTotalMs)} (${state.averageDailyFocusMins}m/day)"
+                            UsageWindowRange.THIRTY_DAYS -> "30d screen time · Focus ${formatDurationMillis(state.windowFocusTotalMs)} (${state.averageDailyFocusMins}m/day)"
                         },
                         color = FocusPalette.TextMuted,
                         style = MaterialTheme.typography.bodyMedium,
@@ -382,6 +378,61 @@ fun UsageScreen(
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         }
+                    }
+                }
+            }
+        }
+
+        // 1c. Weekly Comparison Report Card
+        if (state.range != UsageWindowRange.TODAY) {
+            item {
+                val cmp = state.weeklyComparison
+                val deltaText = when {
+                    cmp.deltaPercent > 0 -> "+${cmp.deltaPercent}% vs last week"
+                    cmp.deltaPercent < 0 -> "${cmp.deltaPercent}% vs last week"
+                    else -> "No change vs last week"
+                }
+                BentoCard(contentPadding = PaddingValues(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Weekly Screen Time Report",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        StatusPillBadge(
+                            text = deltaText,
+                            accentColor = if (cmp.deltaPercent <= 0) FocusPalette.Mint else FocusPalette.Coral,
+                            containerColor = if (cmp.deltaPercent <= 0) FocusPalette.MintContainer else FocusPalette.CoralContainer,
+                            borderColor = if (cmp.deltaPercent <= 0) FocusPalette.MintBorder else FocusPalette.CoralBorder,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        LegendDotColumn("This week", formatDurationMillis(cmp.thisWeekTotalMs), FocusPalette.Cyan)
+                        LegendDotColumn("Last week", formatDurationMillis(cmp.prevWeekTotalMs), FocusPalette.TextMuted)
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    cmp.topDistractingApp?.let { topDist ->
+                        Text(
+                            text = "Most distracting: ${topDist.appName} (${formatDurationMillis(topDist.usageInMillis)})",
+                            color = FocusPalette.Coral,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    cmp.topProductiveApp?.let { topProd ->
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "Top study app: ${topProd.appName} (${formatDurationMillis(topProd.usageInMillis)})",
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     }
                 }
             }

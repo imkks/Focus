@@ -39,7 +39,7 @@ class DailyUsageSaveToDbWorker @AssistedInject constructor(
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<DailyUsageSaveToDbWorker>(
-                12L,
+                6L,
                 TimeUnit.HOURS,
             ).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(

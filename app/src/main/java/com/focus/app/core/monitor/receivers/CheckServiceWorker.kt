@@ -36,7 +36,11 @@ class CheckServiceWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        if (monitorStateHolder.isMonitorServiceRunning || !permissionManager.hasUsageStatsPermission()) {
+        if (!permissionManager.hasUsageStatsPermission()) {
+            return Result.success()
+        }
+        val pollStale = (System.currentTimeMillis() - monitorStateHolder.lastPollAt) > 15_000L
+        if (monitorStateHolder.isMonitorServiceRunning && !pollStale) {
             return Result.success()
         }
 
@@ -76,6 +80,7 @@ class CheckServiceWorker @AssistedInject constructor(
 
     companion object {
         private const val PERIODIC_WORK_NAME = "CHECK_SERVICE_WORKER"
+        private const val FIXING_WORK_NAME = "CHECK_SERVICE_FIXING_WORKER"
         private const val ONE_TIME_WORK_NAME = "check_service_worker_one_time"
 
         fun schedulePeriodic(context: Context) {
@@ -88,6 +93,16 @@ class CheckServiceWorker @AssistedInject constructor(
                 PERIODIC_WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
                 request,
+            )
+
+            val fixingRequest = PeriodicWorkRequestBuilder<CheckServiceWorker>(
+                maxOf(15L, FocusDefaults.SERVICE_FIXING_CHECK_INTERVAL_MINUTES),
+                TimeUnit.MINUTES,
+            ).build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                FIXING_WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                fixingRequest,
             )
         }
 

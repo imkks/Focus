@@ -121,4 +121,16 @@ interface BlockingDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPmChannelEvent(entry: PMChannelEventDataEntity)
+
+    @Query("SELECT key_word FROM pm_whitelisted_keywords")
+    suspend fun getWhitelistedKeywords(): List<String>
+
+    @Query("SELECT key_word FROM productive_mode_tags WHERE app_id = :appId")
+    suspend fun getPmTagsForApp(appId: String): List<String>
+
+    @Query("SELECT * FROM productive_mode_channel_meta_data ORDER BY subscriber_count DESC LIMIT 300")
+    suspend fun getChannelMetaList(): List<ProductiveModeChannelMetaEntity>
+
+    @Query("SELECT * FROM website_meta_data ORDER BY domain_name ASC LIMIT 300")
+    suspend fun getWebsiteMetaList(): List<WebsiteMetaDataEntity>
 }

@@ -3,6 +3,8 @@ package com.focus.app.core.di
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.focus.app.core.database.FocusDatabase
 import com.focus.app.core.database.SeedMetaDao
 import com.focus.app.core.database.dao.AppLimitDao
@@ -28,6 +30,25 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    private val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE focus_timer_session ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE focus_timer_config ADD COLUMN stopwatch_break_duration_ms INTEGER NOT NULL DEFAULT 300000")
+            db.execSQL("ALTER TABLE focus_timer_config ADD COLUMN stopwatch_breaks_allowed INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE focus_timer_config ADD COLUMN pomodoro_focus_duration_ms INTEGER NOT NULL DEFAULT 1500000")
+            db.execSQL("ALTER TABLE focus_timer_config ADD COLUMN sanctuary_theme_id TEXT NOT NULL DEFAULT 'nocturnal_aurora'")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN color_hex TEXT NOT NULL DEFAULT '#818CF8'")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN emoji TEXT NOT NULL DEFAULT '📚'")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN break_duration_ms INTEGER NOT NULL DEFAULT 300000")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN breaks_allowed INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN alarm_enabled INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN alarm_theme_id TEXT NOT NULL DEFAULT 'keep_going'")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN bad_app_ids_csv TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN start_date_ms INTEGER")
+            db.execSQL("ALTER TABLE focus_schedule_config ADD COLUMN end_date_ms INTEGER")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideFocusDatabase(@ApplicationContext context: Context): FocusDatabase {
@@ -36,6 +57,7 @@ object DatabaseModule {
             FocusDatabase::class.java,
             "focus.db",
         )
+            .addMigrations(MIGRATION_7_8)
             .fallbackToDestructiveMigration()
             .build()
     }

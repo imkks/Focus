@@ -182,6 +182,30 @@ class PermissionStepsOverlayActivity : ComponentActivity() {
                                 }
                             }
 
+                            if (guide.miuiExtraSteps.isNotEmpty()) {
+                                BentoCard(
+                                    containerColor = FocusPalette.GoldContainer.copy(alpha = 0.45f),
+                                    borderColor = FocusPalette.GoldBorder,
+                                    cornerRadius = 14.dp,
+                                    contentPadding = PaddingValues(12.dp),
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = "MIUI / Xiaomi Extra Requirements",
+                                            color = FocusPalette.Gold,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        )
+                                        guide.miuiExtraSteps.forEach { miuiStep ->
+                                            Text(
+                                                text = "• $miuiStep",
+                                                color = FocusPalette.TextPrimary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
                             if (guide.restrictedSettingsHint != null) {
                                 BentoCard(
                                     containerColor = FocusPalette.CyanContainer.copy(alpha = 0.55f),

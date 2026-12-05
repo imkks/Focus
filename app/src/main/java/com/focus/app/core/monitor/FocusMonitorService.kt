@@ -102,6 +102,18 @@ class FocusMonitorService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "ACTION_ONE_MORE_MIN") {
+            val targetApp = intent.getStringExtra("extra_app_id")
+            if (!targetApp.isNullOrBlank()) {
+                serviceScope.launch {
+                    appLimitDao.applyOneMoreMin(targetApp, System.currentTimeMillis())
+                    monitorStateHolder.oneMoreMinNotifiedAppId = null
+                    foregroundAppDetector.invalidateCache()
+                }
+            }
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(1999)
+        }
         return START_STICKY
     }
 
@@ -135,6 +147,7 @@ class FocusMonitorService : Service() {
                     }
 
                     val screenOn = powerManager?.isInteractive ?: !phoneLockUnlockReceiver.isScreenOff
+                    checkOverdueActiveFocusPhase(now)
                     if (screenOn &&
                         !monitorStateHolder.shouldYieldToAccessibility(now) &&
                         permissionManager.hasUsageStatsPermission()
@@ -147,13 +160,28 @@ class FocusMonitorService : Service() {
         }
     }
 
+    private suspend fun checkOverdueActiveFocusPhase(now: Long) {
+        val activeSession = focusRepository.getActiveSession() ?: return
+        val expectedEnd = activeSession.expectedEndTime ?: return
+        if (expectedEnd > 0L && now >= expectedEnd + 2_000L) {
+            val events = focusRepository.getEventsForSession(activeSession.id)
+            val paused = events.lastOrNull()?.eventType == com.focus.app.core.focus.FocusEventType.FT_PAUSE_EVENT.code
+            if (!paused) {
+                focusRepository.handlePhaseAlarmTransition(activeSession.id)
+            }
+        }
+    }
+
     private suspend fun evaluateCurrentForegroundApp(now: Long) {
+        if ((now - monitorStateHolder.lastPollAt) >= 5_000L) {
+            monitorStateHolder.lastPollAt = now
+            prefs.edit().putLong("MONITOR_LAST_POLL_AT", now).apply()
+        }
         val event = foregroundAppDetector.detectForegroundApp(now) ?: return
         if (event.eventType == 2) return
-        if (event.appId == packageName) return
-        if (!monitorStateHolder.canLaunchOverlay(event.appId, now)) return
+        if (!monitorStateHolder.canLaunchOverlay(event.appId, now) && event.appId != packageName) return
 
-        val appLimit = appLimitDao.getByAppId(event.appId)
+        val appLimit = if (event.appId == packageName) null else appLimitDao.getByAppId(event.appId)
         val nextMidnight = usageSyncManager.endOfDayMillis(now) + 1L
         if (appLimit != null && now > appLimit.euTodayResetExpiry) {
             appLimitDao.resetEuToday(appLimit.appId, nextMidnight)
@@ -161,6 +189,13 @@ class FocusMonitorService : Service() {
         val refreshedLimit = if (appLimit != null) appLimitDao.getByAppId(appLimit.appId) else null
         val regaCooldown = prefs.getLong(KEY_REGA_OVERLAY_EXPIRY, 0L)
         val focusSnapshot = focusRepository.getActiveFocusSessionSnapshot(now)
+        val isStandalonePm = when {
+            event.appId in FocusDefaults.YOUTUBE_PACKAGES ->
+                featureStatusDao.getById(com.focus.app.core.accessibility.FocusAccessibilityService.FEATURE_PM_YOUTUBE)?.isEnabled == true
+            event.appId in FocusDefaults.BROWSER_PACKAGES ->
+                featureStatusDao.getById(com.focus.app.core.accessibility.FocusAccessibilityService.FEATURE_PM_BROWSER)?.isEnabled == true
+            else -> false
+        }
 
         val decision = overlayDecisionEngine.evaluate(
             appId = event.appId,
@@ -171,15 +206,15 @@ class FocusMonitorService : Service() {
             nextMidnightMs = nextMidnight,
             isGlobalPaused = monitorStateHolder.isGlobalPaused,
             focusSession = focusSnapshot,
-            isStandalonePmEnabledForApp = false,
+            isStandalonePmEnabledForApp = isStandalonePm,
             appLimit = refreshedLimit,
             regaCooldownExpiryMs = regaCooldown,
             queryTodayUsageMs = {
                 val todayStart = usageSyncManager.startOfDayMillis(now)
                 val todayMs = usageSyncManager.queryAppUsageInWindow(event.appId, todayStart, now)
-                val recentWindowStart = maxOf(todayStart, now - FocusDefaults.DOOM_SCROLL_MINUTES[0] * 60_000L)
-                val recentMs = usageSyncManager.queryAppUsageInWindow(event.appId, recentWindowStart, now)
-                Pair(todayMs, recentMs)
+                val recent30Start = maxOf(todayStart, now - FocusDefaults.DOOM_SCROLL_MINUTES[0] * 60_000L)
+                val recent30Ms = usageSyncManager.queryAppUsageInWindow(event.appId, recent30Start, now)
+                Pair(todayMs, recent30Ms)
             },
             queryUsageSinceMs = { sinceTs ->
                 usageSyncManager.queryAppUsageInWindow(event.appId, sinceTs, now)
@@ -187,10 +222,46 @@ class FocusMonitorService : Service() {
             onUpdateSnoozeExpiry = { newExpiry ->
                 appLimitDao.updateSnoozeExpiry(event.appId, newExpiry)
             },
+            showLrRegaOverlay = true,
+            queryRecent20And10UsageMs = {
+                val todayStart = usageSyncManager.startOfDayMillis(now)
+                val start20 = maxOf(todayStart, now - FocusDefaults.DOOM_SCROLL_MINUTES[1] * 60_000L)
+                val start10 = maxOf(todayStart, now - FocusDefaults.DOOM_SCROLL_MINUTES[2] * 60_000L)
+                val usage20 = usageSyncManager.queryAppUsageInWindow(event.appId, start20, now)
+                val usage10 = usageSyncManager.queryAppUsageInWindow(event.appId, start10, now)
+                Pair(usage20, usage10)
+            },
         )
 
         if (decision.action != OverlayAction.DO_NOTHING) {
             Log.d(TAG, "Monitor decision for ${event.appId}: ${decision.action} (focus=${focusSnapshot.isActive})")
+        }
+
+        if (decision.showActiveBlockFloatingBubble) {
+            com.focus.app.feature.limits.ActiveBlocksFloatingButtonService.show(this, decision.appId)
+            if (monitorStateHolder.oneMoreMinNotifiedAppId != decision.appId) {
+                monitorStateHolder.oneMoreMinNotifiedAppId = decision.appId
+                postOneMoreMinNotification(decision.appId)
+            }
+        } else {
+            com.focus.app.feature.limits.ActiveBlocksFloatingButtonService.hide(this)
+        }
+
+        if (decision.action == OverlayAction.HIDE_FT_OVERLAY) {
+            monitorStateHolder.isOverlayCurrentlyVisible = false
+            com.focus.app.feature.focus.FTOverlayService.hide(this)
+            com.focus.app.feature.blocking.PMFloatingButtonService.hide(this)
+            return
+        }
+
+        if (decision.action == OverlayAction.MINIMIZE_FT_OVERLAY) {
+            monitorStateHolder.isOverlayCurrentlyVisible = false
+            com.focus.app.feature.focus.FTOverlayService.show(this)
+            return
+        }
+
+        if (!focusSnapshot.isActive) {
+            com.focus.app.feature.focus.FTOverlayService.hide(this)
         }
 
         if (decision.action == OverlayAction.SHOW_FT_OVERLAY) {
@@ -212,6 +283,30 @@ class FocusMonitorService : Service() {
             )
             launchOverlayOnMain(overlayIntent)
         }
+    }
+
+    private fun postOneMoreMinNotification(appId: String) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val shortName = appId.substringAfterLast('.')
+        val oneMoreIntent = Intent(this, FocusMonitorService::class.java).apply {
+            action = "ACTION_ONE_MORE_MIN"
+            putExtra("extra_app_id", appId)
+        }
+        val pi = PendingIntent.getService(
+            this,
+            appId.hashCode(),
+            oneMoreIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notif = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle("1 minute left on $shortName")
+            .setContentText("Your daily limit is almost reached.")
+            .addAction(0, "+1 More Min", pi)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .build()
+        nm.notify(1999, notif)
     }
 
     private suspend fun launchOverlayOnMain(intent: Intent) = withContext(Dispatchers.Main) {

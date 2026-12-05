@@ -28,6 +28,12 @@ class MonitorStateHolder @Inject constructor() {
     @Volatile
     var isGlobalPaused: Boolean = false
 
+    @Volatile
+    var lastPollAt: Long = 0L
+
+    @Volatile
+    var oneMoreMinNotifiedAppId: String? = null
+
     fun shouldYieldToAccessibility(now: Long = System.currentTimeMillis()): Boolean {
         return (now - accessibilityLastHeartBeat) < FocusDefaults.ACCESSIBILITY_HEARTBEAT_STALE_MS
     }

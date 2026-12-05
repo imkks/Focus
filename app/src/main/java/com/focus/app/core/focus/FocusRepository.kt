@@ -41,10 +41,13 @@ interface FocusRepository {
     suspend fun pauseSession(sessionId: Long)
     suspend fun resumeSession(sessionId: Long)
     suspend fun startBreak(sessionId: Long, isLongBreak: Boolean)
+    suspend fun endBreak(sessionId: Long)
     suspend fun handlePhaseAlarmTransition(sessionId: Long): String?
     suspend fun checkAndAutoPauseForInactivity(sessionId: Long): Boolean
     suspend fun endSession(sessionId: Long, markDeleted: Boolean = false): AfterSessionResult?
-    suspend fun endActiveSessionOnClockTamper()
+    suspend fun discardCompletedSession(sessionId: Long)
+    suspend fun saveSessionNotes(sessionId: Long, notes: String)
+    suspend fun endActiveSessionOnClockTamper(): Boolean
 
     suspend fun saveSchedule(schedule: FocusScheduleConfigEntity): Long
     suspend fun toggleScheduleEnabled(scheduleId: Long, enabled: Boolean)

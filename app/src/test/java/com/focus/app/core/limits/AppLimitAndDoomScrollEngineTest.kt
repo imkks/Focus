@@ -194,5 +194,28 @@ class AppLimitAndDoomScrollEngineTest {
             onUpdateSnoozeExpiry = {},
         )
         assertEquals(OverlayAction.HANDLE_FT_BLOCK_SHORTS, freshRestricted.action)
+
+        // SETTINGS_APP_LOCK_TOKENS returns DO_NOTHING instead of blocking biometric/app lock prompts
+        val lockPrompt = decisionEngine.evaluate(
+            appId = "com.android.settings",
+            className = "com.oplus.appunlock.BiometricConfirmActivity",
+            ownPkg = "com.focus.app",
+            eventTs = now,
+            now = now,
+            nextMidnightMs = now + 86_400_000L,
+            isGlobalPaused = false,
+            focusSession = ActiveFocusSessionSnapshot(isActive = false),
+            isStandalonePmEnabledForApp = false,
+            appLimit = baseLimit(appId = "com.android.settings"),
+            regaCooldownExpiryMs = 0L,
+            queryTodayUsageMs = { Pair(0L, 0L) },
+            queryUsageSinceMs = { 0L },
+            onUpdateSnoozeExpiry = {},
+        )
+        assertEquals(OverlayAction.DO_NOTHING, lockPrompt.action)
+
+        // Independent 20m / 10m doom-scroll windows trigger 5s / 3s wait times and SHOW_GAME_REGA_OVERLAY
+        assertEquals(5, doomScrollEngine.computeWaitTimeSecs(10 * 60_000L, 0L, 60, now, 0L, recent20MinUsageMs = 17 * 60_000L, recent10MinUsageMs = 0L))
+        assertEquals(3, doomScrollEngine.computeWaitTimeSecs(10 * 60_000L, 0L, 60, now, 0L, recent20MinUsageMs = 0L, recent10MinUsageMs = 9 * 60_000L))
     }
 }

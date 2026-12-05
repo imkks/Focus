@@ -93,6 +93,9 @@ interface NotificationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCurrentTag(entry: NotificationCurrentTagEntity)
 
+    @Query("SELECT * FROM notification_channel_meta_data WHERE deleted = 0 ORDER BY app_id ASC, channel_name ASC LIMIT 250")
+    suspend fun getAllChannelMeta(): List<NotificationChannelMetaEntity>
+
     @Query("SELECT MAX(post_time) FROM notification_history_data")
     suspend fun getLatestHistoryTimestamp(): Long?
 

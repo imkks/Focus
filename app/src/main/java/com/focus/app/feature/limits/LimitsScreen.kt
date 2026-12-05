@@ -71,6 +71,9 @@ fun LimitsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingLimit by remember { mutableStateOf<AppLimitWithUsage?>(null) }
+    var pausingLimit by remember { mutableStateOf<AppLimitWithUsage?>(null) }
+    var strictNotice by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -204,27 +207,78 @@ fun LimitsScreen(
             }
         } else {
             items(state.limits, key = { it.limit.appId }) { item ->
+                val now = System.currentTimeMillis()
+                val isStrictActive = item.limit.isStrictModeEnabled &&
+                    (item.limit.strictModeExpiryTime == null || item.limit.strictModeExpiryTime > now)
                 AppLimitRow(
                     item = item,
+                    isStrictActive = isStrictActive,
+                    onClick = { editingLimit = item },
                     onTogglePause = {
-                        val paused = (item.limit.pauseExpiryTime ?: 0L) > System.currentTimeMillis()
-                        viewModel.togglePause(item.limit.appId, paused)
+                        if (isStrictActive) {
+                            strictNotice = "Strict Mode is active for ${item.appName}. It cannot be paused until Strict Mode expires."
+                        } else {
+                            val paused = (item.limit.pauseExpiryTime ?: 0L) > now
+                            if (paused) {
+                                viewModel.togglePause(item.limit.appId, currentlyPaused = true)
+                            } else {
+                                pausingLimit = item
+                            }
+                        }
                     },
-                    onDelete = { viewModel.deleteLimit(item.limit.appId) },
+                    onDelete = {
+                        if (isStrictActive) {
+                            strictNotice = "Strict Mode is active for ${item.appName}. You cannot delete this limit while Strict Mode is locked."
+                        } else {
+                            viewModel.deleteLimit(item.limit.appId)
+                        }
+                    },
                 )
             }
         }
     }
 
-    if (showAddDialog) {
-        AddLimitDialog(
+    if (showAddDialog || editingLimit != null) {
+        AddOrEditLimitDialog(
             apps = state.installedApps,
+            initialLimit = editingLimit,
             suggestedMins = state.suggestedLimitMins,
             onAppPicked = viewModel::loadSuggestedLimit,
-            onDismiss = { showAddDialog = false },
-            onSave = { appId, mins, diff, strict ->
-                viewModel.saveLimit(appId, mins, diff, strict)
+            onDismiss = {
                 showAddDialog = false
+                editingLimit = null
+            },
+            onSave = { appId, mins, diff, strict, strictDays ->
+                viewModel.saveLimit(appId, mins, diff, strict, strictDays)
+                showAddDialog = false
+                editingLimit = null
+            },
+        )
+    }
+
+    pausingLimit?.let { target ->
+        PauseLimitDurationDialog(
+            appName = target.appName,
+            onDismiss = { pausingLimit = null },
+            onSelectDuration = { durationMs ->
+                viewModel.togglePause(target.limit.appId, currentlyPaused = false, pauseDurationMs = durationMs)
+                pausingLimit = null
+            },
+        )
+    }
+
+    strictNotice?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { strictNotice = null },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Locked in Strict Mode") },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { strictNotice = null }) {
+                    Text("Got it", color = FocusPalette.Mint)
+                }
             },
         )
     }
@@ -233,16 +287,23 @@ fun LimitsScreen(
 @Composable
 private fun AppLimitRow(
     item: AppLimitWithUsage,
+    isStrictActive: Boolean,
+    onClick: () -> Unit,
     onTogglePause: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val paused = (item.limit.pauseExpiryTime ?: 0L) > System.currentTimeMillis()
+    val now = System.currentTimeMillis()
+    val pauseExpiry = item.limit.pauseExpiryTime ?: 0L
+    val paused = pauseExpiry > now
     val limitMs = (item.limit.appLimitMins.coerceAtLeast(1) * 60_000f)
     val ratio = (item.todayUsageMs / limitMs).coerceIn(0f, 1f)
     val pct = (ratio * 100f).toInt()
-    val isWarning = pct >= 75 || item.limit.isStrictModeEnabled
+    val isWarning = pct >= 75 || isStrictActive
 
-    BentoCard(contentPadding = PaddingValues(16.dp)) {
+    BentoCard(
+        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -267,9 +328,9 @@ private fun AppLimitRow(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (item.limit.isStrictModeEnabled) {
+                        if (isStrictActive) {
                             StatusPillBadge(
-                                text = "Strict · ${item.euLeftToday} uses left",
+                                text = "Strict Lock · ${item.euLeftToday} uses left",
                                 accentColor = FocusPalette.Coral,
                                 containerColor = FocusPalette.CoralContainer,
                                 borderColor = FocusPalette.CoralBorder,
@@ -283,8 +344,14 @@ private fun AppLimitRow(
                             )
                         }
                         if (paused) {
+                            val minsLeft = ((pauseExpiry - now) / 60_000L).coerceAtLeast(1L)
+                            val pauseLabel = when {
+                                minsLeft >= 1440L -> "Paused ${(minsLeft / 1440L)}d"
+                                minsLeft >= 60L -> "Paused ${(minsLeft / 60L)}h"
+                                else -> "Paused ${minsLeft}m"
+                            }
                             StatusPillBadge(
-                                text = "Paused 30m",
+                                text = pauseLabel,
                                 accentColor = FocusPalette.Gold,
                                 containerColor = FocusPalette.GoldContainer,
                                 borderColor = FocusPalette.GoldBorder,
@@ -379,23 +446,87 @@ private fun AppLimitRow(
 }
 
 @Composable
-private fun AddLimitDialog(
+private fun PauseLimitDurationDialog(
+    appName: String,
+    onDismiss: () -> Unit,
+    onSelectDuration: (Long) -> Unit,
+) {
+    val options = listOf(
+        "30 minutes" to 30 * 60_000L,
+        "Rest of today" to 0L,
+        "Until tomorrow (24h)" to 86_400_000L,
+        "3 days" to 3 * 86_400_000L,
+        "7 days" to 7 * 86_400_000L,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = FocusPalette.CardSurface,
+        titleContentColor = FocusPalette.TextPrimary,
+        textContentColor = FocusPalette.TextSecondary,
+        title = { Text("Pause limit for $appName?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Note: Pausing resets your limit streak to 0. Choose how long to pause:",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                options.forEach { (label, durationMs) ->
+                    StatusPillBadge(
+                        text = label,
+                        accentColor = FocusPalette.Gold,
+                        containerColor = FocusPalette.GoldContainer,
+                        borderColor = FocusPalette.GoldBorder,
+                        onClick = { onSelectDuration(durationMs) },
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = FocusPalette.TextSecondary)
+            }
+        },
+    )
+}
+
+@Composable
+private fun AddOrEditLimitDialog(
     apps: List<InstalledAppMetaEntity>,
+    initialLimit: AppLimitWithUsage?,
     suggestedMins: Int,
     onAppPicked: (String) -> Unit,
     onDismiss: () -> Unit,
-    onSave: (String, Int, AppLimitDifficulty, Boolean) -> Unit,
+    onSave: (String, Int, AppLimitDifficulty, Boolean, Int?) -> Unit,
 ) {
-    var selectedApp by remember { mutableStateOf(apps.firstOrNull()) }
+    val isEditing = initialLimit != null
+    val now = System.currentTimeMillis()
+    val isStrictLocked = initialLimit != null &&
+        initialLimit.limit.isStrictModeEnabled &&
+        (initialLimit.limit.strictModeExpiryTime == null || initialLimit.limit.strictModeExpiryTime > now)
+
+    var selectedAppId by remember(initialLimit, apps) {
+        mutableStateOf(initialLimit?.limit?.appId ?: apps.firstOrNull()?.appId)
+    }
     var search by remember { mutableStateOf("") }
-    var limitText by remember(suggestedMins) { mutableStateOf(suggestedMins.toString()) }
-    var difficulty by remember { mutableStateOf(AppLimitDifficulty.NORMAL) }
-    var strictMode by remember { mutableStateOf(false) }
+    var limitText by remember(initialLimit, suggestedMins) {
+        mutableStateOf((initialLimit?.limit?.appLimitMins ?: suggestedMins).toString())
+    }
+    var difficulty by remember(initialLimit) {
+        mutableStateOf(
+            initialLimit?.limit?.let { AppLimitDifficulty.fromRaw(it.difficulty) }
+                ?: AppLimitDifficulty.NORMAL,
+        )
+    }
+    var strictMode by remember(initialLimit) {
+        mutableStateOf(initialLimit?.limit?.isStrictModeEnabled ?: false)
+    }
+    var strictDurationDays by remember { mutableStateOf<Int?>(null) }
 
     val filteredApps = remember(apps, search) {
         val q = search.trim()
-        if (q.isEmpty()) apps.take(25)
-        else apps.filter { it.appName.contains(q, true) || it.appId.contains(q, true) }.take(25)
+        if (q.isEmpty()) apps
+        else apps.filter { it.appName.contains(q, true) || it.appId.contains(q, true) }
     }
 
     AlertDialog(
@@ -403,37 +534,51 @@ private fun AddLimitDialog(
         containerColor = FocusPalette.CardSurface,
         titleContentColor = FocusPalette.TextPrimary,
         textContentColor = FocusPalette.TextSecondary,
-        title = { Text("Add App Limit") },
+        title = {
+            Text(
+                if (isEditing) "Edit ${initialLimit?.appName} Limit" else "Add App Limit",
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    label = { Text("Search installed apps") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                LazyColumn(modifier = Modifier.height(140.dp)) {
-                    items(filteredApps, key = { it.appId }) { app ->
-                        val isSelected = selectedApp?.appId == app.appId
-                        Text(
-                            text = (if (isSelected) "✓ " else "") + app.appName,
-                            color = if (isSelected) FocusPalette.Mint else FocusPalette.TextPrimary,
-                            style = if (isSelected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    selectedApp = app
-                                    onAppPicked(app.appId)
-                                }
-                                .padding(vertical = 6.dp),
-                        )
+                if (!isEditing) {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = { Text("Search installed apps (${apps.size})") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    LazyColumn(modifier = Modifier.height(140.dp)) {
+                        items(filteredApps, key = { it.appId }) { app ->
+                            val isSelected = selectedAppId == app.appId
+                            Text(
+                                text = (if (isSelected) "✓ " else "") + app.appName,
+                                color = if (isSelected) FocusPalette.Mint else FocusPalette.TextPrimary,
+                                style = if (isSelected) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedAppId = app.appId
+                                        onAppPicked(app.appId)
+                                    }
+                                    .padding(vertical = 6.dp),
+                            )
+                        }
                     }
                 }
                 OutlinedTextField(
                     value = limitText,
                     onValueChange = { limitText = it.filter(Char::isDigit) },
-                    label = { Text("Daily limit (mins, suggested $suggestedMins)") },
+                    label = {
+                        Text(
+                            if (isStrictLocked) {
+                                "Daily limit (mins, max ${initialLimit?.limit?.appLimitMins}m in Strict)"
+                            } else {
+                                "Daily limit (mins, suggested $suggestedMins)"
+                            },
+                        )
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -446,27 +591,65 @@ private fun AddLimitDialog(
                             accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
                             containerColor = if (selected) FocusPalette.Mint else FocusPalette.ElevatedSurface,
                             borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
-                            onClick = { difficulty = d },
+                            onClick = { if (!isStrictLocked) difficulty = d },
                         )
                     }
                 }
+                Text(
+                    text = if (difficulty == AppLimitDifficulty.NORMAL) {
+                        "NORMAL: Mindful prompt before opening + limit lock"
+                    } else {
+                        "EASY: Only alerts once daily limit is reached"
+                    },
+                    color = FocusPalette.TextMuted,
+                    style = MaterialTheme.typography.labelSmall,
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { strictMode = !strictMode },
+                    modifier = Modifier.clickable(enabled = !isStrictLocked) { strictMode = !strictMode },
                 ) {
-                    Checkbox(checked = strictMode, onCheckedChange = { strictMode = it })
-                    Text("Strict Mode", color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                    Checkbox(
+                        checked = strictMode,
+                        enabled = !isStrictLocked,
+                        onCheckedChange = { if (!isStrictLocked) strictMode = it },
+                    )
+                    Text(
+                        text = if (isStrictLocked) "Strict Mode (Locked)" else "Strict Mode",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (strictMode && !isStrictLocked) {
+                    val strictDurations = listOf(
+                        "Today" to 0,
+                        "1d" to 1,
+                        "3d" to 3,
+                        "7d" to 7,
+                        "Perm" to null,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        strictDurations.forEach { (label, days) ->
+                            val selected = strictDurationDays == days
+                            StatusPillBadge(
+                                text = label,
+                                accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                containerColor = if (selected) FocusPalette.Coral else FocusPalette.ElevatedSurface,
+                                borderColor = if (selected) FocusPalette.Coral else FocusPalette.BorderHairline,
+                                onClick = { strictDurationDays = days },
+                            )
+                        }
+                    }
                 }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    val pkg = selectedApp?.appId ?: return@Button
+                    val pkg = selectedAppId ?: return@Button
                     val mins = limitText.toIntOrNull()?.coerceAtLeast(1) ?: suggestedMins
-                    onSave(pkg, mins, difficulty, strictMode)
+                    onSave(pkg, mins, difficulty, strictMode, strictDurationDays)
                 },
-                enabled = selectedApp != null,
+                enabled = selectedAppId != null,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = FocusPalette.SilkAlabaster,
                     contentColor = FocusPalette.SilkAlabasterInk,

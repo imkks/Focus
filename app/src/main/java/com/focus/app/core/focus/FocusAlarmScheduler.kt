@@ -33,15 +33,18 @@ class FocusAlarmScheduler @Inject constructor(
         const val ACTION_FT_INACTIVITY_CHECK = "com.evertrail.focus.action.FT_INACTIVITY_CHECK"
         const val ACTION_FT_PAUSE = "com.evertrail.focus.action.FT_PAUSE"
         const val ACTION_FT_RESUME = "com.evertrail.focus.action.FT_RESUME"
+        const val ACTION_SCHEDULE_REMINDER = "com.evertrail.focus.action.SCHEDULE_REMINDER"
         const val ACTION_SCHEDULE_START = "com.evertrail.focus.action.SCHEDULE_START"
         const val ACTION_SCHEDULE_END = "com.evertrail.focus.action.SCHEDULE_END"
 
         const val EXTRA_SESSION_ID = "extra_session_id"
         const val EXTRA_SCHEDULE_ID = "extra_schedule_id"
+        const val EXTRA_SCHEDULE_NAME = "extra_schedule_name"
         const val EXTRA_DATE_KEY = "extra_date_key"
         const val EXTRA_DURATION_MS = "extra_duration_ms"
 
         private const val ACTION_ORD_PHASE = 1
+        private const val SCHEDULE_REMINDER_REQ_BASE = 250_000
         private const val SCHEDULE_START_REQ_BASE = 300_000
         private const val SCHEDULE_END_REQ_BASE = 400_000
     }
@@ -49,7 +52,12 @@ class FocusAlarmScheduler @Inject constructor(
     private val alarmManager: AlarmManager?
         get() = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
 
-    fun scheduleSessionAlarms(session: FocusTimerSessionEntity, triggerAtMs: Long?) {
+    fun scheduleSessionAlarms(
+        session: FocusTimerSessionEntity,
+        triggerAtMs: Long?,
+        isPaused: Boolean = false,
+        inactivityAtMs: Long? = null,
+    ) {
         val sessionId = session.id
         if (sessionId <= 0L) return
 
@@ -58,7 +66,7 @@ class FocusAlarmScheduler @Inject constructor(
             Intent(context, FocusAlarmReceiver::class.java).setAction(ACTION_FT_PHASE_TRANSITION),
             pomodoroEngine.alarmRequestCode(sessionId, ACTION_ORD_PHASE),
         )
-        if (triggerAtMs != null && triggerAtMs > System.currentTimeMillis()) {
+        if (!isPaused && triggerAtMs != null && triggerAtMs > System.currentTimeMillis()) {
             val pi = buildReceiverPendingIntent(
                 action = ACTION_FT_PHASE_TRANSITION,
                 requestCode = pomodoroEngine.alarmRequestCode(sessionId, ACTION_ORD_PHASE),
@@ -68,16 +76,35 @@ class FocusAlarmScheduler @Inject constructor(
             setExactOrAlarmClock(triggerAtMs, pi)
         }
 
-        // 2-hour inactivity auto-pause guard
-        val inactivityMs = System.currentTimeMillis() +
-            FocusDefaults.FT_INACTIVITY_THRESHOLD_HOURS * 3_600_000L
+        cancelPending(
+            Intent(context, FocusAlarmReceiver::class.java).setAction(ACTION_FT_INACTIVITY_CHECK),
+            pomodoroEngine.inactivityRequestCode(sessionId),
+        )
+        if (!isPaused) {
+            // 2-hour inactivity auto-pause guard (only while actively running)
+            val inactivityMs = inactivityAtMs ?: (
+                System.currentTimeMillis() +
+                    FocusDefaults.FT_INACTIVITY_THRESHOLD_HOURS * 3_600_000L
+                )
+            val inactivityPi = buildReceiverPendingIntent(
+                action = ACTION_FT_INACTIVITY_CHECK,
+                requestCode = pomodoroEngine.inactivityRequestCode(sessionId),
+            ) {
+                putExtra(EXTRA_SESSION_ID, sessionId)
+            }
+            setExactOrAlarmClock(inactivityMs, inactivityPi)
+        }
+    }
+
+    fun rescheduleInactivityCheck(sessionId: Long, triggerAtMs: Long) {
+        if (sessionId <= 0L || triggerAtMs <= System.currentTimeMillis()) return
         val inactivityPi = buildReceiverPendingIntent(
             action = ACTION_FT_INACTIVITY_CHECK,
             requestCode = pomodoroEngine.inactivityRequestCode(sessionId),
         ) {
             putExtra(EXTRA_SESSION_ID, sessionId)
         }
-        setExactOrAlarmClock(inactivityMs, inactivityPi)
+        setExactOrAlarmClock(triggerAtMs, inactivityPi)
     }
 
     fun cancelSessionAlarms(sessionId: Long) {
@@ -101,7 +128,11 @@ class FocusAlarmScheduler @Inject constructor(
             } else {
                 null
             }
-            scheduleSessionAlarms(activeSession, targetMs)
+            scheduleSessionAlarms(
+                session = activeSession,
+                triggerAtMs = targetMs,
+                isPaused = state.phase == PomodoroPhase.PAUSED,
+            )
         }
 
         val schedules = focusDao.getActiveSchedules()
@@ -122,6 +153,18 @@ class FocusAlarmScheduler @Inject constructor(
             .map { it.deletedDateKey }
             .toSet()
         val window = scheduleEngine.computeNextWindow(schedule, nowMs, deletedKeys) ?: return@withContext
+
+        val reminderMs = window.startMs - 15 * 60_000L
+        if (reminderMs > nowMs) {
+            val reminderPi = buildReceiverPendingIntent(
+                action = ACTION_SCHEDULE_REMINDER,
+                requestCode = SCHEDULE_REMINDER_REQ_BASE + schedule.id.toInt(),
+            ) {
+                putExtra(EXTRA_SCHEDULE_ID, schedule.id)
+                putExtra(EXTRA_SCHEDULE_NAME, schedule.name)
+            }
+            setExactOrAlarmClock(reminderMs, reminderPi)
+        }
 
         if (window.startMs > nowMs) {
             val startPi = buildReceiverPendingIntent(
@@ -148,6 +191,10 @@ class FocusAlarmScheduler @Inject constructor(
     }
 
     fun cancelScheduleAlarms(scheduleId: Long) {
+        cancelPending(
+            Intent(context, FocusAlarmReceiver::class.java).setAction(ACTION_SCHEDULE_REMINDER),
+            SCHEDULE_REMINDER_REQ_BASE + scheduleId.toInt(),
+        )
         cancelPending(
             Intent(context, FocusAlarmReceiver::class.java).setAction(ACTION_SCHEDULE_START),
             SCHEDULE_START_REQ_BASE + scheduleId.toInt(),

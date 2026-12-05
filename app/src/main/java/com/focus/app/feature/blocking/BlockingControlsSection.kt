@@ -146,6 +146,15 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
+            if (state.isStrictFocusLocked) {
+                StatusPillBadge(
+                    text = "Strict Focus Active · Blockers locked",
+                    accentColor = FocusPalette.Coral,
+                    containerColor = FocusPalette.CoralContainer,
+                    borderColor = FocusPalette.CoralBorder,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+            }
             Text(
                 text = "Shorts & Reels Blocker",
                 color = FocusPalette.TextPrimary,
@@ -367,7 +376,7 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                state.allowedKeywords.take(10).forEach { kw ->
+                state.allowedKeywords.forEach { kw ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -415,7 +424,7 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
-                state.allowedWebsites.take(10).forEach { site ->
+                state.allowedWebsites.forEach { site ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -429,6 +438,156 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
                         }
                     }
                 }
+            }
+        }
+
+        item {
+            var channelSearch by remember { mutableStateOf("") }
+            var siteSearch by remember { mutableStateOf("") }
+            var confirmingChannel by remember { mutableStateOf<com.focus.app.core.database.entity.ProductiveModeChannelMetaEntity?>(null) }
+            var confirmTypedText by remember { mutableStateOf("") }
+
+            val filteredChannels = remember(state.channelMetaList, channelSearch) {
+                val q = channelSearch.trim()
+                if (q.isEmpty()) state.channelMetaList.take(25)
+                else state.channelMetaList.filter {
+                    it.keyWord.contains(q, true) || it.channelHandle.contains(q, true)
+                }.take(25)
+            }
+            val filteredSites = remember(state.websiteMetaList, siteSearch) {
+                val q = siteSearch.trim()
+                if (q.isEmpty()) state.websiteMetaList.take(25)
+                else state.websiteMetaList.filter { it.domainName.contains(q, true) }.take(25)
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                BentoCard(contentPadding = PaddingValues(16.dp)) {
+                    Text(
+                        text = "YouTube Channel Browser (${state.channelMetaList.size})",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FocusTextField(
+                        value = channelSearch,
+                        onValueChange = { channelSearch = it },
+                        placeholder = "Search channels or @handles...",
+                        accentColor = FocusPalette.Mint,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    filteredChannels.forEach { ch ->
+                        val isProd = ch.isProductive == true
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(ch.keyWord, color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                                if (ch.channelHandle.isNotBlank()) {
+                                    Text(ch.channelHandle, color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                            StatusPillBadge(
+                                text = if (isProd) "Productive ✓" else if (ch.isProductive == false) "Distracting" else "Neutral",
+                                accentColor = if (isProd) FocusPalette.Mint else if (ch.isProductive == false) FocusPalette.Coral else FocusPalette.TextSecondary,
+                                containerColor = if (isProd) FocusPalette.MintContainer else if (ch.isProductive == false) FocusPalette.CoralContainer else FocusPalette.ElevatedSurface,
+                                borderColor = if (isProd) FocusPalette.MintBorder else if (ch.isProductive == false) FocusPalette.CoralBorder else FocusPalette.BorderHairline,
+                                onClick = {
+                                    if (!isProd && ch.isProductive == false) {
+                                        confirmingChannel = ch
+                                        confirmTypedText = ""
+                                    } else {
+                                        viewModel.setChannelProductive(ch, !isProd)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+
+                BentoCard(contentPadding = PaddingValues(16.dp)) {
+                    Text(
+                        text = "Seeded Websites Browser (${state.websiteMetaList.size})",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FocusTextField(
+                        value = siteSearch,
+                        onValueChange = { siteSearch = it },
+                        placeholder = "Search domains (e.g. coursera, khan)...",
+                        accentColor = FocusPalette.Cyan,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    filteredSites.forEach { site ->
+                        val isAllowed = state.allowedWebsites.any { it.domainName == site.domainName }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(site.domainName, color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                                Text(site.category.orEmpty(), color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                            }
+                            StatusPillBadge(
+                                text = if (isAllowed) "Study Allowed" else "Allow Study",
+                                accentColor = if (isAllowed) FocusPalette.Mint else FocusPalette.Indigo,
+                                containerColor = if (isAllowed) FocusPalette.MintContainer else FocusPalette.IndigoContainer,
+                                borderColor = if (isAllowed) FocusPalette.MintBorder else FocusPalette.IndigoBorder,
+                                onClick = {
+                                    if (isAllowed) viewModel.removeAllowedWebsite(site.domainName)
+                                    else viewModel.addAllowedWebsite(site.domainName)
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            confirmingChannel?.let { targetCh ->
+                val expectedPhrase = targetCh.keyWord.take(18)
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmingChannel = null },
+                    containerColor = FocusPalette.CardSurface,
+                    titleContentColor = FocusPalette.TextPrimary,
+                    textContentColor = FocusPalette.TextSecondary,
+                    title = { Text("Allow distracting channel?") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Type \"$expectedPhrase\" to allow ${targetCh.keyWord} in Study Mode:")
+                            OutlinedTextField(
+                                value = confirmTypedText,
+                                onValueChange = { confirmTypedText = it },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = confirmTypedText.trim().equals(expectedPhrase, ignoreCase = true),
+                            onClick = {
+                                viewModel.setChannelProductive(targetCh, true)
+                                confirmingChannel = null
+                            },
+                        ) {
+                            Text("Allow", color = FocusPalette.Mint)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmingChannel = null }) {
+                            Text("Cancel", color = FocusPalette.TextSecondary)
+                        }
+                    },
+                )
             }
         }
 

@@ -2,6 +2,7 @@ package com.focus.app.core.focus
 
 import com.focus.app.core.config.FocusDefaults
 import com.focus.app.core.database.entity.FocusScheduleConfigEntity
+import com.focus.app.core.database.entity.FocusTimerAllowedAppEntity
 import com.focus.app.core.database.entity.FocusTimerEventEntity
 import com.focus.app.core.database.entity.FocusTimerSessionEntity
 import org.junit.Assert.assertEquals
@@ -100,8 +101,25 @@ class FocusEnginesTest {
             events = emptyList(),
             timeZone = tz,
         )
-        assertEquals(FocusDefaults.MAX_SESSION_STATS_DURATION_MS, capped.totalNetFocusMs)
+        assertEquals(0L, capped.totalNetFocusMs)
         assertTrue(capped.wasAnomalyCapped)
+
+        // Paused TIMER session does NOT clamp to expectedEndMs
+        val pausedTimer = statsEngine.calculateSessionStats(
+            sessionStartMs = start,
+            sessionEndMs = start + 1_800_000L,
+            mode = FocusMode.TIMER,
+            expectedEndMs = start + 1_500_000L,
+            breakDurationMs = 300_000L,
+            longBreakDurationMs = 600_000L,
+            events = listOf(
+                FocusTimerEventEntity(sessionId = 3L, eventType = 1, timestamp = start),
+                FocusTimerEventEntity(sessionId = 3L, eventType = 2, timestamp = start + 600_000L),
+            ),
+            timeZone = tz,
+        )
+        assertEquals(600_000L, pausedTimer.totalNetFocusMs)
+        assertFalse(pausedTimer.wasAnomalyCapped)
 
         // 6s app usage filter & 2h inactivity auto-pause
         val filteredUsage = statsEngine.filterSessionAppUsage(mapOf("a" to 6_000L, "b" to 6_001L))
@@ -163,6 +181,24 @@ class FocusEnginesTest {
         assertEquals(CelebrationTier.MILESTONE_CONFETTI, fifty.celebrationTier)
         assertEquals(50, fifty.crossedMilestone)
 
+        val noGoal = afterSessionEngine.evaluate(
+            previousTodayFocusMs = 0L,
+            sessionFocusMs = 1_500_000L,
+            dailyGoalMins = 0,
+            examName = "JEE",
+        )
+        assertTrue(noGoal.noGoalConfigured)
+        assertEquals(0, noGoal.percentOfGoal)
+
+        val examPersonalized = afterSessionEngine.evaluate(
+            previousTodayFocusMs = 60 * 60_000L,
+            sessionFocusMs = 30 * 60_000L,
+            dailyGoalMins = 120,
+            examName = "NEET",
+        )
+        assertFalse(examPersonalized.noGoalConfigured)
+        assertTrue(examPersonalized.headline.contains("NEET"))
+
         val complete = afterSessionEngine.evaluate(
             previousTodayFocusMs = 95 * 60_000L,
             sessionFocusMs = 5 * 60_000L,
@@ -223,5 +259,65 @@ class FocusEnginesTest {
         // Restriction implication: distracting channels implies shorts
         val effective = effectiveRestrictions(setOf(AppRestrictionType.YOUTUBE_DISTRACTING_CHANNELS))
         assertTrue(AppRestrictionType.YOUTUBE_SHORTS in effective)
+
+        // startDateMs / endDateMs schedule date range filter
+        val dateScoped = FocusScheduleConfigEntity(
+            id = 9L,
+            name = "Exam Sprint",
+            scheduleType = ScheduleType.REPEAT.name,
+            configStatus = ScheduleConfigStatus.ACTIVE.name,
+            startMinutesOfDay = 0,
+            durationMinutes = 60,
+            daysCsv = "1,2,3,4,5,6,7",
+            tagId = 1L,
+            startDateMs = tue0030 + 5 * 86_400_000L,
+            endDateMs = tue0030 + 10 * 86_400_000L,
+        )
+        assertNull(scheduleEngine.computeActiveWindow(dateScoped, tue0030, emptySet(), tz))
+        val scopedNext = scheduleEngine.computeNextWindow(dateScoped, tue0030, emptySet(), tz)
+        assertNotNull(scopedNext)
+        assertTrue(scopedNext!!.startMs >= dateScoped.startDateMs!!)
+    }
+
+    @Test
+    fun `resolveFocusAccessSets only blocks configured or distracting apps, not all installed apps`() {
+        val configured = listOf(
+            FocusTimerAllowedAppEntity("com.instagram.android", AppAccessControl.BLOCKED.name, 100L),
+            FocusTimerAllowedAppEntity("com.google.android.youtube", AppAccessControl.RESTRICTED.name, 100L),
+            FocusTimerAllowedAppEntity("com.zhiliaoapp.musically", AppAccessControl.ALLOWED.name, 100L),
+        )
+        val installedDistracting = setOf(
+            "com.instagram.android",
+            "com.zhiliaoapp.musically",
+            "com.reddit.frontpage",
+        )
+        val sets = resolveFocusAccessSets(
+            allowedEntries = configured,
+            installedDistractingIds = installedDistracting,
+            isExempt = { it == "com.android.settings" },
+        )
+
+        // Configured BLOCKED + unconfigured distracting app are blocked
+        assertTrue("com.instagram.android" in sets.blocked)
+        assertTrue("com.reddit.frontpage" in sets.blocked)
+        // Explicitly ALLOWED or RESTRICTED apps are not blocked
+        assertFalse("com.zhiliaoapp.musically" in sets.blocked)
+        assertFalse("com.google.android.youtube" in sets.blocked)
+        assertTrue("com.google.android.youtube" in sets.restricted)
+        // Regular/productive apps not in FocusTimerAllowedApps are never auto-blocked
+        assertFalse("com.whatsapp" in sets.blocked)
+        assertFalse("com.spotify.music" in sets.blocked)
+        assertFalse("com.android.camera2" in sets.blocked)
+
+        // When allowedEntries is empty, only distracting/preselected/YouTube apps default to blocked
+        val emptyDbSets = resolveFocusAccessSets(
+            allowedEntries = emptyList(),
+            installedDistractingIds = setOf("com.reddit.frontpage"),
+            isExempt = { it == "com.android.settings" },
+        )
+        assertTrue("com.reddit.frontpage" in emptyDbSets.blocked)
+        assertTrue("com.google.android.youtube" in emptyDbSets.blocked)
+        assertFalse("com.android.settings" in emptyDbSets.blocked)
+        assertFalse("com.whatsapp" in emptyDbSets.blocked)
     }
 }

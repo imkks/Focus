@@ -39,19 +39,30 @@ class DailyNotificationSendWorker @AssistedInject constructor(
 
     companion object {
         private const val WORK_NAME = "focus_nb_daily_digest"
+        private const val EXACT_WORK_NAME = "focus_nb_exact_digest"
         private const val CHANNEL_ID = "focus_nb_digest_channel"
         private const val DIGEST_NOTIF_ID = 2
         private const val LISTENER_HEALTH_NOTIF_ID = 0x515
+        const val KEY_NB_SCHEDULE_SLOTS = "nb_schedule_slots_csv"
 
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<DailyNotificationSendWorker>(
-                4L,
-                TimeUnit.HOURS,
-            ).build()
-            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                request,
+            scheduleExactNext(context)
+        }
+
+        fun scheduleExactNext(context: Context) {
+            val prefs = context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
+            val customCsv = prefs.getString(KEY_NB_SCHEDULE_SLOTS, null)
+            val delayMs = NotificationTagEngine().delayMillisUntilNextDigest(
+                nowMs = System.currentTimeMillis(),
+                customSlotsCsv = customCsv,
+            )
+            val exactRequest = androidx.work.OneTimeWorkRequestBuilder<DailyNotificationSendWorker>()
+                .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+                .build()
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                EXACT_WORK_NAME,
+                androidx.work.ExistingWorkPolicy.REPLACE,
+                exactRequest,
             )
         }
     }
@@ -63,25 +74,26 @@ class DailyNotificationSendWorker @AssistedInject constructor(
 
         val now = System.currentTimeMillis()
         val activeFocus = focusRepository.getActiveFocusSessionSnapshot(now)
-        if (activeFocus.isActive) return Result.success()
-
-        val count = notificationDao.getUndismissedCount()
-        if (count > 0) {
-            postNotification(
-                id = DIGEST_NOTIF_ID,
-                title = "Focus Inbox Digest",
-                text = "You have $count batched notification${if (count == 1) "" else "s"} ready to review.",
-            )
-        } else {
-            val latestTs = notificationDao.getLatestHistoryTimestamp()
-            if (tagEngine.isListenerLikelyDead(latestTs, now)) {
+        if (!activeFocus.isActive) {
+            val count = notificationDao.getUndismissedCount()
+            if (count > 0) {
                 postNotification(
-                    id = LISTENER_HEALTH_NOTIF_ID,
-                    title = "Notification Batching Needs Attention",
-                    text = "No notifications captured recently. Re-check Notification Access in Permissions.",
+                    id = DIGEST_NOTIF_ID,
+                    title = "Focus Inbox Digest",
+                    text = "You have $count batched notification${if (count == 1) "" else "s"} ready to review.",
                 )
+            } else {
+                val latestTs = notificationDao.getLatestHistoryTimestamp()
+                if (tagEngine.isListenerLikelyDead(latestTs, now)) {
+                    postNotification(
+                        id = LISTENER_HEALTH_NOTIF_ID,
+                        title = "Notification Batching Needs Attention",
+                        text = "No notifications captured recently. Re-check Notification Access in Permissions.",
+                    )
+                }
             }
         }
+        scheduleExactNext(applicationContext)
         return Result.success()
     }
 

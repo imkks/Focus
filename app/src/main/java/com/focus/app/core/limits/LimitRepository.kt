@@ -18,10 +18,12 @@ interface LimitRepository {
         limitMins: Int,
         difficulty: AppLimitDifficulty,
         strictMode: Boolean,
+        strictDurationDays: Int? = null,
     )
+    suspend fun enableStrictMode(appId: String, strictDurationDays: Int?)
     suspend fun getSuggestedLimitMins(appId: String): Int
     suspend fun togglePaused(appId: String, pauseDurationMs: Long?)
-    suspend fun deleteLimit(appId: String)
+    suspend fun deleteLimit(appId: String): Boolean
     suspend fun applySnooze(appId: String, minutes: Int)
     suspend fun useEmergencyUse(appId: String)
     suspend fun applyIgnoreLimit(appId: String)

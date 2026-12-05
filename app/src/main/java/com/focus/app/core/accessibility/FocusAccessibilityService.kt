@@ -72,6 +72,7 @@ class FocusAccessibilityService : AccessibilityService() {
     @Inject lateinit var usageSyncManager: UsageSyncManager
     @Inject lateinit var phoneLockUnlockReceiver: PhoneLockUnlockReceiver
     @Inject lateinit var monitorStateHolder: MonitorStateHolder
+    @Inject lateinit var overlayWindowManager: com.focus.app.core.monitor.OverlayWindowManager
     @Inject lateinit var prefs: SharedPreferences
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -111,10 +112,12 @@ class FocusAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        overlayWindowManager.accessibilityWindowManager = getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
         startPollingLoop()
     }
 
     override fun onDestroy() {
+        overlayWindowManager.accessibilityWindowManager = null
         loopJob?.cancel()
         scope.cancel()
         super.onDestroy()
@@ -165,10 +168,11 @@ class FocusAccessibilityService : AccessibilityService() {
         }
         val eventTs = if (usageEvent?.appId == appId) usageEvent.usageTimeStamp else lastWindowTs
 
-        // Close PM event if user switched away from previous PM app
+        // Close PM event & hide PM floating pill if user switched away from previous PM app
         if (lastPmAppId != null && lastPmAppId != appId) {
             recordPmEvent(lastPmAppId!!, 2, now)
             lastPmAppId = null
+            com.focus.app.feature.blocking.PMFloatingButtonService.hide(this)
         }
 
         // 2. Uninstall / Device Admin settings page protection
@@ -211,7 +215,31 @@ class FocusAccessibilityService : AccessibilityService() {
             onUpdateSnoozeExpiry = { newExpiry ->
                 appLimitDao.updateSnoozeExpiry(appId, newExpiry)
             },
+            showLrRegaOverlay = true,
+            queryRecent20And10UsageMs = {
+                val todayStart = usageSyncManager.startOfDayMillis(now)
+                val start20 = maxOf(todayStart, now - FocusDefaults.DOOM_SCROLL_MINUTES[1] * 60_000L)
+                val start10 = maxOf(todayStart, now - FocusDefaults.DOOM_SCROLL_MINUTES[2] * 60_000L)
+                Pair(
+                    usageSyncManager.queryAppUsageInWindow(appId, start20, now),
+                    usageSyncManager.queryAppUsageInWindow(appId, start10, now),
+                )
+            },
         )
+
+        if (decision.showActiveBlockFloatingBubble) {
+            com.focus.app.feature.limits.ActiveBlocksFloatingButtonService.show(this, decision.appId)
+        } else {
+            com.focus.app.feature.limits.ActiveBlocksFloatingButtonService.hide(this)
+        }
+
+        when (decision.action) {
+            OverlayAction.HIDE_FT_OVERLAY -> com.focus.app.feature.focus.FTOverlayService.hide(this)
+            OverlayAction.MINIMIZE_FT_OVERLAY -> com.focus.app.feature.focus.FTOverlayService.show(this)
+            else -> if (!focusSnapshot.isActive) {
+                com.focus.app.feature.focus.FTOverlayService.hide(this)
+            }
+        }
 
         if (decision.action != OverlayAction.DO_NOTHING || appId != lastLoggedTickPkg) {
             lastLoggedTickPkg = appId
@@ -491,12 +519,15 @@ class FocusAccessibilityService : AccessibilityService() {
                 }
             }
         }
-        delay(150L)
-        val after = collectWindowNodes().first
-        val stillOnBlocked = websiteBlockerEngine.extractDomainFromNodes(appId, after) != null
-        if (stillOnBlocked) {
-            withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
+        val stageDelays = longArrayOf(180L, 220L, 260L, 300L)
+        for (waitMs in stageDelays) {
+            delay(waitMs)
+            val after = collectWindowNodes().first
+            if (websiteBlockerEngine.extractDomainFromNodes(appId, after) == null) {
+                return
+            }
         }
+        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
     }
 
     private suspend fun handleProductiveMode(
@@ -510,6 +541,7 @@ class FocusAccessibilityService : AccessibilityService() {
             val allowed = blockingDao.isWebsiteAllowedInPm(domain) ||
                 blockingDao.getWebsiteMeta(domain)?.category.equals("productive", ignoreCase = true)
             if (allowed) {
+                com.focus.app.feature.blocking.PMFloatingButtonService.show(this, appId, null, domain)
                 if (lastPmAppId != appId) {
                     recordPmEvent(appId, 1, now)
                     lastPmAppId = appId
@@ -542,7 +574,8 @@ class FocusAccessibilityService : AccessibilityService() {
             }
             if (productiveModeEngine.isAdVisible(nodes)) return
 
-            if (productiveModeEngine.isYouTubeHomePage(spatialMap, nodes)) {
+            val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            if (!isLandscape && productiveModeEngine.isYouTubeHomePage(spatialMap, nodes)) {
                 withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
                 launchOverlayOnMain(
                     ContentBlockActivity.createIntent(
@@ -557,10 +590,13 @@ class FocusAccessibilityService : AccessibilityService() {
                 return
             }
 
-            if (!spatialMap.isVideoPage) return
-            val extracted = productiveModeEngine.extractYouTubeChannel(nodes, spatialMap.isVideoPage)
-            val allowedKeywords = blockingDao.getAllowedKeywords()
-            val keywordMatch = productiveModeEngine.matchesAllowedKeywords(nodes, allowedKeywords)
+            if (!spatialMap.isVideoPage && !isLandscape) return
+            val extracted = productiveModeEngine.extractYouTubeChannel(nodes, spatialMap.isVideoPage || isLandscape)
+            val combinedKeywords = (blockingDao.getAllowedKeywords() +
+                blockingDao.getWhitelistedKeywords() +
+                blockingDao.getPmTagsForApp(appId))
+                .distinct()
+            val keywordMatch = productiveModeEngine.matchesAllowedKeywords(nodes, combinedKeywords)
             val channelMatch = (extracted.channelName != null &&
                 blockingDao.isChannelProductiveByName(extracted.channelName) == true) ||
                 extracted.handles.any { blockingDao.isChannelProductiveByHandle(it) == true }
@@ -579,6 +615,12 @@ class FocusAccessibilityService : AccessibilityService() {
             )
 
             if (keywordMatch || channelMatch) {
+                com.focus.app.feature.blocking.PMFloatingButtonService.show(
+                    context = this,
+                    appId = appId,
+                    channelName = extracted.channelName ?: extracted.handles.firstOrNull(),
+                    domain = null,
+                )
                 if (lastPmAppId != appId) {
                     recordPmEvent(appId, 1, now)
                     lastPmAppId = appId

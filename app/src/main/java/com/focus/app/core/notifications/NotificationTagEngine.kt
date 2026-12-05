@@ -87,18 +87,60 @@ class NotificationTagEngine @Inject constructor() {
             return TAG_SCHEDULED
         }
 
+        if (!userExactKeyTag.isNullOrBlank()) return userExactKeyTag
+        if (!userChannelTag.isNullOrBlank()) return userChannelTag
+
         return listOf(
-            userExactKeyTag,
-            userChannelTag,
             userAppTag,
             adminChannelWhitelistTag,
             adminAppWhitelistTag,
         ).firstOrNull { !it.isNullOrBlank() } ?: TAG_SCHEDULED
     }
 
-    fun nextDigestMinutesOfDay(currentMinuteOfDay: Int): Int {
-        val slots = FocusDefaults.NB_DAILY_SCHEDULE_MINUTES.sorted()
+    fun parseScheduleSlotsCsv(csv: String?): List<Int> {
+        val parsed = csv.orEmpty()
+            .split(',', ';')
+            .mapNotNull { token ->
+                val clean = token.trim()
+                when {
+                    clean.contains(':') -> {
+                        val parts = clean.split(':')
+                        val h = parts.getOrNull(0)?.toIntOrNull()
+                        val m = parts.getOrNull(1)?.toIntOrNull()
+                        if (h != null && m != null && h in 0..23 && m in 0..59) h * 60 + m else null
+                    }
+                    else -> clean.toIntOrNull()?.takeIf { it in 0..1439 }
+                }
+            }
+            .distinct()
+            .sorted()
+        return parsed.ifEmpty { FocusDefaults.NB_DAILY_SCHEDULE_MINUTES.sorted() }
+    }
+
+    fun nextDigestMinutesOfDay(currentMinuteOfDay: Int, customSlotsCsv: String? = null): Int {
+        val slots = parseScheduleSlotsCsv(customSlotsCsv)
         return slots.firstOrNull { it > currentMinuteOfDay } ?: slots.first()
+    }
+
+    fun delayMillisUntilNextDigest(nowMs: Long, customSlotsCsv: String? = null): Long {
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }
+        val currentMin = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        val slots = parseScheduleSlotsCsv(customSlotsCsv)
+        val nextToday = slots.firstOrNull { it > currentMin }
+        val targetCal = java.util.Calendar.getInstance().apply {
+            timeInMillis = nowMs
+            if (nextToday == null) {
+                add(java.util.Calendar.DAY_OF_YEAR, 1)
+                set(java.util.Calendar.HOUR_OF_DAY, slots.first() / 60)
+                set(java.util.Calendar.MINUTE, slots.first() % 60)
+            } else {
+                set(java.util.Calendar.HOUR_OF_DAY, nextToday / 60)
+                set(java.util.Calendar.MINUTE, nextToday % 60)
+            }
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        return (targetCal.timeInMillis - nowMs).coerceAtLeast(60_000L)
     }
 
     fun formatMinutesSlot(minutesOfDay: Int): String {

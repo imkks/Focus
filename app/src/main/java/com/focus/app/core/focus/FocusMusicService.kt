@@ -14,6 +14,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.focus.app.MainActivity
@@ -52,6 +53,7 @@ class FocusMusicService : Service() {
     private var currentTitle: String = "No Sound"
 
     companion object {
+        private const val TAG = "FocusMusic"
         const val CHANNEL_ID = "focus_music_channel"
         const val NOTIFICATION_ID = 1002
         const val ACTION_PLAY = "com.evertrail.focus.action.MUSIC_PLAY"
@@ -150,6 +152,7 @@ class FocusMusicService : Service() {
         releasePlayerAndFocus()
 
         if (!requestAudioFocus()) {
+            Log.w(TAG, "Audio focus denied for $trackId")
             musicStateHolder.update(
                 MusicPlaybackState(
                     selectedTrackId = trackId,
@@ -172,7 +175,9 @@ class FocusMusicService : Service() {
             )
             isLooping = true
             setOnPreparedListener { mp ->
+                mp.isLooping = true
                 mp.start()
+                Log.d(TAG, "Playing track=$trackId looping=${mp.isLooping} isPlaying=${mp.isPlaying}")
                 musicStateHolder.update(
                     MusicPlaybackState(
                         selectedTrackId = trackId,
@@ -185,6 +190,7 @@ class FocusMusicService : Service() {
                 nm.notify(NOTIFICATION_ID, buildNotification("Focus Music", "Playing: $title"))
             }
             setOnErrorListener { _, what, extra ->
+                Log.e(TAG, "MediaPlayer error what=$what extra=$extra track=$trackId")
                 musicStateHolder.update(
                     MusicPlaybackState(
                         selectedTrackId = trackId,
@@ -211,7 +217,8 @@ class FocusMusicService : Service() {
                         player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                     }
                     true
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    Log.d(TAG, "openFd fallback to cache for $assetPath: ${e.message}")
                     val cached = File(cacheDir, localFileName)
                     if (!cached.exists()) {
                         assets.open(assetPath).use { input ->
@@ -222,6 +229,8 @@ class FocusMusicService : Service() {
                     true
                 }
             }
+        }.onFailure {
+            Log.e(TAG, "Failed configuring data source for $localFileName", it)
         }.getOrDefault(false)
 
         if (!dataSourceConfigured) {

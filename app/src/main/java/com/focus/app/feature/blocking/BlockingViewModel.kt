@@ -13,6 +13,7 @@ import com.focus.app.core.accessibility.ShortsDetectionEngine
 import com.focus.app.core.accessibility.WebsiteBlockerEngine
 import com.focus.app.core.database.dao.BlockingDao
 import com.focus.app.core.database.dao.FeatureStatusDao
+import com.focus.app.core.database.dao.FocusDao
 import com.focus.app.core.database.entity.BlockedDomainDetailsEntity
 import com.focus.app.core.database.entity.BlockedWebsiteConfigEntity
 import com.focus.app.core.database.entity.FeatureStatusEntity
@@ -32,11 +33,14 @@ import javax.inject.Inject
 data class BlockingUiState(
     val isAccessibilityEnabled: Boolean = false,
     val isDeviceAdminEnabled: Boolean = false,
+    val isStrictFocusLocked: Boolean = false,
     val featureMap: Map<String, FeatureStatusEntity> = emptyMap(),
     val blockedDomains: List<BlockedDomainDetailsEntity> = emptyList(),
     val websiteConfigs: Map<String, Boolean> = emptyMap(),
     val allowedKeywords: List<ProductiveModeAllowedKeywordEntity> = emptyList(),
     val allowedWebsites: List<PMAllowedWebsiteEntity> = emptyList(),
+    val channelMetaList: List<com.focus.app.core.database.entity.ProductiveModeChannelMetaEntity> = emptyList(),
+    val websiteMetaList: List<com.focus.app.core.database.entity.WebsiteMetaDataEntity> = emptyList(),
 )
 
 @HiltViewModel
@@ -44,25 +48,37 @@ class BlockingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val featureStatusDao: FeatureStatusDao,
     private val blockingDao: BlockingDao,
+    private val focusDao: FocusDao,
     private val websiteBlockerEngine: WebsiteBlockerEngine,
     private val permissionManager: PermissionManager,
 ) : ViewModel() {
 
     val uiState: StateFlow<BlockingUiState> = combine(
-        featureStatusDao.observeAll(),
-        blockingDao.observeBlockedDomains(),
-        blockingDao.observeWebsiteConfigs(),
-        blockingDao.observeAllowedKeywords(),
-        blockingDao.observeAllowedWebsites(),
-    ) { features, domains, configs, keywords, allowedSites ->
+        combine(
+            featureStatusDao.observeAll(),
+            blockingDao.observeBlockedDomains(),
+            blockingDao.observeWebsiteConfigs(),
+        ) { features, domains, configs -> Triple(features, domains, configs) },
+        combine(
+            blockingDao.observeAllowedKeywords(),
+            blockingDao.observeAllowedWebsites(),
+            focusDao.observeActiveSession(),
+        ) { keywords, allowedSites, activeSession -> Triple(keywords, allowedSites, activeSession) },
+        kotlinx.coroutines.flow.flow {
+            emit(blockingDao.getChannelMetaList() to blockingDao.getWebsiteMetaList())
+        },
+    ) { (features, domains, configs), (keywords, allowedSites, activeSession), (channels, websites) ->
         BlockingUiState(
             isAccessibilityEnabled = permissionManager.isAccessibilityEnabled(),
             isDeviceAdminEnabled = isDeviceAdminActive(),
+            isStrictFocusLocked = activeSession?.isStrictMode == true,
             featureMap = features.associateBy { it.featureId },
             blockedDomains = domains,
             websiteConfigs = configs.associate { it.type to it.isEnabled },
             allowedKeywords = keywords,
             allowedWebsites = allowedSites,
+            channelMetaList = channels,
+            websiteMetaList = websites,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -71,6 +87,7 @@ class BlockingViewModel @Inject constructor(
     )
 
     fun toggleFeature(featureId: String, name: String, enabled: Boolean, difficulty: AppLimitDifficulty = AppLimitDifficulty.NORMAL) {
+        if (uiState.value.isStrictFocusLocked && !enabled) return
         viewModelScope.launch {
             val prev = featureStatusDao.getById(featureId)
             featureStatusDao.upsert(
@@ -94,6 +111,7 @@ class BlockingViewModel @Inject constructor(
     }
 
     fun toggleWebsiteConfig(type: String, enabled: Boolean) {
+        if (uiState.value.isStrictFocusLocked && !enabled) return
         viewModelScope.launch {
             blockingDao.upsertWebsiteConfig(
                 BlockedWebsiteConfigEntity(
@@ -120,6 +138,7 @@ class BlockingViewModel @Inject constructor(
     }
 
     fun removeBlockedDomain(domain: String) {
+        if (uiState.value.isStrictFocusLocked) return
         viewModelScope.launch {
             blockingDao.deleteBlockedDomain(domain)
         }
@@ -157,8 +176,21 @@ class BlockingViewModel @Inject constructor(
     }
 
     fun removeAllowedWebsite(domain: String) {
+        if (uiState.value.isStrictFocusLocked) return
         viewModelScope.launch {
             blockingDao.deleteAllowedWebsite(domain)
+        }
+    }
+
+    fun setChannelProductive(
+        channel: com.focus.app.core.database.entity.ProductiveModeChannelMetaEntity,
+        isProductive: Boolean,
+    ) {
+        if (uiState.value.isStrictFocusLocked && isProductive && channel.isProductive == false) return
+        viewModelScope.launch {
+            blockingDao.upsertChannelMeta(
+                channel.copy(isProductive = isProductive),
+            )
         }
     }
 

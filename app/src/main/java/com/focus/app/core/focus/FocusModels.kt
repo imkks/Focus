@@ -142,6 +142,13 @@ data class AfterSessionResult(
     val subtext: String,
     val celebrationTier: CelebrationTier,
     val crossedMilestone: Int?,
+    val sessionId: Long = 0L,
+    val sessionStartMs: Long = 0L,
+    val sessionFocusMs: Long = 0L,
+    val noGoalConfigured: Boolean = false,
+    val productiveAppUsageMs: Long = 0L,
+    val distractingAppUsageMs: Long = 0L,
+    val sessionAppsCount: Int = 0,
 )
 
 data class DailyFocusSegment(

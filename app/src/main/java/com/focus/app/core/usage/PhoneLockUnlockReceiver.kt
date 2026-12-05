@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import androidx.core.content.ContextCompat
 import com.focus.app.core.database.dao.PhoneUnlockDao
 import com.focus.app.core.database.entity.PhoneLockUnlockEventEntity
+import com.focus.app.core.monitor.MonitorStateHolder
+import com.focus.app.core.monitor.receivers.CheckServiceWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +28,7 @@ import javax.inject.Singleton
 @Singleton
 class PhoneLockUnlockReceiver @Inject constructor(
     private val phoneUnlockDao: PhoneUnlockDao,
+    private val monitorStateHolder: MonitorStateHolder,
 ) : BroadcastReceiver() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -42,6 +45,10 @@ class PhoneLockUnlockReceiver @Inject constructor(
             Intent.ACTION_USER_PRESENT -> {
                 isScreenOff = false
                 recordEvent(now, "UNLOCK")
+                com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+                if (!monitorStateHolder.isMonitorServiceRunning) {
+                    CheckServiceWorker.enqueueExpedited(context)
+                }
             }
             Intent.ACTION_SCREEN_OFF -> {
                 isScreenOff = true

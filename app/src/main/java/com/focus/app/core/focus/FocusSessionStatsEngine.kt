@@ -63,8 +63,17 @@ class FocusSessionStatsEngine @Inject constructor() {
             return SessionStatsResult(0L, 0L, 0L, emptyList(), false)
         }
 
+        val sortedEvents = events
+            .asSequence()
+            .filter { it.timestamp in sessionStartMs..sessionEndMs }
+            .sortedWith(compareBy<FocusTimerEventEntity> { it.timestamp }.thenBy { it.id })
+            .toList()
+        val lastEventBeforeOrAtEnd = sortedEvents.lastOrNull()
+        val isPausedAtEnd = lastEventBeforeOrAtEnd?.eventType == FocusEventType.FT_PAUSE_EVENT.code
+
         val effectiveEndMs = if (
             mode == FocusMode.TIMER &&
+            !isPausedAtEnd &&
             expectedEndMs != null &&
             expectedEndMs > sessionStartMs
         ) {
@@ -77,11 +86,7 @@ class FocusSessionStatsEngine @Inject constructor() {
             return SessionStatsResult(0L, 0L, 0L, emptyList(), false)
         }
 
-        val sortedEvents = events
-            .asSequence()
-            .filter { it.timestamp in sessionStartMs..effectiveEndMs }
-            .sortedWith(compareBy<FocusTimerEventEntity> { it.timestamp }.thenBy { it.id })
-            .toList()
+        val clampedEvents = sortedEvents.filter { it.timestamp <= effectiveEndMs }
 
         val dayAccums = linkedMapOf<String, MutableDayAccum>()
         var currentState = WalkState.FOCUS
@@ -119,7 +124,7 @@ class FocusSessionStatsEngine @Inject constructor() {
             }
         }
 
-        for (event in sortedEvents) {
+        for (event in clampedEvents) {
             accumulateInterval(cursorMs, event.timestamp, currentState)
             cursorMs = event.timestamp
             currentState = when (FocusEventType.fromCode(event.eventType)) {
@@ -132,7 +137,7 @@ class FocusSessionStatsEngine @Inject constructor() {
         }
         accumulateInterval(cursorMs, effectiveEndMs, currentState)
 
-        // Apply 8-hour anomaly cap sequentially across daily segments
+        // Apply 8-hour anomaly guard (Regain use_case/d.1 zeroes invalid > 8h focus sessions)
         val rawSegments = dayAccums.values.map {
             DailyFocusSegment(
                 dateKey = it.dateKey,
@@ -144,18 +149,14 @@ class FocusSessionStatsEngine @Inject constructor() {
         }
 
         val rawTotalNet = rawSegments.sumOf { it.netFocusMs }
-        val wasCapped = rawTotalNet > FocusDefaults.MAX_SESSION_STATS_DURATION_MS
-        val finalSegments = if (!wasCapped) {
+        val wasAnomaly = rawTotalNet > FocusDefaults.MAX_SESSION_STATS_DURATION_MS
+        val finalSegments = if (!wasAnomaly) {
             rawSegments
         } else {
-            var remainingCap = FocusDefaults.MAX_SESSION_STATS_DURATION_MS
             rawSegments.map { seg ->
-                val allowedNet = min(seg.netFocusMs, remainingCap)
-                remainingCap -= allowedNet
-                val allowedExcess = min(seg.excessBreakCreditMs, allowedNet)
                 seg.copy(
-                    netFocusMs = allowedNet,
-                    excessBreakCreditMs = allowedExcess,
+                    netFocusMs = 0L,
+                    excessBreakCreditMs = 0L,
                 )
             }
         }
@@ -165,7 +166,7 @@ class FocusSessionStatsEngine @Inject constructor() {
             totalBreakMs = finalSegments.sumOf { it.totalBreakMs },
             totalExcessBreakCreditMs = finalSegments.sumOf { it.excessBreakCreditMs },
             dailySegments = finalSegments,
-            wasAnomalyCapped = wasCapped,
+            wasAnomalyCapped = wasAnomaly,
         )
     }
 

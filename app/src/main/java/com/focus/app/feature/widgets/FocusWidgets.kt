@@ -85,6 +85,17 @@ abstract class BaseFocusWidgetProvider : AppWidgetProvider() {
                         setTextColor(R.id.widget_title, content.accentColor)
                         setTextViewText(R.id.widget_metric, content.metric)
                         setTextViewText(R.id.widget_subtitle, content.subtitle)
+                        setViewVisibility(
+                            R.id.widget_subtitle,
+                            android.view.View.VISIBLE,
+                        )
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                            setColorStateList(
+                                R.id.widget_progress,
+                                "setProgressTintList",
+                                android.content.res.ColorStateList.valueOf(content.accentColor),
+                            )
+                        }
                         if (content.progressPercent != null) {
                             setViewVisibility(R.id.widget_progress, android.view.View.VISIBLE)
                             setProgressBar(R.id.widget_progress, 100, content.progressPercent.coerceIn(0, 100), false)
@@ -234,3 +245,33 @@ open class BaseStreakWidgetReceiver(private val compact: Boolean) : BaseFocusWid
 
 class StudyStreakWidgetReceiverSmallV1 : BaseStreakWidgetReceiver(compact = true)
 class StudyStreakWidgetReceiverMediumV1 : BaseStreakWidgetReceiver(compact = false)
+
+object FocusWidgetUpdater {
+    private val providerClasses = listOf(
+        UsageWidgetReceiverV1::class.java,
+        UsageWidgetReceiverSmallV1::class.java,
+        FocusWidgetReceiverV1::class.java,
+        StudyCalendarWidgetReceiverV1::class.java,
+        PhoneUnlockCountWidgetReceiverV1::class.java,
+        StudyGoalWidgetReceiverV1::class.java,
+        RegaGoalWidgetReceiverV1::class.java,
+        StudyStreakWidgetReceiverSmallV1::class.java,
+        StudyStreakWidgetReceiverMediumV1::class.java,
+    )
+
+    fun refreshAll(context: Context) {
+        runCatching {
+            val mgr = android.appwidget.AppWidgetManager.getInstance(context)
+            providerClasses.forEach { cls ->
+                val ids = mgr.getAppWidgetIds(android.content.ComponentName(context, cls))
+                if (ids.isNotEmpty()) {
+                    val intent = android.content.Intent(context, cls).apply {
+                        action = android.appwidget.AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                        putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+                    }
+                    context.sendBroadcast(intent)
+                }
+            }
+        }
+    }
+}

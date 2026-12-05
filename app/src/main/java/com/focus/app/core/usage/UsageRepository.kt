@@ -12,11 +12,23 @@ data class ImpactStats(
     val hasData: Boolean,
 )
 
+data class WeeklyUsageComparison(
+    val thisWeekTotalMs: Long = 0L,
+    val prevWeekTotalMs: Long = 0L,
+    val thisWeekDistractingMs: Long = 0L,
+    val prevWeekDistractingMs: Long = 0L,
+    val deltaPercent: Int = 0,
+    val topDistractingApp: ResolvedAppUsageItem? = null,
+    val topProductiveApp: ResolvedAppUsageItem? = null,
+)
+
 /**
  * Pluggable usage & category repository interface.
  */
 interface UsageRepository {
     fun observeTodaySummary(): Flow<UsageCategorySummary>
+    fun observeRangeSummary(days: Int): Flow<UsageCategorySummary>
+    suspend fun getWeeklyComparison(): WeeklyUsageComparison
     fun observeTodayUnlockCount(): Flow<Int>
     fun observeImpactStats(): Flow<ImpactStats>
     suspend fun setUserAppCategory(appId: String, category: AppCategory)

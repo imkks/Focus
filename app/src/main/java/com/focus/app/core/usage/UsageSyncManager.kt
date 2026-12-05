@@ -150,7 +150,6 @@ class UsageSyncManager @Inject constructor(
         syncEvents(deleteOld = false)
         val homePkg = resolveDefaultHomePackage()
         val events = usageDao.getEventsForWindow(startMs, endMs, homePkg)
-            .filter { it.appId == appId }
         val usageMap = calculationEngine.calculateUsage(events, startMs, endMs, endMs, lookaround)
         usageMap[appId] ?: 0L
     }

@@ -191,11 +191,16 @@ class M6EnginesTest {
                 dailyGoalMins = 180,
             ),
         )
-        val zipBytes = BackupZipCodec.encodeBackupZip(gson.toJson(payload))
-        val decodedJson = BackupZipCodec.decodeBackupZip(zipBytes)
-        assertNotNull(decodedJson)
-        val restored = gson.fromJson(decodedJson, FocusBackupPayload::class.java)
+        val zipBytes = BackupZipCodec.encodeBackupZip(
+            gson.toJson(payload),
+            attachmentsByPath = mapOf("study_snaps/sample.webp" to byteArrayOf(1, 2, 3, 4)),
+        )
+        val decoded = BackupZipCodec.decodeBackupArchive(zipBytes)
+        assertNotNull(decoded)
+        assertEquals(4, decoded!!.attachmentsByPath["study_snaps/sample.webp"]?.size)
+        val restored = gson.fromJson(decoded.jsonPayload, FocusBackupPayload::class.java)
         assertEquals("neet", restored.onboardingProfile?.selectedExamId)
         assertEquals(180, restored.onboardingProfile?.dailyGoalMins)
+        assertEquals(listOf(480, 1200), notifEngine.parseScheduleSlotsCsv("08:00, 20:00"))
     }
 }

@@ -56,6 +56,7 @@ data class ToolsUiState(
     val projectedScreenHours: Int = 6,
     val examSavedMessage: String = "",
     val backupStatusMessage: String = "",
+    val channelMetaList: List<com.focus.app.core.database.entity.NotificationChannelMetaEntity> = emptyList(),
 )
 
 @HiltViewModel
@@ -79,6 +80,10 @@ class ToolsViewModel @Inject constructor(
     private val screenBucketFlow = MutableStateFlow(
         prefs.getString(LocalBackupManager.KEY_OB_SCREEN_BUCKET, "h3_6") ?: "h3_6",
     )
+    private val digestSlotsRefreshFlow = kotlinx.coroutines.flow.MutableStateFlow(0)
+    private val channelMetaFlow = kotlinx.coroutines.flow.flow {
+        emit(notificationDao.getAllChannelMeta())
+    }
     private val examSavedMsgFlow = MutableStateFlow("")
     private val backupStatusFlow = MutableStateFlow("")
 
@@ -142,15 +147,28 @@ class ToolsViewModel @Inject constructor(
         notificationDao.observeScheduledInbox(),
         notificationDao.observeUserTags(),
         examUiTupleFlow,
-        combine(examSavedMsgFlow, backupStatusFlow) { a, b -> a to b },
-    ) { features, inbox, userTags, examTuple, msgs ->
+        combine(
+            examSavedMsgFlow,
+            backupStatusFlow,
+            digestSlotsRefreshFlow,
+            channelMetaFlow,
+        ) { msg, bkp, tick, chMeta ->
+            ToolsExtraTuple(msg, bkp, tick, chMeta)
+        },
+    ) { features, inbox, userTags, examTuple, extra ->
         val nbEnabled = features.firstOrNull {
             it.featureId == NotificationTagEngine.FEATURE_NOTIFICATION_BATCHING
         }?.isEnabled == true
+        val uiPrefs = context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
+        val customSlotsCsv = uiPrefs.getString(
+            com.focus.app.core.notifications.DailyNotificationSendWorker.KEY_NB_SCHEDULE_SLOTS,
+            null,
+        )
+        val parsedSlots = tagEngine.parseScheduleSlotsCsv(customSlotsCsv)
         val cal = Calendar.getInstance()
         val nowMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val nextSlot = tagEngine.formatMinutesSlot(tagEngine.nextDigestMinutesOfDay(nowMins))
-        val allSlots = FocusDefaults.NB_DAILY_SCHEDULE_MINUTES.joinToString(", ") {
+        val nextSlot = tagEngine.formatMinutesSlot(tagEngine.nextDigestMinutesOfDay(nowMins, customSlotsCsv))
+        val allSlots = parsedSlots.joinToString(", ") {
             tagEngine.formatMinutesSlot(it)
         }
         ToolsUiState(
@@ -165,13 +183,21 @@ class ToolsViewModel @Inject constructor(
             selectedExamStory = examTuple.storyUi,
             screenBucketKey = examTuple.bucket,
             projectedScreenHours = examTuple.hours,
-            examSavedMessage = msgs.first,
-            backupStatusMessage = msgs.second,
+            examSavedMessage = extra.examMsg,
+            backupStatusMessage = extra.backupMsg,
+            channelMetaList = extra.channels,
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = ToolsUiState(),
+    )
+
+    private data class ToolsExtraTuple(
+        val examMsg: String,
+        val backupMsg: String,
+        val digestTick: Int,
+        val channels: List<com.focus.app.core.database.entity.NotificationChannelMetaEntity>,
     )
 
     private data class ExamTuple(
@@ -185,8 +211,15 @@ class ToolsViewModel @Inject constructor(
 
     private fun findStoryStat(exam: ExamEntry, map: Map<String, ExamStoryItem>): ExamStoryItem? {
         map[exam.name]?.let { return it }
+        val cleanName = exam.name.lowercase().replace(Regex("[^a-z0-9]"), "")
+        val cleanId = exam.id.lowercase().replace(Regex("[^a-z0-9]"), "")
         return map.entries.firstOrNull { (k, _) ->
-            k.equals(exam.name, ignoreCase = true) || k.equals(exam.id, ignoreCase = true)
+            val ck = k.lowercase().replace(Regex("[^a-z0-9]"), "")
+            k.equals(exam.name, ignoreCase = true) ||
+                k.equals(exam.id, ignoreCase = true) ||
+                ck == cleanName ||
+                ck == cleanId ||
+                exam.aliases.any { it.equals(k, ignoreCase = true) }
         }?.value
     }
 
@@ -233,13 +266,22 @@ class ToolsViewModel @Inject constructor(
     }
 
     fun setAppTag(packageName: String, tag: String) {
+        setRuleTag(packageName = packageName, channelId = "", notificationKey = "", tag = tag)
+    }
+
+    fun setRuleTag(
+        packageName: String,
+        channelId: String,
+        notificationKey: String,
+        tag: String,
+    ) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             notificationDao.upsertUserTag(
                 NotificationUserTagEntity(
                     packageName = packageName,
-                    channelId = "",
-                    notificationKey = "",
+                    channelId = channelId,
+                    notificationKey = notificationKey,
                     tag = tag,
                     userEdited = true,
                     source = "user",
@@ -248,6 +290,15 @@ class ToolsViewModel @Inject constructor(
                 ),
             )
         }
+    }
+
+    fun updateDigestSlots(slotsCsv: String) {
+        val slots = tagEngine.parseScheduleSlotsCsv(slotsCsv)
+        val normalized = slots.joinToString(",") { tagEngine.formatMinutesSlot(it) }
+        val uiPrefs = context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
+        uiPrefs.edit().putString(com.focus.app.core.notifications.DailyNotificationSendWorker.KEY_NB_SCHEDULE_SLOTS, normalized).apply()
+        com.focus.app.core.notifications.DailyNotificationSendWorker.scheduleExactNext(context)
+        digestSlotsRefreshFlow.value += 1
     }
 
     fun setExamQuery(q: String) {

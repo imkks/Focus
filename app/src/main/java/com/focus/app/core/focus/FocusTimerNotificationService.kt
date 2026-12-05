@@ -90,33 +90,25 @@ class FocusTimerNotificationService : Service() {
                 val pomState = pomodoroEngine.evaluateCurrentPhase(session, events, now)
                 val mode = FocusMode.fromString(session.mode)
 
-                val phaseLabel = when (pomState.phase) {
-                    PomodoroPhase.FOCUS -> "Focus"
-                    PomodoroPhase.SHORT_BREAK -> "Short Break"
-                    PomodoroPhase.LONG_BREAK -> "Long Break"
-                    PomodoroPhase.PAUSED -> "Paused"
-                    PomodoroPhase.COMPLETED -> "Completed"
-                }
-                val timeText = if (mode == FocusMode.STOPWATCH && pomState.phase == PomodoroPhase.FOCUS) {
-                    "Elapsed ${formatDurationMillis(timing.elapsedFocusMs)}"
-                } else {
-                    "Remaining ${formatDurationMillis(pomState.remainingPhaseMs)}"
+                val titleText = when {
+                    pomState.phase == PomodoroPhase.SHORT_BREAK || pomState.phase == PomodoroPhase.LONG_BREAK ->
+                        "Break time is active"
+                    pomState.phase == PomodoroPhase.PAUSED ->
+                        "Timer paused"
+                    else -> "${mode.name.lowercase().replaceFirstChar { it.uppercase() }} · Focusing"
                 }
 
-                val actionIntent = Intent(this@FocusTimerNotificationService, FocusAlarmReceiver::class.java).apply {
-                    action = if (pomState.phase == PomodoroPhase.PAUSED) {
-                        FocusAlarmScheduler.ACTION_FT_RESUME
-                    } else {
-                        FocusAlarmScheduler.ACTION_FT_PAUSE
-                    }
-                    putExtra(FocusAlarmScheduler.EXTRA_SESSION_ID, session.id)
+                val isPaused = pomState.phase == PomodoroPhase.PAUSED
+                val isBreak = pomState.phase == PomodoroPhase.SHORT_BREAK || pomState.phase == PomodoroPhase.LONG_BREAK
+                val timeText = when {
+                    mode == FocusMode.STOPWATCH && isPaused ->
+                        "Elapsed ${formatDurationMillis(timing.elapsedFocusMs)} · Paused"
+                    mode == FocusMode.STOPWATCH && !isBreak ->
+                        "Elapsed ${formatDurationMillis(timing.elapsedFocusMs)}"
+                    isPaused ->
+                        "Remaining ${formatDurationMillis(pomState.remainingPhaseMs)} · Paused"
+                    else -> "Remaining ${formatDurationMillis(pomState.remainingPhaseMs)}"
                 }
-                val actionPi = PendingIntent.getBroadcast(
-                    this@FocusTimerNotificationService,
-                    session.id.toInt() + 50,
-                    actionIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
 
                 val openAppPi = PendingIntent.getActivity(
                     this@FocusTimerNotificationService,
@@ -125,22 +117,58 @@ class FocusTimerNotificationService : Service() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
 
-                val notification = NotificationCompat.Builder(this@FocusTimerNotificationService, CHANNEL_ID)
+                val builder = NotificationCompat.Builder(this@FocusTimerNotificationService, CHANNEL_ID)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                    .setContentTitle("${mode.name} · $phaseLabel")
+                    .setContentTitle(titleText)
                     .setContentText(timeText)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
+                    .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                     .setContentIntent(openAppPi)
-                    .addAction(
+
+                // Hardware Chronometer avoids polling noise while paused/running transitions cleanly
+                if (!isPaused) {
+                    if (mode == FocusMode.STOPWATCH && !isBreak) {
+                        builder
+                            .setWhen(now - timing.elapsedFocusMs)
+                            .setUsesChronometer(true)
+                            .setChronometerCountDown(false)
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        builder
+                            .setWhen(now + pomState.remainingPhaseMs)
+                            .setUsesChronometer(true)
+                            .setChronometerCountDown(true)
+                    }
+                } else {
+                    builder.setUsesChronometer(false)
+                }
+
+                // Match Regain ts/C0: hide Pause/Resume action while Break time is active
+                if (!isBreak) {
+                    val actionIntent = Intent(this@FocusTimerNotificationService, FocusAlarmReceiver::class.java).apply {
+                        action = if (isPaused) {
+                            FocusAlarmScheduler.ACTION_FT_RESUME
+                        } else {
+                            FocusAlarmScheduler.ACTION_FT_PAUSE
+                        }
+                        putExtra(FocusAlarmScheduler.EXTRA_SESSION_ID, session.id)
+                    }
+                    val actionPi = PendingIntent.getBroadcast(
+                        this@FocusTimerNotificationService,
+                        session.id.toInt() + 50,
+                        actionIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    )
+                    builder.addAction(
                         0,
-                        if (pomState.phase == PomodoroPhase.PAUSED) "Resume" else "Pause",
+                        if (isPaused) "Resume" else "Pause",
                         actionPi,
                     )
-                    .build()
+                }
 
-                nm.notify(NOTIFICATION_ID, notification)
-                delay(1_000L)
+                nm.notify(NOTIFICATION_ID, builder.build())
+                delay(if (isPaused) 10_000L else 5_000L)
             }
         }
     }

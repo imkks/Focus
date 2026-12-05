@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import com.focus.app.core.focus.FocusAlarmReceiver
 import com.focus.app.core.focus.FocusRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -27,7 +28,13 @@ class TimeChangedReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                focusRepository.endActiveSessionOnClockTamper()
+                if (focusRepository.endActiveSessionOnClockTamper()) {
+                    FocusAlarmReceiver.postAlertNotification(
+                        context = context,
+                        title = "Focus Session Ended",
+                        message = "Your Focus session ended since the clock time was changed.",
+                    )
+                }
             } finally {
                 pending.finish()
             }

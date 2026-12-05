@@ -85,6 +85,9 @@ interface GrowthDao {
     @Query("SELECT * FROM study_stamp WHERE deleted_at IS NULL ORDER BY created_at DESC")
     fun observeActiveStamps(): Flow<List<StudyStampEntity>>
 
+    @Query("SELECT * FROM study_stamp WHERE deleted_at IS NULL ORDER BY created_at DESC")
+    suspend fun getAllActiveStamps(): List<StudyStampEntity>
+
     @Query("SELECT * FROM study_stamp WHERE epoch_day = :epochDay AND deleted_at IS NULL ORDER BY created_at DESC")
     suspend fun getActiveStampsForDay(epochDay: Long): List<StudyStampEntity>
 

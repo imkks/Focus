@@ -51,6 +51,8 @@ class FocusScheduleEngine @Inject constructor() {
 
             val startMs = cal.timeInMillis + schedule.startMinutesOfDay * 60_000L
             val endMs = startMs + durationMs
+            if (schedule.startDateMs != null && startMs < schedule.startDateMs) continue
+            if (schedule.endDateMs != null && startMs > schedule.endDateMs) continue
             if (nowMs in startMs until endMs) {
                 return ScheduleWindow(
                     scheduleId = schedule.id,
@@ -87,6 +89,8 @@ class FocusScheduleEngine @Inject constructor() {
 
             val startMs = cal.timeInMillis + schedule.startMinutesOfDay * 60_000L
             val endMs = startMs + durationMs
+            if (schedule.startDateMs != null && startMs < schedule.startDateMs) continue
+            if (schedule.endDateMs != null && startMs > schedule.endDateMs) continue
             if (endMs > afterMs) {
                 if (!isRepeat && dayOffset > 1) return null
                 return ScheduleWindow(
