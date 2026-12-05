@@ -177,7 +177,8 @@
             android:name=".feature.permissions.PermissionStepsOverlayActivity"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleInstance"
+            android:taskAffinity=":permissionGuide"
             android:theme="@style/Theme.Focus.Translucent" />
 
         <service

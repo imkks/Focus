@@ -87,7 +87,7 @@ class StreakIconManager @Inject constructor(
             } else {
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             }
-            val cn = ComponentName(pkg, alias.fullComponentClassName(pkg))
+            val cn = ComponentName(pkg, alias.fullComponentClassName("com.focus.app"))
             runCatching {
                 if (pm.getComponentEnabledSetting(cn) != desiredState) {
                     pm.setComponentEnabledSetting(cn, desiredState, PackageManager.DONT_KILL_APP)

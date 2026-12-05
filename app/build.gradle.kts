@@ -11,7 +11,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.focus.app"
+        applicationId = "com.evertrail.focus"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

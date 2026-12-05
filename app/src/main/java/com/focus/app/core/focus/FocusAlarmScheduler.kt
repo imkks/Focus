@@ -29,12 +29,12 @@ class FocusAlarmScheduler @Inject constructor(
 ) {
 
     companion object {
-        const val ACTION_FT_PHASE_TRANSITION = "com.focus.app.action.FT_PHASE_TRANSITION"
-        const val ACTION_FT_INACTIVITY_CHECK = "com.focus.app.action.FT_INACTIVITY_CHECK"
-        const val ACTION_FT_PAUSE = "com.focus.app.action.FT_PAUSE"
-        const val ACTION_FT_RESUME = "com.focus.app.action.FT_RESUME"
-        const val ACTION_SCHEDULE_START = "com.focus.app.action.SCHEDULE_START"
-        const val ACTION_SCHEDULE_END = "com.focus.app.action.SCHEDULE_END"
+        const val ACTION_FT_PHASE_TRANSITION = "com.evertrail.focus.action.FT_PHASE_TRANSITION"
+        const val ACTION_FT_INACTIVITY_CHECK = "com.evertrail.focus.action.FT_INACTIVITY_CHECK"
+        const val ACTION_FT_PAUSE = "com.evertrail.focus.action.FT_PAUSE"
+        const val ACTION_FT_RESUME = "com.evertrail.focus.action.FT_RESUME"
+        const val ACTION_SCHEDULE_START = "com.evertrail.focus.action.SCHEDULE_START"
+        const val ACTION_SCHEDULE_END = "com.evertrail.focus.action.SCHEDULE_END"
 
         const val EXTRA_SESSION_ID = "extra_session_id"
         const val EXTRA_SCHEDULE_ID = "extra_schedule_id"

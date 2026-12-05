@@ -54,8 +54,8 @@ class FocusMusicService : Service() {
     companion object {
         const val CHANNEL_ID = "focus_music_channel"
         const val NOTIFICATION_ID = 1002
-        const val ACTION_PLAY = "com.focus.app.action.MUSIC_PLAY"
-        const val ACTION_STOP = "com.focus.app.action.MUSIC_STOP"
+        const val ACTION_PLAY = "com.evertrail.focus.action.MUSIC_PLAY"
+        const val ACTION_STOP = "com.evertrail.focus.action.MUSIC_STOP"
         const val EXTRA_TRACK_ID = "extra_track_id"
         const val EXTRA_TRACK_TITLE = "extra_track_title"
         const val EXTRA_LOCAL_FILE = "extra_local_file"

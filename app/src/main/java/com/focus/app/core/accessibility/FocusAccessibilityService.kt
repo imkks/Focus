@@ -225,6 +225,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (decision.action == OverlayAction.SHOW_FT_OVERLAY) {
             if (monitorStateHolder.canLaunchOverlay(decision.appId, now)) {
                 monitorStateHolder.markOverlayLaunched(decision.appId, now)
+                exitVideoPlayerBeforeBlock(decision.appId)
                 launchOverlayOnMain(
                     intent = FTOverlayActivity.createIntent(this, decision.appId),
                 )
@@ -238,6 +239,9 @@ class FocusAccessibilityService : AccessibilityService() {
                 decision.action == OverlayAction.SHOW_LE_OVERLAY)
         ) {
             monitorStateHolder.markOverlayLaunched(decision.appId, now)
+            if (decision.action == OverlayAction.SHOW_LE_OVERLAY) {
+                exitVideoPlayerBeforeBlock(decision.appId)
+            }
             launchOverlayOnMain(
                 intent = OverlayActivity.createIntent(
                     context = this,
@@ -395,7 +399,7 @@ class FocusAccessibilityService : AccessibilityService() {
         shortsFirstReelSeen = false
         lastShortsNumbers = emptyList()
 
-        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
+        exitVideoPlayerBeforeBlock(appId)
         launchOverlayOnMain(
             ContentBlockActivity.createIntent(
                 context = this,
@@ -570,6 +574,24 @@ class FocusAccessibilityService : AccessibilityService() {
             in FocusDefaults.BROWSER_PACKAGES -> featureStatusDao.getById(FEATURE_PM_BROWSER)?.isEnabled == true
             else -> false
         }
+    }
+
+    /**
+     * Exits active short-form/video players (e.g. YouTube Shorts/Reels) via BACK -> BACK -> HOME
+     * before showing a full-screen block activity so Android PiP does not shrink the video into a
+     * small floating window.
+     */
+    private suspend fun exitVideoPlayerBeforeBlock(appId: String) {
+        val isVideoOrShortsApp = appId in FocusDefaults.YOUTUBE_PACKAGES ||
+            shortsDetectionEngine.featureIdForPackage(appId) != null
+        if (!isVideoOrShortsApp) return
+
+        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
+        delay(140L)
+        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_BACK) }
+        delay(120L)
+        withContext(Dispatchers.Main) { performGlobalAction(GLOBAL_ACTION_HOME) }
+        delay(120L)
     }
 
     private suspend fun launchOverlayOnMain(

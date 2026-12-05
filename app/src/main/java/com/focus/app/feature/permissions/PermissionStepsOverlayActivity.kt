@@ -3,8 +3,7 @@ package com.focus.app.feature.permissions
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -238,8 +237,9 @@ class PermissionStepsOverlayActivity : ComponentActivity() {
 }
 
 /**
- * Starts watching the target permission for automatic return to Focus, launches System Settings,
- * and shows the floating step-guide overlay cleanly above Android Settings.
+ * Starts watching the target permission for automatic return to Focus once granted,
+ * launches the Android System Settings page cleanly without stealing focus back,
+ * and shows a concise Toast reminder with the OEM-specific steps.
  */
 fun launchGuidedPermission(
     context: Context,
@@ -261,9 +261,11 @@ fun launchGuidedPermission(
         targetIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(targetIntent)
     }
-    Handler(Looper.getMainLooper()).postDelayed({
-        runCatching {
-            context.startActivity(PermissionStepsOverlayActivity.createIntent(context, type))
-        }
-    }, 350L)
+
+    val guide = OemPermissionGuide.stepsFor(type)
+    Toast.makeText(
+        context,
+        "${guide.deviceLabel}: ${guide.steps.joinToString(" → ")}",
+        Toast.LENGTH_LONG,
+    ).show()
 }
