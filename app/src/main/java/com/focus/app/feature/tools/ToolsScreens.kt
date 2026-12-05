@@ -2,8 +2,10 @@ package com.focus.app.feature.tools
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -132,7 +134,12 @@ fun NotificationInboxSection(
     ) {
         // 1. Saved Count + Digest Slots Card
         item {
-            BentoCard(contentPadding = PaddingValues(18.dp)) {
+            BentoCard(
+                contentPadding = PaddingValues(18.dp),
+                topAccentBrush = Brush.horizontalGradient(
+                    colors = listOf(FocusPalette.Cyan, FocusPalette.Mint, FocusPalette.Gold),
+                ),
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -178,13 +185,29 @@ fun NotificationInboxSection(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = "Digest slots: ${uiState.digestSlotsFormatted}",
-                    color = FocusPalette.TextMuted,
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                val slotTokens = uiState.digestSlotsFormatted
+                    .split(",", "·", "|")
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() }
+                    .ifEmpty { listOf("09:00", "13:00", "17:00", "22:00") }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    slotTokens.take(4).forEach { slot ->
+                        val isNext = uiState.nextDigestSlot.contains(slot, ignoreCase = true)
+                        StatusPillBadge(
+                            text = slot,
+                            accentColor = if (isNext) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (isNext) FocusPalette.Indigo else FocusPalette.ElevatedSurface,
+                            borderColor = if (isNext) FocusPalette.Indigo else FocusPalette.BorderHairline,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
 

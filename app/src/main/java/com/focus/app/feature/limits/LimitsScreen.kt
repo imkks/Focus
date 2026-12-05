@@ -21,9 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shield
+import com.focus.app.ui.components.TintedAppIconBox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -88,35 +91,58 @@ fun LimitsScreen(
     ) {
         // Monitor & Proxy Launcher Status Card
         item {
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(
+                contentPadding = PaddingValues(16.dp),
+                ambientGlowColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
+                ambientGlowAlignment = Alignment.TopEnd,
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Guardrail Engine",
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium,
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        TintedAppIconBox(
+                            icon = Icons.Rounded.Shield,
+                            tint = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
+                            containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
+                            borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
+                            size = 40.dp,
+                            iconSize = 18.dp,
                         )
-                        Text(
-                            text = "Monitor: ${if (state.isMonitorRunning) "Running (900ms)" else "Stopped"} · Proxy: ${if (state.isProxyLauncherActive) "Active" else "Off"}",
-                            color = FocusPalette.TextMuted,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                        Column {
+                            Text(
+                                text = "Guardrail Shield",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = if (state.isMonitorRunning) {
+                                    "Real-time protection active" + if (state.isProxyLauncherActive) " · Launcher synced" else ""
+                                } else {
+                                    "Paused · Tap Start to protect limits"
+                                },
+                                color = FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                     }
                     StatusPillBadge(
                         text = if (state.isMonitorRunning) "Active" else "Start",
                         accentColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
                         containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
                         borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
+                        showDot = state.isMonitorRunning,
                         onClick = viewModel::toggleMonitorService,
                     )
                 }
                 Spacer(modifier = Modifier.height(10.dp))
                 StatusPillBadge(
-                    text = "Configure Proxy Launcher",
+                    text = if (state.isProxyLauncherActive) "Proxy Launcher Active" else "Enable Proxy Launcher",
                     accentColor = FocusPalette.Indigo,
                     containerColor = FocusPalette.IndigoContainer,
                     borderColor = FocusPalette.IndigoBorder,
@@ -222,36 +248,48 @@ private fun AppLimitRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                Text(
-                    text = item.appName,
-                    color = FocusPalette.TextPrimary,
-                    style = MaterialTheme.typography.titleLarge,
+            Row(
+                modifier = Modifier.weight(1f).padding(end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                TintedAppIconBox(
+                    icon = Icons.Rounded.Apps,
+                    tint = if (isWarning) FocusPalette.Coral else FocusPalette.Mint,
+                    containerColor = if (isWarning) FocusPalette.CoralContainer else FocusPalette.MintContainer,
+                    borderColor = if (isWarning) FocusPalette.CoralBorder else FocusPalette.MintBorder,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (item.limit.isStrictModeEnabled) {
-                        StatusPillBadge(
-                            text = "Strict · ${item.euLeftToday} left",
-                            accentColor = FocusPalette.Coral,
-                            containerColor = FocusPalette.CoralContainer,
-                            borderColor = FocusPalette.CoralBorder,
-                        )
-                    } else {
-                        StatusPillBadge(
-                            text = item.limit.difficulty,
-                            accentColor = FocusPalette.Mint,
-                            containerColor = FocusPalette.MintContainer,
-                            borderColor = FocusPalette.MintBorder,
-                        )
-                    }
-                    if (paused) {
-                        StatusPillBadge(
-                            text = "Paused 30m",
-                            accentColor = FocusPalette.Gold,
-                            containerColor = FocusPalette.GoldContainer,
-                            borderColor = FocusPalette.GoldBorder,
-                        )
+                Column {
+                    Text(
+                        text = item.appName,
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (item.limit.isStrictModeEnabled) {
+                            StatusPillBadge(
+                                text = "Strict · ${item.euLeftToday} uses left",
+                                accentColor = FocusPalette.Coral,
+                                containerColor = FocusPalette.CoralContainer,
+                                borderColor = FocusPalette.CoralBorder,
+                            )
+                        } else {
+                            StatusPillBadge(
+                                text = "${item.limit.difficulty} mode",
+                                accentColor = FocusPalette.Mint,
+                                containerColor = FocusPalette.MintContainer,
+                                borderColor = FocusPalette.MintBorder,
+                            )
+                        }
+                        if (paused) {
+                            StatusPillBadge(
+                                text = "Paused 30m",
+                                accentColor = FocusPalette.Gold,
+                                containerColor = FocusPalette.GoldContainer,
+                                borderColor = FocusPalette.GoldBorder,
+                            )
+                        }
                     }
                 }
             }

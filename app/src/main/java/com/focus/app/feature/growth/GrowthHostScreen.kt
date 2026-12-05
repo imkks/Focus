@@ -6,6 +6,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.focus.app.ui.components.FocusTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -95,12 +98,21 @@ fun GrowthHostScreen(
             .background(FocusPalette.Canvas),
     ) {
         if (showHeaderTabs) {
-            ScrollableTabRow(selectedTabIndex = subTab) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 tabs.forEachIndexed { idx, title ->
-                    Tab(
-                        selected = subTab == idx,
+                    val selected = subTab == idx
+                    StatusPillBadge(
+                        text = title,
+                        accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                        containerColor = if (selected) FocusPalette.SilkAlabaster else FocusPalette.CardSurface,
+                        borderColor = if (selected) FocusPalette.SilkAlabaster else FocusPalette.BorderHairline,
                         onClick = { subTab = idx },
-                        text = { Text(title) },
                     )
                 }
             }
@@ -135,6 +147,8 @@ private fun StreaksTab(
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
+                ambientGlowColor = FocusPalette.Indigo,
+                ambientGlowAlignment = Alignment.TopStart,
                 contentPadding = PaddingValues(18.dp),
             ) {
                 Row(
@@ -363,11 +377,12 @@ private fun StampsTab(
                     style = MaterialTheme.typography.titleLarge,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
+                FocusTextField(
                     value = caption,
                     onValueChange = { if (it.length <= FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH) caption = it },
-                    label = { Text("Caption (${caption.length}/${FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH})") },
-                    singleLine = true,
+                    label = "Caption (${caption.length}/${FocusDefaults.STUDY_STAMP_MAX_CAPTION_LENGTH})",
+                    placeholder = "Add a study milestone caption...",
+                    accentColor = FocusPalette.Cyan,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(10.dp))

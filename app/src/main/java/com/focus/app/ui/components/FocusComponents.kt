@@ -1,10 +1,22 @@
 package com.focus.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,18 +32,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -39,7 +59,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -52,6 +75,44 @@ enum class RegaMood {
     WORRIED,
 }
 
+/**
+ * Tactile spring press micro-physics for top-1% physical feel.
+ */
+fun Modifier.bouncyClickable(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.972f,
+    haptic: Boolean = true,
+    onClick: () -> Unit,
+): Modifier = composed {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val hapticFeedback = LocalHapticFeedback.current
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "bouncyScale",
+    )
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = {
+                if (haptic) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onClick()
+            },
+        )
+}
+
 @Composable
 fun BentoCard(
     modifier: Modifier = Modifier,
@@ -59,23 +120,81 @@ fun BentoCard(
     borderColor: Color = FocusPalette.BorderHairline,
     cornerRadius: Dp = 22.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
+    ambientGlowColor: Color? = null,
+    ambientGlowAlignment: Alignment = Alignment.TopCenter,
+    topAccentBrush: Brush? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val specularBorder = remember(borderColor) {
+        if (borderColor == FocusPalette.BorderHairline) {
+            Brush.verticalGradient(
+                colors = listOf(FocusPalette.BorderSpecular.copy(alpha = 0.72f), FocusPalette.BorderHairline.copy(alpha = 0.85f)),
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(borderColor.copy(alpha = 0.95f), borderColor.copy(alpha = 0.55f)),
+            )
+        }
+    }
+
+    val interactiveModifier = if (onClick != null) {
+        Modifier.bouncyClickable(pressedScale = 0.985f, onClick = onClick)
+    } else {
+        Modifier
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(interactiveModifier),
         shape = shape,
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(1.dp, specularBorder),
     ) {
-        Column(
-            modifier = Modifier.padding(contentPadding),
-            content = content,
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (ambientGlowColor != null) {
+                        Modifier.drawBehind {
+                            val center = when (ambientGlowAlignment) {
+                                Alignment.TopEnd -> Offset(size.width * 0.88f, size.height * 0.12f)
+                                Alignment.TopStart -> Offset(size.width * 0.12f, size.height * 0.12f)
+                                Alignment.BottomEnd -> Offset(size.width * 0.88f, size.height * 0.88f)
+                                Alignment.Center -> Offset(size.width * 0.5f, size.height * 0.45f)
+                                else -> Offset(size.width * 0.5f, 0f)
+                            }
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(ambientGlowColor.copy(alpha = 0.16f), Color.Transparent),
+                                    center = center,
+                                    radius = size.maxDimension * 0.85f,
+                                ),
+                            )
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            if (topAccentBrush != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp)
+                        .align(Alignment.TopCenter)
+                        .background(topAccentBrush),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                content = content,
+            )
+        }
     }
 }
 
@@ -85,14 +204,38 @@ fun SilkAlabasterButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
     enabled: Boolean = true,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.968f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "ctaScale",
+    )
+
     Button(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         enabled = enabled,
+        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp),
+            .defaultMinSize(minHeight = 54.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .shadow(
+                elevation = if (enabled) 10.dp else 0.dp,
+                shape = RoundedCornerShape(999.dp),
+                ambientColor = FocusPalette.SilkAlabaster.copy(alpha = 0.22f),
+                spotColor = FocusPalette.SilkAlabaster.copy(alpha = 0.22f),
+            ),
         shape = RoundedCornerShape(999.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = FocusPalette.SilkAlabaster,
@@ -100,7 +243,7 @@ fun SilkAlabasterButton(
             disabledContainerColor = FocusPalette.ElevatedSurface,
             disabledContentColor = FocusPalette.TextMuted,
         ),
-        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 15.dp),
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -112,10 +255,18 @@ fun SilkAlabasterButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (trailingIcon != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -134,7 +285,13 @@ fun StatusPillBadge(
     Surface(
         modifier = modifier
             .clip(shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.bouncyClickable(pressedScale = 0.95f, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
         shape = shape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
@@ -180,6 +337,7 @@ fun SegmentedPillTabs(
     activeColor: Color = FocusPalette.SilkAlabaster,
     activeTextColor: Color = FocusPalette.SilkAlabasterInk,
 ) {
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -191,20 +349,35 @@ fun SegmentedPillTabs(
     ) {
         options.forEachIndexed { index, title ->
             val selected = index == selectedIndex
+            val bgColor by animateColorAsState(
+                targetValue = if (selected) activeColor else Color.Transparent,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                label = "segBg",
+            )
+            val txtColor by animateColorAsState(
+                targetValue = if (selected) activeTextColor else FocusPalette.TextSecondary,
+                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                label = "segText",
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (selected) activeColor else Color.Transparent)
-                    .clickable { onSelect(index) }
+                    .background(bgColor)
+                    .clickable {
+                        if (!selected) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(index)
+                        }
+                    }
                     .padding(vertical = 10.dp, horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = title,
-                    color = if (selected) activeTextColor else FocusPalette.TextSecondary,
+                    color = txtColor,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -215,65 +388,164 @@ fun SegmentedPillTabs(
 }
 
 @Composable
+fun TintedAppIconBox(
+    icon: ImageVector,
+    tint: Color,
+    containerColor: Color,
+    borderColor: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    iconSize: Dp = 20.dp,
+    cornerRadius: Dp = 14.dp,
+) {
+    Surface(
+        modifier = modifier.size(size),
+        shape = RoundedCornerShape(cornerRadius),
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(iconSize),
+            )
+        }
+    }
+}
+
+@Composable
+fun FocusTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    leadingIcon: ImageVector? = null,
+    singleLine: Boolean = true,
+    maxLines: Int = if (singleLine) 1 else 4,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    accentColor: Color = FocusPalette.Mint,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label?.let { { Text(it) } },
+        placeholder = { Text(placeholder, color = FocusPalette.TextMuted) },
+        leadingIcon = leadingIcon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    contentDescription = null,
+                    tint = FocusPalette.TextMuted,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        },
+        singleLine = singleLine,
+        maxLines = maxLines,
+        keyboardOptions = keyboardOptions,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = accentColor,
+            unfocusedBorderColor = FocusPalette.BorderHairline,
+            focusedContainerColor = FocusPalette.CardSurfaceElevated,
+            unfocusedContainerColor = FocusPalette.CardSurface,
+            focusedTextColor = FocusPalette.TextPrimary,
+            unfocusedTextColor = FocusPalette.TextPrimary,
+            focusedLabelColor = accentColor,
+            unfocusedLabelColor = FocusPalette.TextMuted,
+            cursorColor = accentColor,
+        ),
+        modifier = modifier,
+    )
+}
+
+@Composable
 fun RegaMascotVector(
     modifier: Modifier = Modifier,
     size: Dp = 64.dp,
     mood: RegaMood = RegaMood.HAPPY,
     showHalo: Boolean = false,
+    animateFloat: Boolean = true,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    val infinite = rememberInfiniteTransition(label = "regaBreath")
+    val floatOffset by infinite.animateFloat(
+        initialValue = -2.2f,
+        targetValue = 2.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "regaY",
+    )
+    val yShift = if (animateFloat) floatOffset else 0f
+
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .graphicsLayer { translationY = yShift },
+    ) {
         val w = this.size.width
         val h = this.size.height
         val cx = w * 0.5f
-        val cy = h * 0.56f
+        val cy = h * 0.55f
         val r = w * 0.31f
 
         // Soft ambient glow
         val glowColor = when (mood) {
-            RegaMood.WORRIED -> FocusPalette.Coral.copy(alpha = 0.22f)
-            RegaMood.CHEERING -> FocusPalette.Gold.copy(alpha = 0.24f)
-            RegaMood.HAPPY -> FocusPalette.Mint.copy(alpha = 0.22f)
+            RegaMood.WORRIED -> FocusPalette.Coral.copy(alpha = 0.26f)
+            RegaMood.CHEERING -> FocusPalette.Gold.copy(alpha = 0.28f)
+            RegaMood.HAPPY -> FocusPalette.Mint.copy(alpha = 0.25f)
         }
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(glowColor, Color.Transparent),
                 center = Offset(cx, cy),
-                radius = w * 0.5f,
+                radius = w * 0.52f,
             ),
-            radius = w * 0.5f,
+            radius = w * 0.52f,
             center = Offset(cx, cy),
+        )
+
+        // Ground shadow ellipse
+        drawOval(
+            color = Color.Black.copy(alpha = 0.32f),
+            topLeft = Offset(cx - r * 0.65f, cy + r * 0.96f),
+            size = Size(r * 1.3f, r * 0.22f),
         )
 
         // Optional Gold mindfulness halo
         if (showHalo) {
             drawOval(
                 color = FocusPalette.Gold,
-                topLeft = Offset(cx - r * 0.62f, h * 0.08f),
-                size = Size(r * 1.24f, h * 0.11f),
-                style = Stroke(width = w * 0.032f),
+                topLeft = Offset(cx - r * 0.66f, h * 0.06f),
+                size = Size(r * 1.32f, h * 0.12f),
+                style = Stroke(width = w * 0.036f),
             )
         }
 
         // Sprout stem & leaf
         val stemPath = Path().apply {
             moveTo(cx, cy - r * 0.92f)
-            quadraticTo(cx + r * 0.05f, cy - r * 1.28f, cx + r * 0.35f, cy - r * 1.32f)
+            quadraticTo(cx + r * 0.05f, cy - r * 1.28f, cx + r * 0.36f, cy - r * 1.32f)
         }
         drawPath(
             path = stemPath,
             color = FocusPalette.Mint,
-            style = Stroke(width = w * 0.036f, cap = StrokeCap.Round),
+            style = Stroke(width = w * 0.038f, cap = StrokeCap.Round),
         )
         drawOval(
             color = FocusPalette.MintBright,
-            topLeft = Offset(cx + r * 0.12f, cy - r * 1.46f),
-            size = Size(r * 0.42f, r * 0.26f),
+            topLeft = Offset(cx + r * 0.12f, cy - r * 1.48f),
+            size = Size(r * 0.44f, r * 0.27f),
         )
 
-        // Head body
+        // Head body with luminous gradient
         drawCircle(
             brush = Brush.verticalGradient(
-                colors = listOf(FocusPalette.MintBright, FocusPalette.Mint),
+                colors = listOf(Color(0xFF7BF1A8), FocusPalette.Mint, Color(0xFF10B981)),
                 startY = cy - r,
                 endY = cy + r,
             ),
@@ -281,12 +553,18 @@ fun RegaMascotVector(
             center = Offset(cx, cy),
         )
 
-        val eyeY = cy - r * 0.08f
+        // Subtle top-left specular highlight
+        drawOval(
+            color = Color.White.copy(alpha = 0.22f),
+            topLeft = Offset(cx - r * 0.58f, cy - r * 0.72f),
+            size = Size(r * 0.54f, r * 0.28f),
+        )
+
+        val eyeY = cy - r * 0.06f
         val eyeOffset = r * 0.36f
-        val eyeRadius = r * 0.11f
+        val eyeRadius = r * 0.115f
 
         if (mood == RegaMood.WORRIED) {
-            // Squint/worried > < eyes
             val leftEye = Path().apply {
                 moveTo(cx - eyeOffset - eyeRadius, eyeY - eyeRadius)
                 lineTo(cx - eyeOffset + eyeRadius * 0.6f, eyeY)
@@ -297,52 +575,49 @@ fun RegaMascotVector(
                 lineTo(cx + eyeOffset - eyeRadius * 0.6f, eyeY)
                 lineTo(cx + eyeOffset + eyeRadius, eyeY + eyeRadius)
             }
-            drawPath(leftEye, color = FocusPalette.Canvas, style = Stroke(width = w * 0.03f, cap = StrokeCap.Round))
-            drawPath(rightEye, color = FocusPalette.Canvas, style = Stroke(width = w * 0.03f, cap = StrokeCap.Round))
+            drawPath(leftEye, color = FocusPalette.Canvas, style = Stroke(width = w * 0.032f, cap = StrokeCap.Round))
+            drawPath(rightEye, color = FocusPalette.Canvas, style = Stroke(width = w * 0.032f, cap = StrokeCap.Round))
 
-            // Wavy worried mouth
             val mouth = Path().apply {
                 moveTo(cx - r * 0.24f, cy + r * 0.34f)
                 quadraticTo(cx - r * 0.08f, cy + r * 0.22f, cx, cy + r * 0.34f)
                 quadraticTo(cx + r * 0.08f, cy + r * 0.44f, cx + r * 0.24f, cy + r * 0.32f)
             }
-            drawPath(mouth, color = FocusPalette.Canvas, style = Stroke(width = w * 0.03f, cap = StrokeCap.Round))
+            drawPath(mouth, color = FocusPalette.Canvas, style = Stroke(width = w * 0.032f, cap = StrokeCap.Round))
         } else {
-            // Expressive eyes + sparkle catchlights
             drawCircle(color = FocusPalette.Canvas, radius = eyeRadius, center = Offset(cx - eyeOffset, eyeY))
             drawCircle(color = FocusPalette.Canvas, radius = eyeRadius, center = Offset(cx + eyeOffset, eyeY))
             drawCircle(
                 color = Color.White,
-                radius = eyeRadius * 0.36f,
+                radius = eyeRadius * 0.38f,
                 center = Offset(cx - eyeOffset - eyeRadius * 0.25f, eyeY - eyeRadius * 0.25f),
             )
             drawCircle(
                 color = Color.White,
-                radius = eyeRadius * 0.36f,
+                radius = eyeRadius * 0.38f,
                 center = Offset(cx + eyeOffset - eyeRadius * 0.25f, eyeY - eyeRadius * 0.25f),
             )
 
             // Rosy cheeks
             drawOval(
-                color = FocusPalette.Coral.copy(alpha = 0.45f),
-                topLeft = Offset(cx - r * 0.64f, cy + r * 0.08f),
-                size = Size(r * 0.24f, r * 0.14f),
+                color = FocusPalette.Coral.copy(alpha = 0.5f),
+                topLeft = Offset(cx - r * 0.66f, cy + r * 0.09f),
+                size = Size(r * 0.25f, r * 0.14f),
             )
             drawOval(
-                color = FocusPalette.Coral.copy(alpha = 0.45f),
-                topLeft = Offset(cx + r * 0.40f, cy + r * 0.08f),
-                size = Size(r * 0.24f, r * 0.14f),
+                color = FocusPalette.Coral.copy(alpha = 0.5f),
+                topLeft = Offset(cx + r * 0.41f, cy + r * 0.09f),
+                size = Size(r * 0.25f, r * 0.14f),
             )
 
-            // Gentle smile
             val smile = Path().apply {
-                moveTo(cx - r * 0.22f, cy + r * 0.22f)
-                quadraticTo(cx, cy + r * 0.42f, cx + r * 0.22f, cy + r * 0.22f)
+                moveTo(cx - r * 0.23f, cy + r * 0.22f)
+                quadraticTo(cx, cy + r * 0.44f, cx + r * 0.23f, cy + r * 0.22f)
             }
             drawPath(
                 path = smile,
                 color = FocusPalette.Canvas,
-                style = Stroke(width = w * 0.034f, cap = StrokeCap.Round),
+                style = Stroke(width = w * 0.036f, cap = StrokeCap.Round),
             )
         }
     }
@@ -355,9 +630,13 @@ fun NocturnalSwitch(
     modifier: Modifier = Modifier,
     accentColor: Color = FocusPalette.Mint,
 ) {
+    val haptic = LocalHapticFeedback.current
     Switch(
         checked = checked,
-        onCheckedChange = onCheckedChange,
+        onCheckedChange = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onCheckedChange(it)
+        },
         modifier = modifier,
         colors = SwitchDefaults.colors(
             checkedThumbColor = FocusPalette.SilkAlabaster,

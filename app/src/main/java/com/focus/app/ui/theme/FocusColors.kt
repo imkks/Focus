@@ -12,8 +12,11 @@ object FocusPalette {
     // Layered Midnight Slate Neutrals
     val Canvas = Color(0xFF0B0E12)
     val CardSurface = Color(0xFF131820)
+    val CardSurfaceElevated = Color(0xFF171D27)
     val ElevatedSurface = Color(0xFF1B222D)
     val BorderHairline = Color(0xFF232B38)
+    val BorderSpecular = Color(0xFF323E52)
+    val BorderSubtle = Color(0xFF1A212C)
 
     // Ink & High-Contrast Silk Alabaster
     val TextPrimary = Color(0xFFF4F6F9)

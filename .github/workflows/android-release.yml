@@ -1,0 +1,84 @@
+name: Android Play Store Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Play Store versionName (e.g., 1.0.0)"
+        required: true
+        type: string
+        default: "1.0.0"
+      version_code:
+        description: "Play Store versionCode (positive integer, must increase each upload)"
+        required: true
+        type: string
+        default: "1"
+
+jobs:
+  release:
+    name: Build Signed Play Store Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate version inputs
+        run: |
+          if ! [[ "${{ inputs.version_code }}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::version_code must be a positive integer (got '${{ inputs.version_code }}')"
+            exit 1
+          fi
+          if [ -z "${{ inputs.version_name }}" ]; then
+            echo "::error::version_name must not be empty"
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Decode Play Store upload keystore
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ] || [ -z "$RELEASE_STORE_PASSWORD" ] || [ -z "$RELEASE_KEY_ALIAS" ] || [ -z "$RELEASE_KEY_PASSWORD" ]; then
+            echo "::error::Missing Play Store signing secrets. Please configure RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD in GitHub Repository Secrets."
+            exit 1
+          fi
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
+
+      - name: Run tests and build signed Play Store AAB & APK
+        env:
+          RELEASE_STORE_FILE: ${{ github.workspace }}/app/release.keystore
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:testDebugUnitTest :app:bundleRelease :app:assembleRelease \
+            -PversionCode="${{ inputs.version_code }}" \
+            -PversionName="${{ inputs.version_name }}"
+
+      - name: Clean up decoded keystore
+        if: always()
+        run: rm -f app/release.keystore
+
+      - name: Upload Play Store AAB and Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-playstore-v${{ inputs.version_name }}-${{ inputs.version_code }}
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/apk/release/app-release.apk
+          retention-days: 30

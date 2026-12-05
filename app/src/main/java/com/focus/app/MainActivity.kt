@@ -5,9 +5,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,9 +44,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.focus.app.core.monitor.FocusMonitorService
@@ -105,12 +115,13 @@ class MainActivity : ComponentActivity() {
 private enum class FocusTab(
     val label: String,
     val icon: ImageVector,
-    val activePillColor: Color,
+    val activeColors: List<Color>,
+    val glowColor: Color,
 ) {
-    HOME("Home", Icons.Rounded.Home, FocusPalette.Mint),
-    PLANNER("Planner", Icons.Rounded.CalendarToday, FocusPalette.Indigo),
-    BLOCKS("Blocks", Icons.Rounded.Shield, FocusPalette.Mint),
-    PROGRESS("Progress", Icons.Rounded.BarChart, FocusPalette.Cyan),
+    HOME("Home", Icons.Rounded.Home, listOf(FocusPalette.MintBright, FocusPalette.Mint), FocusPalette.Mint),
+    PLANNER("Planner", Icons.Rounded.CalendarToday, listOf(Color(0xFFA5B4FC), FocusPalette.Indigo), FocusPalette.Indigo),
+    BLOCKS("Blocks", Icons.Rounded.Shield, listOf(FocusPalette.MintBright, FocusPalette.Mint), FocusPalette.Mint),
+    PROGRESS("Progress", Icons.Rounded.BarChart, listOf(FocusPalette.Mint, FocusPalette.Cyan), FocusPalette.Cyan),
 }
 
 @Composable
@@ -192,37 +203,43 @@ private fun FocusShellApp(
                 )
             }
             else -> {
-                when (selectedTab) {
-                    FocusTab.HOME -> HomeScreen(
-                        onOpenPermissions = { showSettings = true },
-                        onOpenInbox = { showInbox = true },
-                        onOpenUsage = {
-                            progressInitialSubTab = 0
-                            selectedTab = FocusTab.PROGRESS
-                        },
-                        onStartFocus = {
-                            plannerInitialSubTab = 1
-                            selectedTab = FocusTab.PLANNER
-                        },
-                        onOpenStreaks = {
-                            progressInitialSubTab = 1
-                            selectedTab = FocusTab.PROGRESS
-                        },
-                        modifier = contentModifier,
-                    )
-                    FocusTab.PLANNER -> FocusHostScreen(
-                        initialSubTab = plannerInitialSubTab,
-                        modifier = contentModifier,
-                    )
-                    FocusTab.BLOCKS -> BlocksHostScreen(
-                        modifier = contentModifier,
-                    )
-                    FocusTab.PROGRESS -> ProgressHostScreen(
-                        initialSubTab = progressInitialSubTab,
-                        onOpenPermissions = { showSettings = true },
-                        onOpenInbox = { showInbox = true },
-                        modifier = contentModifier,
-                    )
+                Crossfade(
+                    targetState = selectedTab,
+                    animationSpec = tween(220),
+                    label = "tabCrossfade",
+                ) { tab ->
+                    when (tab) {
+                        FocusTab.HOME -> HomeScreen(
+                            onOpenPermissions = { showSettings = true },
+                            onOpenInbox = { showInbox = true },
+                            onOpenUsage = {
+                                progressInitialSubTab = 0
+                                selectedTab = FocusTab.PROGRESS
+                            },
+                            onStartFocus = {
+                                plannerInitialSubTab = 1
+                                selectedTab = FocusTab.PLANNER
+                            },
+                            onOpenStreaks = {
+                                progressInitialSubTab = 1
+                                selectedTab = FocusTab.PROGRESS
+                            },
+                            modifier = contentModifier,
+                        )
+                        FocusTab.PLANNER -> FocusHostScreen(
+                            initialSubTab = plannerInitialSubTab,
+                            modifier = contentModifier,
+                        )
+                        FocusTab.BLOCKS -> BlocksHostScreen(
+                            modifier = contentModifier,
+                        )
+                        FocusTab.PROGRESS -> ProgressHostScreen(
+                            initialSubTab = progressInitialSubTab,
+                            onOpenPermissions = { showSettings = true },
+                            onOpenInbox = { showInbox = true },
+                            modifier = contentModifier,
+                        )
+                    }
                 }
             }
         }
@@ -234,13 +251,18 @@ private fun NocturnalBottomBar(
     selectedTab: FocusTab,
     onSelectTab: (FocusTab) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(FocusPalette.Canvas)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(FocusPalette.Canvas.copy(alpha = 0.96f), FocusPalette.Canvas),
+                ),
+            )
             .navigationBarsPadding(),
     ) {
-        HorizontalDivider(color = FocusPalette.BorderHairline, thickness = 1.dp)
+        HorizontalDivider(color = FocusPalette.BorderHairline.copy(alpha = 0.85f), thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -250,34 +272,56 @@ private fun NocturnalBottomBar(
         ) {
             FocusTab.entries.forEach { tab ->
                 val selected = selectedTab == tab
-                val pillColor = tab.activePillColor
-                Column(
+                val scale by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0.96f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                    label = "navScale",
+                )
+                val capsuleShape = RoundedCornerShape(999.dp)
+
+                Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable { onSelectTab(tab) }
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                        .then(
+                            if (selected) {
+                                Modifier.drawBehind {
+                                    drawCircle(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(tab.glowColor.copy(alpha = 0.34f), Color.Transparent),
+                                        ),
+                                        radius = size.maxDimension * 0.78f,
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clip(capsuleShape)
+                        .then(
+                            if (selected) {
+                                Modifier.background(Brush.horizontalGradient(tab.activeColors))
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            if (!selected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(tab)
+                            }
+                        }
+                        .padding(horizontal = 18.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .then(
-                                if (selected) {
-                                    Modifier
-                                        .shadow(
-                                            elevation = 12.dp,
-                                            shape = RoundedCornerShape(999.dp),
-                                            ambientColor = pillColor,
-                                            spotColor = pillColor,
-                                        )
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(pillColor)
-                                } else {
-                                    Modifier.clip(RoundedCornerShape(999.dp))
-                                },
-                            )
-                            .padding(horizontal = 18.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center,
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Icon(
                             imageVector = tab.icon,
@@ -285,14 +329,14 @@ private fun NocturnalBottomBar(
                             tint = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextMuted,
                             modifier = Modifier.size(20.dp),
                         )
+                        Text(
+                            text = tab.label,
+                            color = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            ),
+                        )
                     }
-                    Text(
-                        text = tab.label,
-                        color = if (selected) FocusPalette.TextPrimary else FocusPalette.TextMuted,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        ),
-                    )
                 }
             }
         }

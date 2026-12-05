@@ -8,7 +8,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Path
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -330,14 +333,24 @@ private fun OverlayContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
-        // 3. Elevated Speech Bubble (#1B222D)
-        BentoCard(
-            containerColor = FocusPalette.ElevatedSurface,
-            borderColor = FocusPalette.BorderHairline,
-            contentPadding = PaddingValues(18.dp),
-        ) {
+        // 3. Elevated Speech Bubble (#1B222D) with upward pointer to Rega
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(modifier = Modifier.size(width = 20.dp, height = 10.dp)) {
+                val pointer = Path().apply {
+                    moveTo(size.width / 2f, 0f)
+                    lineTo(size.width, size.height)
+                    lineTo(0f, size.height)
+                    close()
+                }
+                drawPath(path = pointer, color = FocusPalette.ElevatedSurface)
+            }
+            BentoCard(
+                containerColor = FocusPalette.ElevatedSurface,
+                borderColor = FocusPalette.BorderHairline,
+                contentPadding = PaddingValues(18.dp),
+            ) {
             val bubbleMessage = coachPrompt?.message
                 ?: "You have spent ${formatDurationMillis(todayUsageMs)} on $shortAppName today. Close it now to protect your focus streak!"
             Text(
@@ -384,6 +397,7 @@ private fun OverlayContent(
                     )
                 }
             }
+            }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -414,7 +428,9 @@ private fun OverlayContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(color = FocusPalette.BorderHairline, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

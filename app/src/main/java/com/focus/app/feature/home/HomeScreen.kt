@@ -1,5 +1,8 @@
 package com.focus.app.feature.home
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -11,9 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Notifications
@@ -32,6 +38,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.ui.graphics.Path
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -157,11 +164,24 @@ fun HomeScreen(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .size(10.dp)
+                                    .offset(x = 3.dp, y = (-3).dp)
+                                    .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
                                     .clip(CircleShape)
                                     .background(FocusPalette.Cyan)
-                                    .border(1.5.dp, FocusPalette.Canvas, CircleShape),
-                            )
+                                    .border(1.5.dp, FocusPalette.Canvas, CircleShape)
+                                    .padding(horizontal = 4.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = if (state.batchedNotificationCount > 99) "99+" else "${state.batchedNotificationCount}",
+                                    color = FocusPalette.SilkAlabasterInk,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                            }
                         }
                     }
                 }
@@ -173,7 +193,9 @@ fun HomeScreen(
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 22.dp),
+                ambientGlowColor = FocusPalette.Mint,
+                ambientGlowAlignment = Alignment.TopCenter,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
             ) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
@@ -211,6 +233,8 @@ fun HomeScreen(
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
+                ambientGlowColor = FocusPalette.Indigo,
+                ambientGlowAlignment = Alignment.TopEnd,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                 onClick = onStartFocus,
             ) {
@@ -326,31 +350,42 @@ fun HomeScreen(
                         }
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = FocusPalette.ElevatedSurface,
-                        border = BorderStroke(1.dp, FocusPalette.BorderHairline),
-                        modifier = Modifier.clickable(enabled = !state.isSyncing) {
-                            viewModel.refresh(forceRefresh = true)
-                        },
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = FocusPalette.ElevatedSurface,
+                            border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                            modifier = Modifier.clickable(enabled = !state.isSyncing) {
+                                viewModel.refresh(forceRefresh = true)
+                            },
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Sync,
-                                contentDescription = "Sync Usage",
-                                tint = FocusPalette.Cyan,
-                                modifier = Modifier.size(13.dp),
-                            )
-                            Text(
-                                text = if (state.isSyncing) "Syncing" else "Sync",
-                                color = FocusPalette.TextSecondary,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Sync,
+                                    contentDescription = "Sync Usage",
+                                    tint = FocusPalette.Cyan,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = if (state.isSyncing) "Syncing" else "Sync",
+                                    color = FocusPalette.TextSecondary,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
                         }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = "Open Screen Time",
+                            tint = FocusPalette.TextMuted,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 }
 
@@ -485,22 +520,28 @@ private fun StudyGoalRing(
     goalLabel: String,
     onEditGoal: () -> Unit,
 ) {
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0.05f, 1f),
+        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+        label = "goalRingSweep",
+    )
+
     Box(
-        modifier = Modifier.size(204.dp),
+        modifier = Modifier.size(214.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = 15.dp.toPx()
-            val inset = strokePx / 2f + 8.dp.toPx()
+            val strokePx = 16.dp.toPx()
+            val inset = strokePx / 2f + 10.dp.toPx()
             val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
             val topLeft = Offset(inset, inset)
 
             // Ambient subtle radial glow
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(FocusPalette.Mint.copy(alpha = 0.14f), Color.Transparent),
+                    colors = listOf(FocusPalette.Mint.copy(alpha = 0.16f), Color.Transparent),
                 ),
-                radius = size.minDimension * 0.52f,
+                radius = size.minDimension * 0.54f,
             )
 
             // Base ring track
@@ -514,8 +555,8 @@ private fun StudyGoalRing(
                 style = Stroke(width = strokePx, cap = StrokeCap.Round),
             )
 
-            // Active gradient arc (Mint -> Cyan)
-            val sweep = 360f * progress.coerceIn(0.05f, 1f)
+            // Active gradient arc (Cyan -> Mint -> MintBright)
+            val sweep = 360f * animatedProgress
             drawArc(
                 brush = Brush.sweepGradient(
                     colors = listOf(FocusPalette.Cyan, FocusPalette.Mint, FocusPalette.MintBright),
@@ -528,20 +569,30 @@ private fun StudyGoalRing(
                 style = Stroke(width = strokePx, cap = StrokeCap.Round),
             )
 
-            // Arc-tip indicator dot
+            // Arc-tip indicator circle with directional arrow (matches Stitch 01)
             val angleRad = Math.toRadians((-90f + sweep).toDouble())
             val radius = arcSize.width / 2f
             val tipX = center.x + (radius * cos(angleRad)).toFloat()
             val tipY = center.y + (radius * sin(angleRad)).toFloat()
+            val tipRadius = 11.dp.toPx()
             drawCircle(
                 color = FocusPalette.Cyan,
-                radius = 9.dp.toPx(),
+                radius = tipRadius,
                 center = Offset(tipX, tipY),
             )
-            drawCircle(
+            // Crisp downward/forward arrow inside tip badge
+            val arrowHalf = 3.5.dp.toPx()
+            val arrowPath = Path().apply {
+                moveTo(tipX, tipY - arrowHalf)
+                lineTo(tipX, tipY + arrowHalf)
+                moveTo(tipX - arrowHalf * 0.8f, tipY + arrowHalf * 0.25f)
+                lineTo(tipX, tipY + arrowHalf)
+                lineTo(tipX + arrowHalf * 0.8f, tipY + arrowHalf * 0.25f)
+            }
+            drawPath(
+                path = arrowPath,
                 color = FocusPalette.Canvas,
-                radius = 4.dp.toPx(),
-                center = Offset(tipX, tipY),
+                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
             )
         }
 

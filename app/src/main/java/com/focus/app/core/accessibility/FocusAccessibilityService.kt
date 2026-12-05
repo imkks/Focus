@@ -290,8 +290,17 @@ class FocusAccessibilityService : AccessibilityService() {
             return
         }
 
-        // 5. 8-Browser Website Blocker
-        if (appId in FocusDefaults.BROWSER_PACKAGES && checkWebsiteBlocking(appId, nodes, now)) return
+        // 5. 8-Browser Website & Short-Form Path Blocker
+        if (appId in FocusDefaults.BROWSER_PACKAGES &&
+            checkWebsiteBlocking(
+                appId = appId,
+                nodes = nodes,
+                now = now,
+                forceEnableYtShorts = AppRestrictionType.YOUTUBE_SHORTS in ftRestrictions,
+            )
+        ) {
+            return
+        }
 
         // 6. YouTube / Browser Productive (Study) Mode
         if (decision.action == OverlayAction.HANDLE_PRODUCTIVE_MODE ||
@@ -417,8 +426,31 @@ class FocusAccessibilityService : AccessibilityService() {
         appId: String,
         nodes: List<SimpleNode>,
         now: Long,
+        forceEnableYtShorts: Boolean = false,
     ): Boolean {
-        val domain = websiteBlockerEngine.extractDomainFromNodes(appId, nodes) ?: return false
+        val rawUrl = websiteBlockerEngine.extractRawUrlFromNodes(appId, nodes) ?: return false
+
+        val shortFeatureId = websiteBlockerEngine.detectBrowserShortFormFeature(rawUrl)
+        if (shortFeatureId != null) {
+            val shortEnabled = featureStatusDao.getById(shortFeatureId)?.isEnabled == true ||
+                (forceEnableYtShorts && shortFeatureId == ShortsDetectionEngine.FEATURE_YOUTUBE_SHORTS)
+            if (shortEnabled) {
+                performCoveredWebsiteExit(appId)
+                launchOverlayOnMain(
+                    ContentBlockActivity.createIntent(
+                        context = this,
+                        title = "Short-Form Content Blocked",
+                        subtitle = "Blocked in browser ($rawUrl)",
+                        appId = appId,
+                        blockKind = ContentBlockActivity.KIND_SHORTS,
+                        targetValue = shortFeatureId,
+                    ),
+                )
+                return true
+            }
+        }
+
+        val domain = websiteBlockerEngine.normalizeDomain(rawUrl) ?: return false
         val explicitlyBlocked = blockingDao.isDomainBlocked(domain)
         val meta = blockingDao.getWebsiteMeta(domain)
         val adultEnabled = blockingDao.isWebsiteConfigEnabled("adult")

@@ -1,8 +1,12 @@
 package com.focus.app.feature.focus
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,7 +83,11 @@ fun SchedulesScreen(
         ) {
             // 1. Quick-start "Need focus right now?" BentoCard
             item {
-                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                BentoCard(
+                    contentPadding = PaddingValues(18.dp),
+                    ambientGlowColor = FocusPalette.Indigo,
+                    ambientGlowAlignment = Alignment.TopStart,
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -232,18 +240,25 @@ fun SchedulesScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center,
                             ) {
-                                Box(
+                                Canvas(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(1.dp)
-                                        .background(FocusPalette.BorderHairline),
-                                )
+                                        .height(2.dp),
+                                ) {
+                                    drawLine(
+                                        color = FocusPalette.BorderSpecular,
+                                        start = Offset(0f, size.height / 2f),
+                                        end = Offset(size.width, size.height / 2f),
+                                        strokeWidth = 1.5.dp.toPx(),
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f),
+                                    )
+                                }
                                 Icon(
                                     imageVector = Icons.Rounded.ArrowForward,
                                     contentDescription = null,
                                     tint = FocusPalette.Indigo,
                                     modifier = Modifier
-                                        .padding(start = 4.dp)
+                                        .padding(start = 6.dp)
                                         .size(16.dp),
                                 )
                             }

@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.core.limits.AppLimitDifficulty
 import com.focus.app.feature.limits.LimitsScreen
 import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.FocusTextField
 import com.focus.app.ui.components.NocturnalSwitch
 import com.focus.app.ui.components.SegmentedPillTabs
 import com.focus.app.ui.components.SilkAlabasterButton
@@ -244,11 +245,11 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedTextField(
+                    FocusTextField(
                         value = domainInput,
                         onValueChange = { domainInput = it },
-                        placeholder = { Text("Add domain (e.g. reddit.com)", color = FocusPalette.TextMuted) },
-                        singleLine = true,
+                        placeholder = "Add domain (e.g. reddit.com)",
+                        accentColor = FocusPalette.Cyan,
                         modifier = Modifier.weight(1f),
                     )
                     StatusPillBadge(
@@ -347,11 +348,11 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedTextField(
+                    FocusTextField(
                         value = keywordInput,
                         onValueChange = { keywordInput = it },
-                        placeholder = { Text("Keyword (e.g. physics, neet)", color = FocusPalette.TextMuted) },
-                        singleLine = true,
+                        placeholder = "Keyword (e.g. physics, neet)",
+                        accentColor = FocusPalette.Mint,
                         modifier = Modifier.weight(1f),
                     )
                     StatusPillBadge(
@@ -395,11 +396,11 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    OutlinedTextField(
+                    FocusTextField(
                         value = allowedSiteInput,
                         onValueChange = { allowedSiteInput = it },
-                        placeholder = { Text("Domain (e.g. khanacademy.org)", color = FocusPalette.TextMuted) },
-                        singleLine = true,
+                        placeholder = "Domain (e.g. khanacademy.org)",
+                        accentColor = FocusPalette.Mint,
                         modifier = Modifier.weight(1f),
                     )
                     StatusPillBadge(

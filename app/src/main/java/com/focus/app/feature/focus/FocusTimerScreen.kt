@@ -5,16 +5,33 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.net.Uri
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.focus.app.core.focus.FocusThemeCatalog
+import com.focus.app.ui.components.FocusTextField
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -198,11 +215,38 @@ private fun ActiveSanctuaryView(
         )
     }
 
+    val infinite = rememberInfiniteTransition(label = "auroraBreath")
+    val auroraShift by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(6000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "auroraShift",
+    )
+    val animatedDialProgress by animateFloatAsState(
+        targetValue = dialProgress,
+        animationSpec = tween(600, easing = FastOutSlowInEasing),
+        label = "dialSweep",
+    )
+    val focusUntilText = remember(remainingMs, mode, timing?.isPaused) {
+        if (timing?.isPaused == true) {
+            "Session paused"
+        } else if (mode == FocusMode.STOPWATCH) {
+            "Elapsed ${formatDurationMillis(timing?.elapsedFocusMs ?: 0L)}"
+        } else {
+            val endTime = Date(System.currentTimeMillis() + remainingMs.coerceAtLeast(0L))
+            val fmt = SimpleDateFormat("h:mm a", Locale.getDefault())
+            "Focus until ${fmt.format(endTime)}"
+        }
+    }
+
     val auroraBrush = Brush.verticalGradient(
         colors = listOf(
-            FocusPalette.IndigoDeep,
+            FocusPalette.IndigoDeep.copy(alpha = 0.85f + 0.15f * auroraShift),
             FocusPalette.Canvas,
-            FocusPalette.MintContainer.copy(alpha = 0.7f),
+            FocusPalette.MintContainer.copy(alpha = 0.55f + 0.25f * (1f - auroraShift)),
         ),
     )
 
@@ -274,22 +318,34 @@ private fun ActiveSanctuaryView(
 
         // 2. Center Translucent Countdown Dial
         Box(
-            modifier = Modifier.size(264.dp),
+            modifier = Modifier.size(276.dp),
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val strokePx = 10.dp.toPx()
-                val inset = strokePx / 2f + 10.dp.toPx()
+                val inset = strokePx / 2f + 14.dp.toPx()
                 val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
                 val topLeft = Offset(inset, inset)
 
+                // Soft outer aurora bloom
                 drawCircle(
-                    color = FocusPalette.CardSurface.copy(alpha = 0.55f),
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            FocusPalette.Indigo.copy(alpha = 0.18f),
+                            FocusPalette.Mint.copy(alpha = 0.08f),
+                            Color.Transparent,
+                        ),
+                    ),
+                    radius = size.minDimension * 0.54f,
+                )
+
+                drawCircle(
+                    color = FocusPalette.CardSurface.copy(alpha = 0.62f),
                     radius = arcSize.width / 2f,
                 )
 
                 drawArc(
-                    color = FocusPalette.BorderHairline,
+                    color = FocusPalette.BorderHairline.copy(alpha = 0.85f),
                     startAngle = 0f,
                     sweepAngle = 360f,
                     useCenter = false,
@@ -303,7 +359,7 @@ private fun ActiveSanctuaryView(
                         colors = listOf(FocusPalette.Indigo, FocusPalette.Cyan, FocusPalette.Mint),
                     ),
                     startAngle = -90f,
-                    sweepAngle = 360f * dialProgress,
+                    sweepAngle = 360f * animatedDialProgress,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
@@ -316,32 +372,39 @@ private fun ActiveSanctuaryView(
                     text = formatClockCountdown(remainingMs),
                     color = FocusPalette.TextPrimary,
                     style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 52.sp,
+                        fontSize = 54.sp,
                         fontFeatureSettings = "tnum",
                     ),
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (timing?.isPaused == true) {
-                        "Session paused"
-                    } else {
-                        "Net focus ${formatDurationMillis(timing?.elapsedFocusMs ?: 0L)}"
-                    },
+                    text = focusUntilText,
                     color = FocusPalette.TextSecondary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = FocusPalette.ElevatedSurface.copy(alpha = 0.8f),
-                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    color = FocusPalette.ElevatedSurface.copy(alpha = 0.82f),
+                    border = BorderStroke(1.dp, FocusPalette.BorderSpecular.copy(alpha = 0.6f)),
                 ) {
-                    Text(
-                        text = "$blockedCount apps blocked",
-                        color = FocusPalette.TextMuted,
-                        style = MaterialTheme.typography.labelMedium,
+                    Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = null,
+                            tint = FocusPalette.Mint,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = "$blockedCount apps blocked",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
                 }
             }
         }
@@ -538,29 +601,11 @@ private fun ActiveSanctuaryView(
             }
 
             if (!active.isStrictMode) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable { viewModel.giveUpSession() }
-                        .padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = null,
-                        tint = FocusPalette.Coral,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Discard session",
-                        color = FocusPalette.Coral,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
+                Spacer(modifier = Modifier.height(10.dp))
+                HoldToStopButton(
+                    label = "Hold to Stop focusing",
+                    onHoldCompleted = { viewModel.giveUpSession() },
+                )
             }
         }
         }
@@ -572,7 +617,7 @@ private fun ActiveSanctuaryView(
             containerColor = FocusPalette.CardSurface,
             titleContentColor = FocusPalette.TextPrimary,
             textContentColor = FocusPalette.TextSecondary,
-            title = { Text("Focus Sanctuary Themes (Unlocked)") },
+            title = { Text("Focus Sanctuary Themes") },
             text = {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1067,6 +1112,17 @@ private fun AfterFocusCelebrationModal(
                                 ),
                         )
                     }
+                    val remainingGoalMs = (dailyGoalMins * 60_000L - todayTotalFocusMs).coerceAtLeast(0L)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text = if (remainingGoalMs == 0L) {
+                            "Daily goal crushed — unstoppable momentum!"
+                        } else {
+                            "Every hour counts — Only ${formatDurationMillis(remainingGoalMs)} left today"
+                        },
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
 
@@ -1338,4 +1394,78 @@ private fun formatClockCountdown(ms: Long): String {
     val mins = totalSec / 60L
     val secs = totalSec % 60L
     return "%02d:%02d".format(mins, secs)
+}
+
+@Composable
+private fun HoldToStopButton(
+    label: String,
+    onHoldCompleted: () -> Unit,
+    holdDurationMs: Long = 1400L,
+) {
+    val haptic = LocalHapticFeedback.current
+    var isHolding by remember { mutableStateOf(false) }
+    var progress by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isHolding) {
+        if (isHolding) {
+            val start = System.currentTimeMillis()
+            while (isHolding && progress < 1f) {
+                val elapsed = System.currentTimeMillis() - start
+                progress = (elapsed.toFloat() / holdDurationMs.toFloat()).coerceIn(0f, 1f)
+                if (progress >= 1f) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onHoldCompleted()
+                    isHolding = false
+                    break
+                }
+                delay(16L)
+            }
+        } else {
+            progress = 0f
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(FocusPalette.CoralContainer.copy(alpha = 0.55f))
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        isHolding = true
+                        tryAwaitRelease()
+                        isHolding = false
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (progress > 0f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(progress)
+                    .height(40.dp)
+                    .background(FocusPalette.Coral.copy(alpha = 0.35f)),
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Lock,
+                contentDescription = null,
+                tint = FocusPalette.Coral,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = if (isHolding) "Keep holding..." else label,
+                color = FocusPalette.Coral,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            )
+        }
+    }
 }

@@ -123,10 +123,11 @@ fun SettingsScreen(
             }
 
             StatusPillBadge(
-                text = "All Pro Unlocked",
-                accentColor = FocusPalette.Gold,
-                containerColor = FocusPalette.GoldContainer,
-                borderColor = FocusPalette.GoldBorder,
+                text = "100% Offline",
+                accentColor = FocusPalette.Mint,
+                containerColor = FocusPalette.MintContainer,
+                borderColor = FocusPalette.MintBorder,
+                showDot = true,
             )
         }
 
@@ -138,7 +139,11 @@ fun SettingsScreen(
             // 1. Profile & Exam Identity Card
             item {
                 val examName = toolsState.selectedExamStory?.exam?.name ?: "Deep Study"
-                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                BentoCard(
+                    contentPadding = PaddingValues(18.dp),
+                    ambientGlowColor = FocusPalette.Mint,
+                    ambientGlowAlignment = Alignment.TopStart,
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),

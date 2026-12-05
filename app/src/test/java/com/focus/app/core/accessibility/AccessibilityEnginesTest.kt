@@ -110,4 +110,29 @@ class AccessibilityEnginesTest {
         )
         assertEquals(WindowBypassType.FLOATING_WINDOW, floating)
     }
+
+    @Test
+    fun websiteBlocker_detectBrowserShortFormFeatureMatchesPaths() {
+        assertEquals(
+            ShortsDetectionEngine.FEATURE_YOUTUBE_SHORTS,
+            websiteEngine.detectBrowserShortFormFeature("m.youtube.com/shorts/xyz"),
+        )
+        assertEquals(
+            ShortsDetectionEngine.FEATURE_YOUTUBE_SHORTS,
+            websiteEngine.detectBrowserShortFormFeature("https://youtu.be/shorts/abc"),
+        )
+        assertEquals(
+            ShortsDetectionEngine.FEATURE_INSTAGRAM_REELS,
+            websiteEngine.detectBrowserShortFormFeature("instagram.com/reels/abc"),
+        )
+        assertEquals(
+            ShortsDetectionEngine.FEATURE_FACEBOOK_REELS,
+            websiteEngine.detectBrowserShortFormFeature("https://www.facebook.com/reel/123"),
+        )
+        assertEquals(
+            ShortsDetectionEngine.FEATURE_SNAPCHAT_SPOTLIGHT,
+            websiteEngine.detectBrowserShortFormFeature("snapchat.com/spotlight/1"),
+        )
+        assertNull(websiteEngine.detectBrowserShortFormFeature("https://www.youtube.com/watch?v=123"))
+    }
 }

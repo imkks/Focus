@@ -6,6 +6,9 @@ import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -157,6 +160,11 @@ fun OnboardingFlowScreen(
 
     val totalSteps = 7
     val progress = ((step + 1).toFloat() / totalSteps.toFloat()).coerceIn(0.14f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "onboardingProgress",
+    )
 
     Column(
         modifier = modifier
@@ -193,7 +201,7 @@ fun OnboardingFlowScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress)
+                        .fillMaxWidth(animatedProgress)
                         .height(6.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(

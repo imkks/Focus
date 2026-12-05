@@ -226,6 +226,8 @@ fun UsageScreen(
             ) {
                 BentoCard(
                     modifier = Modifier.weight(1.75f),
+                    ambientGlowColor = FocusPalette.Mint,
+                    ambientGlowAlignment = Alignment.TopStart,
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Text(
@@ -296,6 +298,8 @@ fun UsageScreen(
 
                 BentoCard(
                     modifier = Modifier.weight(1f),
+                    ambientGlowColor = FocusPalette.Indigo,
+                    ambientGlowAlignment = Alignment.TopCenter,
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Box(

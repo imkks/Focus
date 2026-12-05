@@ -65,7 +65,7 @@ class WebsiteBlockerEngine @Inject constructor() {
 
     fun getBrowserConfig(packageName: String): BrowserUrlConfig? = browsers[packageName]
 
-    fun extractDomainFromNodes(
+    fun extractRawUrlFromNodes(
         packageName: String,
         nodes: List<SimpleNode>,
         isTablet: Boolean = false,
@@ -79,15 +79,57 @@ class WebsiteBlockerEngine @Inject constructor() {
         }
 
         val urlNode = nodes.firstOrNull { it.viewId == cfg.urlBarViewId } ?: return null
-        val raw = urlNode.text?.takeIf { it.isNotBlank() }
+        return urlNode.text?.takeIf { it.isNotBlank() }
             ?: urlNode.contentDescription
                 ?.trim()
                 ?.split(" ")
                 ?.firstOrNull()
                 ?.trimEnd('.')
-            ?: return null
+    }
 
+    fun extractDomainFromNodes(
+        packageName: String,
+        nodes: List<SimpleNode>,
+        isTablet: Boolean = false,
+    ): String? {
+        val raw = extractRawUrlFromNodes(packageName, nodes, isTablet) ?: return null
         return normalizeDomain(raw)
+    }
+
+    /**
+     * Detects short-form video URLs (YouTube Shorts, Instagram Reels, Facebook Reels,
+     * Snapchat Spotlight) inside mobile browsers like Chrome so browser Shorts are blocked
+     * alongside native app blocking.
+     */
+    fun detectBrowserShortFormFeature(rawUrl: String): String? {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) return null
+        val withScheme = if (trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) {
+            trimmed
+        } else {
+            "https://$trimmed"
+        }
+
+        val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase(Locale.ROOT)
+            ?.replaceFirst(Regex("^www\\."), "")
+            ?.replaceFirst(Regex("^m\\."), "")
+            ?: return null
+        val path = uri.path?.lowercase(Locale.ROOT).orEmpty()
+
+        return when {
+            (host == "youtube.com" || host == "youtu.be") && path.contains("/shorts") ->
+                ShortsDetectionEngine.FEATURE_YOUTUBE_SHORTS
+            host == "instagram.com" && path.contains("/reel") ->
+                ShortsDetectionEngine.FEATURE_INSTAGRAM_REELS
+            host == "facebook.com" && path.contains("/reel") ->
+                ShortsDetectionEngine.FEATURE_FACEBOOK_REELS
+            host == "snapchat.com" && path.contains("/spotlight") ->
+                ShortsDetectionEngine.FEATURE_SNAPCHAT_SPOTLIGHT
+            else -> null
+        }
     }
 
     fun normalizeDomain(rawText: String): String? {
