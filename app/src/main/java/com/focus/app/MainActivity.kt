@@ -6,9 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,18 +15,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,16 +44,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.focus.app.core.focus.FocusRepository
 import com.focus.app.core.monitor.FocusMonitorService
 import com.focus.app.core.monitor.MonitorStateHolder
 import com.focus.app.core.monitor.ProxyLauncherManager
@@ -73,7 +73,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /**
- * Single-activity Compose shell hosting the 4 Regain-cloned tabs and modal overlays.
+ * Single-activity Compose shell hosting the 4 calm obsidian tabs and modal overlays.
  */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -90,6 +90,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var monitorStateHolder: MonitorStateHolder
 
+    @Inject
+    lateinit var focusRepository: FocusRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -98,6 +101,7 @@ class MainActivity : ComponentActivity() {
                 FocusShellApp(
                     permissionManager = permissionManager,
                     permissionGrantWatcher = permissionGrantWatcher,
+                    focusRepository = focusRepository,
                 )
             }
         }
@@ -115,22 +119,22 @@ class MainActivity : ComponentActivity() {
 private enum class FocusTab(
     val label: String,
     val icon: ImageVector,
-    val activeColors: List<Color>,
-    val glowColor: Color,
 ) {
-    HOME("Home", Icons.Rounded.Home, listOf(FocusPalette.MintBright, FocusPalette.Mint), FocusPalette.Mint),
-    PLANNER("Planner", Icons.Rounded.CalendarToday, listOf(Color(0xFFA5B4FC), FocusPalette.Indigo), FocusPalette.Indigo),
-    BLOCKS("Blocks", Icons.Rounded.Shield, listOf(FocusPalette.MintBright, FocusPalette.Mint), FocusPalette.Mint),
-    PROGRESS("Progress", Icons.Rounded.BarChart, listOf(FocusPalette.Mint, FocusPalette.Cyan), FocusPalette.Cyan),
+    HOME("Home", Icons.Outlined.Home),
+    PLANNER("Planner", Icons.Outlined.CalendarToday),
+    BLOCKS("Blocks", Icons.Outlined.Shield),
+    PROGRESS("Progress", Icons.Outlined.BarChart),
 }
 
 @Composable
 private fun FocusShellApp(
     permissionManager: PermissionManager,
     permissionGrantWatcher: PermissionGrantWatcher,
+    focusRepository: FocusRepository,
 ) {
     val context = LocalContext.current
     val uiPrefs = remember { context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE) }
+    val activeSession by focusRepository.observeActiveSession().collectAsStateWithLifecycle(initialValue = null)
     var selectedTab by rememberSaveable { mutableStateOf(FocusTab.HOME) }
     var showOnboarding by rememberSaveable {
         mutableStateOf(!uiPrefs.getBoolean("onboarding_completed", false))
@@ -140,13 +144,16 @@ private fun FocusShellApp(
     var showInbox by rememberSaveable { mutableStateOf(false) }
     var plannerInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
     var progressInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
+    var quickStartRequestId by rememberSaveable { mutableIntStateOf(0) }
+
+    val isFocusSanctuaryFullscreen = activeSession != null && !showOnboarding && !showPermissions && !showSettings && !showInbox
 
     Scaffold(
         containerColor = FocusPalette.Canvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (!showOnboarding && !showPermissions && !showSettings && !showInbox) {
-                NocturnalBottomBar(
+            if (!showOnboarding && !showPermissions && !showSettings && !showInbox && !isFocusSanctuaryFullscreen) {
+                CalmObsidianBottomBar(
                     selectedTab = selectedTab,
                     onSelectTab = { selectedTab = it },
                 )
@@ -202,10 +209,17 @@ private fun FocusShellApp(
                     modifier = contentModifier,
                 )
             }
+            isFocusSanctuaryFullscreen -> {
+                FocusHostScreen(
+                    initialSubTab = 1,
+                    autoStartToken = quickStartRequestId,
+                    modifier = contentModifier,
+                )
+            }
             else -> {
                 Crossfade(
                     targetState = selectedTab,
-                    animationSpec = tween(220),
+                    animationSpec = tween(200),
                     label = "tabCrossfade",
                 ) { tab ->
                     when (tab) {
@@ -218,6 +232,7 @@ private fun FocusShellApp(
                             },
                             onStartFocus = {
                                 plannerInitialSubTab = 1
+                                quickStartRequestId += 1
                                 selectedTab = FocusTab.PLANNER
                             },
                             onOpenStreaks = {
@@ -228,6 +243,7 @@ private fun FocusShellApp(
                         )
                         FocusTab.PLANNER -> FocusHostScreen(
                             initialSubTab = plannerInitialSubTab,
+                            autoStartToken = quickStartRequestId,
                             modifier = contentModifier,
                         )
                         FocusTab.BLOCKS -> BlocksHostScreen(
@@ -237,6 +253,10 @@ private fun FocusShellApp(
                             initialSubTab = progressInitialSubTab,
                             onOpenPermissions = { showSettings = true },
                             onOpenInbox = { showInbox = true },
+                            onOpenPlanner = {
+                                plannerInitialSubTab = 0
+                                selectedTab = FocusTab.PLANNER
+                            },
                             modifier = contentModifier,
                         )
                     }
@@ -246,8 +266,12 @@ private fun FocusShellApp(
     }
 }
 
+/**
+ * V2 Ultra-Minimal Docked Obsidian Navigation Bar (zero neon glowing blobs).
+ * Active tab renders in Warm Alabaster #F3F5F8 with a subtle 4dp Sage dot beneath.
+ */
 @Composable
-private fun NocturnalBottomBar(
+private fun CalmObsidianBottomBar(
     selectedTab: FocusTab,
     onSelectTab: (FocusTab) -> Unit,
 ) {
@@ -255,14 +279,10 @@ private fun NocturnalBottomBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(FocusPalette.Canvas.copy(alpha = 0.96f), FocusPalette.Canvas),
-                ),
-            )
+            .background(FocusPalette.NavBarSurface)
             .navigationBarsPadding(),
     ) {
-        HorizontalDivider(color = FocusPalette.BorderHairline.copy(alpha = 0.85f), thickness = 1.dp)
+        HorizontalDivider(color = Color.White.copy(alpha = 0.06f), thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -272,41 +292,14 @@ private fun NocturnalBottomBar(
         ) {
             FocusTab.entries.forEach { tab ->
                 val selected = selectedTab == tab
-                val scale by animateFloatAsState(
-                    targetValue = if (selected) 1f else 0.96f,
-                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
-                    label = "navScale",
+                val tint by animateColorAsState(
+                    targetValue = if (selected) FocusPalette.TextPrimary else FocusPalette.TextMuted,
+                    animationSpec = tween(180),
+                    label = "navTint",
                 )
-                val capsuleShape = RoundedCornerShape(999.dp)
 
-                Box(
+                Column(
                     modifier = Modifier
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                        .then(
-                            if (selected) {
-                                Modifier.drawBehind {
-                                    drawCircle(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(tab.glowColor.copy(alpha = 0.34f), Color.Transparent),
-                                        ),
-                                        radius = size.maxDimension * 0.78f,
-                                    )
-                                }
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .clip(capsuleShape)
-                        .then(
-                            if (selected) {
-                                Modifier.background(Brush.horizontalGradient(tab.activeColors))
-                            } else {
-                                Modifier
-                            },
-                        )
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
@@ -316,27 +309,31 @@ private fun NocturnalBottomBar(
                                 onSelectTab(tab)
                             }
                         }
-                        .padding(horizontal = 18.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
+                        .padding(horizontal = 14.dp, vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            tint = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextMuted,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = tab.label,
-                            color = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextMuted,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                            ),
-                        )
-                    }
+                    Icon(
+                        imageVector = tab.icon,
+                        contentDescription = tab.label,
+                        tint = tint,
+                        modifier = Modifier.size(21.dp),
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = tab.label,
+                        color = tint,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(if (selected) FocusPalette.Mint else Color.Transparent),
+                    )
                 }
             }
         }

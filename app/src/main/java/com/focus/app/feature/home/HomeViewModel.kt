@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.focus.app.core.database.dao.GrowthDao
 import com.focus.app.core.database.dao.NotificationDao
 import com.focus.app.core.database.entity.FocusScheduleConfigEntity
+import com.focus.app.core.focus.AppAccessControl
 import com.focus.app.core.focus.FocusRepository
 import com.focus.app.core.focus.FocusScheduleEngine
 import com.focus.app.core.focus.ScheduleConfigStatus
@@ -36,7 +37,19 @@ data class HomeUiState(
     val currentStreak: Int = 0,
     val upcomingSchedule: FocusScheduleConfigEntity? = null,
     val batchedNotificationCount: Int = 0,
-)
+    val shieldedAppCount: Int = 0,
+    val selectedQuickMinutes: Int = 45,
+) {
+    val focusScore: Int
+        get() {
+            val goalRatio = (todayNetFocusMs.toFloat() / (dailyGoalMinutes.coerceAtLeast(15) * 60_000f)).coerceIn(0f, 1f)
+            val total = summary.totalUsageMillis.coerceAtLeast(1L)
+            val distractingPenalty = ((summary.distractingUsageMillis.toFloat() / total) * 35f).toInt()
+            val productiveBonus = ((summary.productiveUsageMillis.toFloat() / total) * 20f).toInt()
+            val goalBonus = (goalRatio * 40f).toInt()
+            return (55 + goalBonus + productiveBonus - distractingPenalty).coerceIn(20, 99)
+        }
+}
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -52,6 +65,9 @@ class HomeViewModel @Inject constructor(
 
     private val permissionsFlow = MutableStateFlow(permissionManager.getSnapshot())
     private val isSyncingFlow = MutableStateFlow(false)
+    private val selectedQuickMinutesFlow = MutableStateFlow(45)
+
+    private val shieldedAppsCountFlow = focusRepository.observeAllowedApps()
 
     private val usageBundleFlow = combine(
         permissionsFlow,
@@ -97,7 +113,10 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = combine(
         usageBundleFlow,
         focusBundleFlow,
-    ) { usage, focus ->
+        shieldedAppsCountFlow,
+        selectedQuickMinutesFlow,
+    ) { usage, focus, allowedApps, quickMins ->
+        val blockedCount = allowedApps.count { it.accessControl == AppAccessControl.BLOCKED.name }
         HomeUiState(
             permissions = usage.perms,
             summary = usage.summary,
@@ -109,6 +128,8 @@ class HomeViewModel @Inject constructor(
             currentStreak = focus.currentStreak,
             upcomingSchedule = focus.upcomingSchedule,
             batchedNotificationCount = focus.batchedNotificationCount,
+            shieldedAppCount = blockedCount,
+            selectedQuickMinutes = quickMins,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -147,6 +168,13 @@ class HomeViewModel @Inject constructor(
 
     fun refreshPermissions() {
         permissionsFlow.value = permissionManager.getSnapshot()
+    }
+
+    fun selectQuickDuration(minutes: Int) {
+        selectedQuickMinutesFlow.value = minutes.coerceIn(5, 180)
+        viewModelScope.launch {
+            focusRepository.updateConfig { it.copy(timerDurationMs = minutes * 60_000L) }
+        }
     }
 
     fun updateDailyGoalMinutes(minutes: Int) {

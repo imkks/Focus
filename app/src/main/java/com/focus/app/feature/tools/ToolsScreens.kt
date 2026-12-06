@@ -3,9 +3,14 @@ package com.focus.app.feature.tools
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +29,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import com.focus.app.ui.components.FocusTextField
+import com.focus.app.ui.components.TintedAppIconBox
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
@@ -95,17 +103,17 @@ fun NotificationInboxScreen(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Inbox",
+                    text = "Digest Inbox",
                     color = FocusPalette.TextPrimary,
                     style = MaterialTheme.typography.headlineMedium,
                 )
             }
 
             StatusPillBadge(
-                text = if (uiState.nbEnabled) "Batching ON" else "Batching OFF",
-                accentColor = if (uiState.nbEnabled) FocusPalette.Gold else FocusPalette.TextSecondary,
-                containerColor = if (uiState.nbEnabled) FocusPalette.GoldContainer else FocusPalette.CardSurface,
-                borderColor = if (uiState.nbEnabled) FocusPalette.GoldBorder else FocusPalette.BorderHairline,
+                text = if (uiState.nbEnabled) "Pause batching" else "Resume batching",
+                accentColor = if (uiState.nbEnabled) FocusPalette.Gold else FocusPalette.Mint,
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
                 onClick = { viewModel.setNotificationBatchingEnabled(!uiState.nbEnabled) },
             )
         }
@@ -113,9 +121,46 @@ fun NotificationInboxScreen(
         NotificationInboxSection(
             uiState = uiState,
             viewModel = viewModel,
-            onManageBlocks = onManageBlocks,
+            onManageBlocks = null,
             modifier = Modifier.weight(1f),
         )
+
+        // Sticky V2 Balanced Dual Bottom Action Bar (1:1 with Stitch 09)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(FocusPalette.Canvas)
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = FocusPalette.CardSurface,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable(onClick = onManageBlocks),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Manage Apps",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+
+            SilkAlabasterButton(
+                text = "Clear All (${uiState.inboxItems.size})",
+                enabled = uiState.inboxItems.isNotEmpty(),
+                onClick = viewModel::clearAllInbox,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -133,12 +178,12 @@ fun NotificationInboxSection(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Saved Count + Digest Slots Card
+        // 1. Saved Count + Digest Slots Card (V2 Mist Ice -> Sage hairline)
         item {
             BentoCard(
                 contentPadding = PaddingValues(18.dp),
                 topAccentBrush = Brush.horizontalGradient(
-                    colors = listOf(FocusPalette.Cyan, FocusPalette.Mint, FocusPalette.Gold),
+                    colors = listOf(FocusPalette.Cyan, FocusPalette.Mint),
                 ),
             ) {
                 Row(
@@ -153,27 +198,32 @@ fun NotificationInboxSection(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(FocusPalette.GoldContainer),
+                                .size(42.dp)
+                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                                .background(FocusPalette.CyanContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.NotificationsOff,
                                 contentDescription = null,
-                                tint = FocusPalette.Gold,
+                                tint = FocusPalette.Cyan,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
                         Column {
                             Text(
-                                text = "Saved from ${uiState.inboxItems.size} distracting alerts",
+                                text = "${uiState.inboxItems.size} interruptions silenced today",
                                 color = FocusPalette.TextPrimary,
                                 style = MaterialTheme.typography.titleMedium,
                             )
+                            val minsPreserved = (uiState.inboxItems.size * 0.5).toInt().coerceAtLeast(if (uiState.inboxItems.isNotEmpty()) 1 else 0)
                             Text(
-                                text = "Next digest: ${uiState.nextDigestSlot}",
-                                color = FocusPalette.Cyan,
+                                text = if (minsPreserved > 0) {
+                                    "~${minsPreserved} min of uninterrupted flow preserved"
+                                } else {
+                                    "Next delivery: ${uiState.nextDigestSlot}"
+                                },
+                                color = FocusPalette.Mint,
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
@@ -239,11 +289,12 @@ fun NotificationInboxSection(
                         textContentColor = FocusPalette.TextSecondary,
                         title = { Text("Edit Digest Schedule") },
                         text = {
-                            OutlinedTextField(
+                            FocusTextField(
                                 value = slotsText,
                                 onValueChange = { slotsText = it },
-                                label = { Text("24h HH:MM times (comma separated)") },
-                                singleLine = true,
+                                label = "24h HH:MM times (comma separated)",
+                                placeholder = "09:00, 13:00, 17:00, 22:00",
+                                accentColor = FocusPalette.Cyan,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         },
@@ -284,11 +335,12 @@ fun NotificationInboxSection(
                         title = { Text("App & Channel Rules") },
                         text = {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
+                                FocusTextField(
                                     value = chQuery,
                                     onValueChange = { chQuery = it },
-                                    label = { Text("Search package or channel") },
-                                    singleLine = true,
+                                    label = "Search package or channel",
+                                    placeholder = "e.g. instagram, whatsapp",
+                                    accentColor = FocusPalette.Indigo,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                                 LazyColumn(modifier = Modifier.height(220.dp)) {
@@ -347,7 +399,7 @@ fun NotificationInboxSection(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "All notifications stay strictly private & offline on your phone.",
+                        text = "Processed 100% locally on your phone · Zero cloud sync",
                         color = FocusPalette.TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -402,17 +454,32 @@ fun NotificationInboxSection(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text(
-                                        text = "$appLabel · ${itemsForPkg.size}",
-                                        color = FocusPalette.TextPrimary,
-                                        style = MaterialTheme.typography.titleMedium,
+                                Row(
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    TintedAppIconBox(
+                                        icon = Icons.Rounded.Apps,
+                                        tint = FocusPalette.TextSecondary,
+                                        containerColor = FocusPalette.ElevatedSurface,
+                                        borderColor = FocusPalette.BorderHairline,
+                                        size = 38.dp,
+                                        iconSize = 18.dp,
+                                        cornerRadius = 11.dp,
                                     )
-                                    Text(
-                                        text = "${itemsForPkg.size} batched · Tap to ${if (isExpanded) "collapse" else "expand"}",
-                                        color = FocusPalette.TextMuted,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "$appLabel · ${itemsForPkg.size}",
+                                            color = FocusPalette.TextPrimary,
+                                            style = MaterialTheme.typography.titleMedium,
+                                        )
+                                        Text(
+                                            text = "${itemsForPkg.size} batched",
+                                            color = FocusPalette.TextMuted,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                    }
                                 }
 
                                 Row(
@@ -420,7 +487,7 @@ fun NotificationInboxSection(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     StatusPillBadge(
-                                        text = "Always Instant",
+                                        text = "Always allow",
                                         accentColor = FocusPalette.TextSecondary,
                                         containerColor = FocusPalette.ElevatedSurface,
                                         borderColor = FocusPalette.BorderHairline,
@@ -434,9 +501,11 @@ fun NotificationInboxSection(
                                 }
                             }
 
-                            if (isExpanded) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AnimatedVisibility(visible = isExpanded) {
+                                Column(
+                                    modifier = Modifier.padding(top = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     visibleItems.forEach { item ->
                                         BentoCard(
                                             containerColor = FocusPalette.ElevatedSurface,

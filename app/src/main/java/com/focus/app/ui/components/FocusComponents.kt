@@ -51,13 +51,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -76,11 +77,11 @@ enum class RegaMood {
 }
 
 /**
- * Tactile spring press micro-physics for top-1% physical feel.
+ * Tactile spring press micro-physics for quiet, intentional responsiveness.
  */
 fun Modifier.bouncyClickable(
     enabled: Boolean = true,
-    pressedScale: Float = 0.972f,
+    pressedScale: Float = 0.975f,
     haptic: Boolean = true,
     onClick: () -> Unit,
 ): Modifier = composed {
@@ -118,7 +119,7 @@ fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = FocusPalette.CardSurface,
     borderColor: Color = FocusPalette.BorderHairline,
-    cornerRadius: Dp = 22.dp,
+    cornerRadius: Dp = 24.dp,
     contentPadding: PaddingValues = PaddingValues(18.dp),
     ambientGlowColor: Color? = null,
     ambientGlowAlignment: Alignment = Alignment.TopCenter,
@@ -130,11 +131,14 @@ fun BentoCard(
     val specularBorder = remember(borderColor) {
         if (borderColor == FocusPalette.BorderHairline) {
             Brush.verticalGradient(
-                colors = listOf(FocusPalette.BorderSpecular.copy(alpha = 0.72f), FocusPalette.BorderHairline.copy(alpha = 0.85f)),
+                colors = listOf(
+                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.035f),
+                ),
             )
         } else {
             Brush.verticalGradient(
-                colors = listOf(borderColor.copy(alpha = 0.95f), borderColor.copy(alpha = 0.55f)),
+                colors = listOf(borderColor.copy(alpha = 0.85f), borderColor.copy(alpha = 0.45f)),
             )
         }
     }
@@ -166,11 +170,12 @@ fun BentoCard(
                                 Alignment.Center -> Offset(size.width * 0.5f, size.height * 0.45f)
                                 else -> Offset(size.width * 0.5f, 0f)
                             }
+                            // Restrained 9% max atmospheric bloom (Calm Technology discipline)
                             drawRect(
                                 brush = Brush.radialGradient(
-                                    colors = listOf(ambientGlowColor.copy(alpha = 0.16f), Color.Transparent),
+                                    colors = listOf(ambientGlowColor.copy(alpha = 0.09f), Color.Transparent),
                                     center = center,
-                                    radius = size.maxDimension * 0.85f,
+                                    radius = size.maxDimension * 0.82f,
                                 ),
                             )
                         }
@@ -183,7 +188,7 @@ fun BentoCard(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(2.5.dp)
+                        .height(2.dp)
                         .align(Alignment.TopCenter)
                         .background(topAccentBrush),
                 )
@@ -211,7 +216,7 @@ fun SilkAlabasterButton(
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.968f else 1f,
+        targetValue = if (isPressed && enabled) 0.97f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "ctaScale",
     )
@@ -225,17 +230,11 @@ fun SilkAlabasterButton(
         interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 54.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
-            }
-            .shadow(
-                elevation = if (enabled) 10.dp else 0.dp,
-                shape = RoundedCornerShape(999.dp),
-                ambientColor = FocusPalette.SilkAlabaster.copy(alpha = 0.22f),
-                spotColor = FocusPalette.SilkAlabaster.copy(alpha = 0.22f),
-            ),
+            },
         shape = RoundedCornerShape(999.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = FocusPalette.SilkAlabaster,
@@ -243,7 +242,7 @@ fun SilkAlabasterButton(
             disabledContainerColor = FocusPalette.ElevatedSurface,
             disabledContentColor = FocusPalette.TextMuted,
         ),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 15.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -255,7 +254,7 @@ fun SilkAlabasterButton(
         }
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -320,7 +319,7 @@ fun StatusPillBadge(
             Text(
                 text = text,
                 color = accentColor,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -343,7 +342,7 @@ fun SegmentedPillTabs(
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
             .background(FocusPalette.CardSurface)
-            .border(1.dp, FocusPalette.BorderHairline, RoundedCornerShape(999.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(999.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -377,7 +376,7 @@ fun SegmentedPillTabs(
                     text = title,
                     color = txtColor,
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -390,9 +389,9 @@ fun SegmentedPillTabs(
 @Composable
 fun TintedAppIconBox(
     icon: ImageVector,
-    tint: Color,
-    containerColor: Color,
-    borderColor: Color,
+    tint: Color = FocusPalette.TextSecondary,
+    containerColor: Color = FocusPalette.ElevatedSurface,
+    borderColor: Color = Color.White.copy(alpha = 0.07f),
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
     iconSize: Dp = 20.dp,
@@ -462,6 +461,140 @@ fun FocusTextField(
     )
 }
 
+/**
+ * V2 Frameless Luminous Geometric Focus Emblem (After-Focus Dopamine Anchor).
+ * Zero square image box artifacts — concentric Sage & Warm Amber precision rings.
+ */
+@Composable
+fun LuminousFocusEmblem(
+    modifier: Modifier = Modifier,
+    size: Dp = 96.dp,
+) {
+    val infinite = rememberInfiniteTransition(label = "emblemGlow")
+    val pulse by infinite.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "emblemPulse",
+    )
+
+    Canvas(modifier = modifier.size(size)) {
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val outerR = this.size.minDimension * 0.44f
+        val innerR = this.size.minDimension * 0.33f
+
+        // Soft feathered radial glow (no square edges)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    FocusPalette.Mint.copy(alpha = 0.22f * pulse),
+                    FocusPalette.Gold.copy(alpha = 0.08f),
+                    Color.Transparent,
+                ),
+                center = Offset(cx, cy),
+                radius = this.size.minDimension * 0.56f,
+            ),
+            radius = this.size.minDimension * 0.56f,
+            center = Offset(cx, cy),
+        )
+
+        // Outer fine dashed precision orbit
+        drawCircle(
+            color = FocusPalette.BorderSpecular.copy(alpha = 0.85f),
+            radius = outerR,
+            center = Offset(cx, cy),
+            style = Stroke(
+                width = 1.2.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 7f), 0f),
+            ),
+        )
+
+        // Inner Sage-to-Amber luminous ring
+        drawCircle(
+            brush = Brush.sweepGradient(
+                colors = listOf(FocusPalette.Mint, FocusPalette.Gold, FocusPalette.Mint),
+                center = Offset(cx, cy),
+            ),
+            radius = innerR,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.8.dp.toPx()),
+        )
+
+        // Crisp central checkmark
+        val check = Path().apply {
+            moveTo(cx - innerR * 0.34f, cy + innerR * 0.02f)
+            lineTo(cx - innerR * 0.08f, cy + innerR * 0.28f)
+            lineTo(cx + innerR * 0.36f, cy - innerR * 0.24f)
+        }
+        drawPath(
+            path = check,
+            color = FocusPalette.Mint,
+            style = Stroke(width = 2.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+
+        // Subtle Warm Amber sparkle star top-right of checkmark
+        val sx = cx + innerR * 0.42f
+        val sy = cy - innerR * 0.34f
+        val sr = 3.dp.toPx()
+        drawLine(FocusPalette.Gold, Offset(sx - sr, sy), Offset(sx + sr, sy), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(FocusPalette.Gold, Offset(sx, sy - sr), Offset(sx, sy + sr), strokeWidth = 1.3.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+/**
+ * V2 Frameless Botanical-Ring Rhythm Emblem (Streaks Hero Card).
+ */
+@Composable
+fun BotanicalRingEmblem(
+    modifier: Modifier = Modifier,
+    size: Dp = 64.dp,
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val r = this.size.minDimension * 0.36f
+
+        drawCircle(
+            color = FocusPalette.BorderSpecular.copy(alpha = 0.7f),
+            radius = r * 1.24f,
+            center = Offset(cx, cy),
+            style = Stroke(
+                width = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 5f), 0f),
+            ),
+        )
+        drawCircle(
+            brush = Brush.verticalGradient(listOf(FocusPalette.Mint.copy(alpha = 0.7f), FocusPalette.Gold.copy(alpha = 0.7f))),
+            radius = r,
+            center = Offset(cx, cy),
+            style = Stroke(width = 1.4.dp.toPx()),
+        )
+        // Minimal 3-petal botanical leaf inside ring
+        val topLeaf = Path().apply {
+            moveTo(cx, cy + r * 0.1f)
+            quadraticTo(cx - r * 0.3f, cy - r * 0.35f, cx, cy - r * 0.62f)
+            quadraticTo(cx + r * 0.3f, cy - r * 0.35f, cx, cy + r * 0.1f)
+        }
+        val leftLeaf = Path().apply {
+            moveTo(cx, cy + r * 0.15f)
+            quadraticTo(cx - r * 0.45f, cy - r * 0.1f, cx - r * 0.56f, cy + r * 0.18f)
+            quadraticTo(cx - r * 0.3f, cy + r * 0.4f, cx, cy + r * 0.15f)
+        }
+        val rightLeaf = Path().apply {
+            moveTo(cx, cy + r * 0.15f)
+            quadraticTo(cx + r * 0.45f, cy - r * 0.1f, cx + r * 0.56f, cy + r * 0.18f)
+            quadraticTo(cx + r * 0.3f, cy + r * 0.4f, cx, cy + r * 0.15f)
+        }
+        drawPath(topLeaf, color = FocusPalette.Mint, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(leftLeaf, color = FocusPalette.Cyan, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(rightLeaf, color = FocusPalette.Gold, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
+    }
+}
+
 @Composable
 fun RegaMascotVector(
     modifier: Modifier = Modifier,
@@ -493,30 +626,21 @@ fun RegaMascotVector(
         val cy = h * 0.55f
         val r = w * 0.31f
 
-        // Soft ambient glow
         val glowColor = when (mood) {
-            RegaMood.WORRIED -> FocusPalette.Coral.copy(alpha = 0.26f)
-            RegaMood.CHEERING -> FocusPalette.Gold.copy(alpha = 0.28f)
-            RegaMood.HAPPY -> FocusPalette.Mint.copy(alpha = 0.25f)
+            RegaMood.WORRIED -> FocusPalette.Coral.copy(alpha = 0.18f)
+            RegaMood.CHEERING -> FocusPalette.Gold.copy(alpha = 0.20f)
+            RegaMood.HAPPY -> FocusPalette.Mint.copy(alpha = 0.18f)
         }
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(glowColor, Color.Transparent),
                 center = Offset(cx, cy),
-                radius = w * 0.52f,
+                radius = w * 0.5f,
             ),
-            radius = w * 0.52f,
+            radius = w * 0.5f,
             center = Offset(cx, cy),
         )
 
-        // Ground shadow ellipse
-        drawOval(
-            color = Color.Black.copy(alpha = 0.32f),
-            topLeft = Offset(cx - r * 0.65f, cy + r * 0.96f),
-            size = Size(r * 1.3f, r * 0.22f),
-        )
-
-        // Optional Gold mindfulness halo
         if (showHalo) {
             drawOval(
                 color = FocusPalette.Gold,
@@ -526,7 +650,6 @@ fun RegaMascotVector(
             )
         }
 
-        // Sprout stem & leaf
         val stemPath = Path().apply {
             moveTo(cx, cy - r * 0.92f)
             quadraticTo(cx + r * 0.05f, cy - r * 1.28f, cx + r * 0.36f, cy - r * 1.32f)
@@ -542,7 +665,6 @@ fun RegaMascotVector(
             size = Size(r * 0.44f, r * 0.27f),
         )
 
-        // Head body with luminous gradient
         drawCircle(
             brush = Brush.verticalGradient(
                 colors = listOf(Color(0xFF7BF1A8), FocusPalette.Mint, Color(0xFF10B981)),
@@ -553,7 +675,6 @@ fun RegaMascotVector(
             center = Offset(cx, cy),
         )
 
-        // Subtle top-left specular highlight
         drawOval(
             color = Color.White.copy(alpha = 0.22f),
             topLeft = Offset(cx - r * 0.58f, cy - r * 0.72f),
@@ -597,19 +718,16 @@ fun RegaMascotVector(
                 radius = eyeRadius * 0.38f,
                 center = Offset(cx + eyeOffset - eyeRadius * 0.25f, eyeY - eyeRadius * 0.25f),
             )
-
-            // Rosy cheeks
             drawOval(
-                color = FocusPalette.Coral.copy(alpha = 0.5f),
+                color = FocusPalette.Coral.copy(alpha = 0.45f),
                 topLeft = Offset(cx - r * 0.66f, cy + r * 0.09f),
                 size = Size(r * 0.25f, r * 0.14f),
             )
             drawOval(
-                color = FocusPalette.Coral.copy(alpha = 0.5f),
+                color = FocusPalette.Coral.copy(alpha = 0.45f),
                 topLeft = Offset(cx + r * 0.41f, cy + r * 0.09f),
                 size = Size(r * 0.25f, r * 0.14f),
             )
-
             val smile = Path().apply {
                 moveTo(cx - r * 0.23f, cy + r * 0.22f)
                 quadraticTo(cx, cy + r * 0.44f, cx + r * 0.23f, cy + r * 0.22f)

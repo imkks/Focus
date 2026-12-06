@@ -365,101 +365,131 @@ fun OnboardingFlowScreen(
                     val chanceText = story?.chanceLabel?.takeIf { it.isNotBlank() } ?: "Only 3% chance"
 
                     item {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RegaMascotVector(size = 64.dp, mood = RegaMood.HAPPY)
-                            BentoCard(
-                                containerColor = FocusPalette.ElevatedSurface,
-                                contentPadding = PaddingValues(14.dp),
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text(
-                                    text = "\"Cracking $examTitle takes two things: studying consistently and eliminating mindless scrolling.\"",
-                                    color = FocusPalette.TextPrimary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
+                        Text(
+                            text = "YOUR EDGE",
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Every focused hour compounds.",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "For $examTitle ($appearedText preparing · $seatsText seats), protecting consistent deep work beats willpower alone.",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
 
+                    // V2 Before -> After Attention Transformation Card (zero F- shame framing)
                     item {
-                        BentoCard(contentPadding = PaddingValues(18.dp)) {
+                        BentoCard(
+                            containerColor = FocusPalette.CardSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            ambientGlowColor = FocusPalette.Mint,
+                            ambientGlowAlignment = Alignment.TopEnd,
+                            contentPadding = PaddingValues(18.dp),
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                // Left: Today · Autopilot (fragmented bars)
+                                BentoCard(
+                                    modifier = Modifier.weight(1f),
+                                    containerColor = FocusPalette.CoralContainer.copy(alpha = 0.55f),
+                                    borderColor = FocusPalette.CoralBorder,
+                                    cornerRadius = 18.dp,
+                                    contentPadding = PaddingValues(14.dp),
+                                ) {
                                     Text(
-                                        text = appearedText,
+                                        text = "Today · Autopilot",
+                                        color = FocusPalette.Coral,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "5h 40m",
                                         color = FocusPalette.TextPrimary,
                                         style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                                     )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Box(Modifier.weight(1.2f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.Coral))
+                                        Box(Modifier.weight(0.6f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.ElevatedSurface))
+                                        Box(Modifier.weight(1.4f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.Coral))
+                                        Box(Modifier.weight(0.5f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.ElevatedSurface))
+                                        Box(Modifier.weight(0.9f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.Coral))
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     Text(
-                                        text = "students appeared ($examTitle)",
-                                        color = FocusPalette.TextMuted,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = "Fragmented attention",
+                                        color = FocusPalette.TextSecondary,
+                                        style = MaterialTheme.typography.labelSmall,
                                     )
                                 }
-                                Column(modifier = Modifier.weight(1f)) {
+
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = FocusPalette.TextMuted,
+                                    modifier = Modifier.size(16.dp),
+                                )
+
+                                // Right: With Focus (steady unbroken Sage flow)
+                                BentoCard(
+                                    modifier = Modifier.weight(1f),
+                                    containerColor = FocusPalette.MintContainer.copy(alpha = 0.55f),
+                                    borderColor = FocusPalette.MintBorder,
+                                    cornerRadius = 18.dp,
+                                    contentPadding = PaddingValues(14.dp),
+                                ) {
                                     Text(
-                                        text = seatsText,
-                                        color = FocusPalette.Coral,
+                                        text = "With Focus",
+                                        color = FocusPalette.Mint,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "3h 10m",
+                                        color = FocusPalette.TextPrimary,
                                         style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
                                     )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(FocusPalette.Mint),
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
                                     Text(
-                                        text = "Target seats",
-                                        color = FocusPalette.TextMuted,
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = "Deep flow daily",
+                                        color = FocusPalette.Mint,
+                                        style = MaterialTheme.typography.labelSmall,
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.height(14.dp))
-                            StatusPillBadge(
-                                text = "$chanceText — Protect every hour",
-                                accentColor = FocusPalette.Gold,
-                                containerColor = FocusPalette.GoldContainer,
-                                borderColor = FocusPalette.GoldBorder,
-                                leadingIcon = Icons.Rounded.Verified,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    }
 
-                    item {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            BentoCard(
-                                modifier = Modifier.weight(1f),
-                                containerColor = FocusPalette.CoralContainer.copy(alpha = 0.6f),
-                                borderColor = FocusPalette.CoralBorder,
-                                contentPadding = PaddingValues(14.dp),
-                            ) {
-                                Text("Before Focus · F-", color = FocusPalette.Coral, style = MaterialTheme.typography.labelLarge)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    RegaMascotVector(size = 54.dp, mood = RegaMood.WORRIED)
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text("6h+ Reels & distractions", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.bodyMedium)
-                            }
-                            BentoCard(
-                                modifier = Modifier.weight(1f),
-                                containerColor = FocusPalette.MintContainer.copy(alpha = 0.6f),
-                                borderColor = FocusPalette.MintBorder,
-                                contentPadding = PaddingValues(14.dp),
-                            ) {
-                                Text("With Focus · A+", color = FocusPalette.Mint, style = MaterialTheme.typography.labelLarge)
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    RegaMascotVector(size = 54.dp, mood = RegaMood.HAPPY)
-                                }
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text("Consistent deep study", color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
-                            }
+                            Spacer(modifier = Modifier.height(14.dp))
+                            androidx.compose.material3.HorizontalDivider(color = FocusPalette.BorderHairline)
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "+38 extra days / year for $examTitle & Deep Work",
+                                color = FocusPalette.Gold,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -539,18 +569,30 @@ fun OnboardingFlowScreen(
                 4 -> {
                     item {
                         Text(
-                            text = "Set your daily goal & commitment",
+                            text = "YOUR TIME BACK",
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Reclaim ${selectedGoalHours * 6 + 2} full days every year.",
                             color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.headlineLarge,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Replacing daily autopilot with intentional focus transforms your baseline.",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
                         )
                     }
                     item {
                         Text(
-                            text = "Daily Deep Study Goal",
+                            text = "Choose your daily deep-focus anchor",
                             color = FocusPalette.TextSecondary,
                             style = MaterialTheme.typography.labelLarge,
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -563,10 +605,10 @@ fun OnboardingFlowScreen(
                                         .clip(RoundedCornerShape(999.dp))
                                         .clickable { selectedGoalHours = hours },
                                     shape = RoundedCornerShape(999.dp),
-                                    color = if (selected) FocusPalette.Indigo else FocusPalette.CardSurface,
+                                    color = if (selected) FocusPalette.MintContainer else FocusPalette.CardSurface,
                                     border = BorderStroke(
                                         1.dp,
-                                        if (selected) FocusPalette.Indigo else FocusPalette.BorderHairline,
+                                        if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
                                     ),
                                 ) {
                                     Box(
@@ -575,12 +617,27 @@ fun OnboardingFlowScreen(
                                     ) {
                                         Text(
                                             text = "${hours}h",
-                                            color = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                            color = if (selected) FocusPalette.TextPrimary else FocusPalette.TextSecondary,
                                             style = MaterialTheme.typography.titleMedium,
                                         )
                                     }
                                 }
                             }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        BentoCard(
+                            containerColor = FocusPalette.CardSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            cornerRadius = 18.dp,
+                            contentPadding = PaddingValues(16.dp),
+                        ) {
+                            Text(
+                                text = "\"I am someone who protects $selectedGoalHours hours of distraction-free focus every day.\"",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                ),
+                            )
                         }
                     }
                     item {

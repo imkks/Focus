@@ -5,53 +5,55 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Nocturnal Slate & Verdigris Studio (Top-1% Edition) color palette.
- * Pairs layered midnight-slate neutrals with 5 domain-coded accents.
+ * Focus — Calm Obsidian Sanctuary (V2 Neuro-UX Top 1% Edition) color palette.
+ * 90%+ low-arousal OLED obsidian neutrals paired with 5 restrained semantic accents.
  */
 object FocusPalette {
-    // Layered Midnight Slate Neutrals
-    val Canvas = Color(0xFF0B0E12)
-    val CardSurface = Color(0xFF131820)
-    val CardSurfaceElevated = Color(0xFF171D27)
-    val ElevatedSurface = Color(0xFF1B222D)
-    val BorderHairline = Color(0xFF232B38)
-    val BorderSpecular = Color(0xFF323E52)
-    val BorderSubtle = Color(0xFF1A212C)
+    // True OLED Obsidian Neutrals
+    val Canvas = Color(0xFF090B0E)
+    val NavBarSurface = Color(0xFF0D1016)
+    val CardSurface = Color(0xFF11151B)
+    val CardSurfaceElevated = Color(0xFF171C24)
+    val ElevatedSurface = Color(0xFF171C24)
+    val SurfaceControl = Color(0xFF1F2631)
+    val BorderHairline = Color(0xFF1E2430)
+    val BorderSpecular = Color(0xFF2B3444)
+    val BorderSubtle = Color(0xFF161B24)
 
-    // Ink & High-Contrast Silk Alabaster
-    val TextPrimary = Color(0xFFF4F6F9)
-    val TextSecondary = Color(0xFFA8B3C5)
-    val TextMuted = Color(0xFF6D788A)
-    val SilkAlabaster = Color(0xFFF4F6F9)
-    val SilkAlabasterInk = Color(0xFF0B0E12)
+    // Ink & Warm Alabaster Primary CTA
+    val TextPrimary = Color(0xFFF3F5F8)
+    val TextSecondary = Color(0xFF9AA5B4)
+    val TextMuted = Color(0xFF5E6978)
+    val SilkAlabaster = Color(0xFFF3F5F8)
+    val SilkAlabasterInk = Color(0xFF090B0E)
 
-    // 1. Verdigris Mint — Focus progress, productive apps, active shields
+    // 1. Sage Verdigris — Deep flow, reclaimed time, active calm shields
     val Mint = Color(0xFF34D399)
-    val MintBright = Color(0xFF6EE7B7)
-    val MintContainer = Color(0xFF0D2B22)
-    val MintBorder = Color(0xFF1A4D3E)
+    val MintBright = Color(0xFF5AF0B3)
+    val MintContainer = Color(0xFF0F261F)
+    val MintBorder = Color(0xFF1E4B3C)
 
-    // 2. Twilight Indigo — Focus Sanctuary aurora, Pomodoro flow, C68 Planner, strict toggles
-    val Indigo = Color(0xFF818CF8)
-    val IndigoDeep = Color(0xFF1E1B4B)
-    val IndigoContainer = Color(0xFF1C2038)
-    val IndigoBorder = Color(0xFF313966)
+    // 2. Dusk Periwinkle — Automated rhythms, strict protections, willpower insights
+    val Indigo = Color(0xFF8B95F6)
+    val IndigoDeep = Color(0xFF161830)
+    val IndigoContainer = Color(0xFF191D33)
+    val IndigoBorder = Color(0xFF333B66)
 
-    // 3. Warm Champagne Gold — Streak flames, milestone celebrations, Rega halo, CERTIFIED seals
-    val Gold = Color(0xFFF5B74F)
-    val GoldContainer = Color(0xFF3A270B)
-    val GoldBorder = Color(0xFF5C3E14)
+    // 3. Warm Amber — Streaks, effort milestones, certified study stamps
+    val Gold = Color(0xFFEAB354)
+    val GoldContainer = Color(0xFF2B2110)
+    val GoldBorder = Color(0xFF4F3B19)
 
-    // 4. Soft Terracotta Coral — Distracting screen time, exceeded limits, friction warnings
-    val Coral = Color(0xFFFB7185)
-    val CoralBright = Color(0xFFF87171)
-    val CoralContainer = Color(0xFF2F151D)
-    val CoralBorder = Color(0xFF572432)
+    // 4. Muted Clay Rose — Non-alarming distracting usage & gentle friction cues
+    val Coral = Color(0xFFE87584)
+    val CoralBright = Color(0xFFF08A98)
+    val CoralContainer = Color(0xFF28171C)
+    val CoralBorder = Color(0xFF4C2831)
 
-    // 5. Glacier Cyan — Streak freezes, recovery sessions, notification batching digests
-    val Cyan = Color(0xFF38BDF8)
-    val CyanContainer = Color(0xFF0F2736)
-    val CyanBorder = Color(0xFF1C4661)
+    // 5. Mist Ice — Physiological breathing pause, grace freezes, notification digests
+    val Cyan = Color(0xFF67C6F0)
+    val CyanContainer = Color(0xFF12232F)
+    val CyanBorder = Color(0xFF224258)
 }
 
 @Immutable

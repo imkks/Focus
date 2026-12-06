@@ -7,10 +7,22 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -288,9 +300,34 @@ private fun OverlayContent(
     onCloseApp: () -> Unit,
 ) {
     val shortAppName = appId.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { "App" }
-    val warmGlow = Brush.radialGradient(
+    val breathTargetSecs = openWaitTimeSecs.coerceAtLeast(4)
+    var breathRemainingSecs by remember(appId, openWaitTimeSecs) { mutableIntStateOf(breathTargetSecs) }
+    var selectedIntention by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(appId, breathTargetSecs) {
+        breathRemainingSecs = breathTargetSecs
+        while (breathRemainingSecs > 0) {
+            delay(1_000L)
+            breathRemainingSecs -= 1
+        }
+    }
+    val breathReady = breathRemainingSecs <= 0
+
+    val infinite = rememberInfiniteTransition(label = "urgeBreath")
+    val breathScale by infinite.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "orbScale",
+    )
+
+    val sereneAura = Brush.radialGradient(
         colors = listOf(
-            FocusPalette.Coral.copy(alpha = 0.14f),
+            FocusPalette.Cyan.copy(alpha = 0.11f),
+            FocusPalette.Mint.copy(alpha = 0.05f),
             FocusPalette.Canvas,
         ),
     )
@@ -299,74 +336,143 @@ private fun OverlayContent(
         modifier = Modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas)
-            .background(warmGlow)
+            .background(sereneAura)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 24.dp),
+            .padding(horizontal = 22.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // 1. Top Pill Badge
+        // 1. Calm Frosted Status Pill
         StatusPillBadge(
             text = when (action) {
-                OverlayAction.SHOW_LE_OVERLAY -> "BLOCK APPS · DAILY LIMIT"
-                OverlayAction.SHOW_GAME_REGA_OVERLAY -> "REALITY CHECK · PAUSE"
-                else -> "MINDFUL CHECK-IN"
+                OverlayAction.SHOW_LE_OVERLAY -> "MINDFUL PAUSE · DAILY LIMIT"
+                OverlayAction.SHOW_GAME_REGA_OVERLAY -> "MINDFUL PAUSE · CHECK-IN"
+                else -> "MINDFUL PAUSE · BREATHE"
             },
-            accentColor = FocusPalette.Coral,
-            containerColor = FocusPalette.CoralContainer,
-            borderColor = FocusPalette.CoralBorder,
+            accentColor = FocusPalette.TextPrimary,
+            containerColor = FocusPalette.CardSurface.copy(alpha = 0.85f),
+            borderColor = Color.White.copy(alpha = 0.08f),
             showDot = true,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // 2. Rega Mascot + App Lock Badge
+        // 2. Desaturated Monochrome App Cue Tile (Extinguishes Pavlovian color-cue craving)
         Box(contentAlignment = Alignment.BottomEnd) {
-            RegaMascotVector(
-                size = 112.dp,
-                mood = RegaMood.HAPPY,
-                showHalo = true,
-            )
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = FocusPalette.ElevatedSurface,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+                modifier = Modifier.size(54.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Apps,
+                        contentDescription = shortAppName,
+                        tint = FocusPalette.TextSecondary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
             Surface(
                 shape = CircleShape,
                 color = FocusPalette.CardSurface,
-                border = BorderStroke(1.5.dp, FocusPalette.Gold),
-                modifier = Modifier.size(34.dp),
+                border = BorderStroke(1.dp, FocusPalette.BorderSpecular),
+                modifier = Modifier.size(22.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
-                        tint = FocusPalette.Gold,
-                        modifier = Modifier.size(16.dp),
+                        tint = FocusPalette.TextSecondary,
+                        modifier = Modifier.size(11.dp),
                     )
                 }
             }
         }
 
+        Spacer(modifier = Modifier.height(14.dp))
+
+        // 3. Expanding 4-Second Physiological Breathing Orb
+        Box(
+            modifier = Modifier.size(164.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val r = size.minDimension * 0.34f * breathScale
+                drawCircle(
+                    color = FocusPalette.Cyan.copy(alpha = 0.14f),
+                    radius = r * 1.42f,
+                    style = Stroke(width = 1.dp.toPx()),
+                )
+                drawCircle(
+                    color = FocusPalette.Mint.copy(alpha = 0.22f),
+                    radius = r * 1.2f,
+                    style = Stroke(width = 1.2.dp.toPx()),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            FocusPalette.Cyan.copy(alpha = 0.26f),
+                            FocusPalette.Mint.copy(alpha = 0.16f),
+                            FocusPalette.CardSurface.copy(alpha = 0.8f),
+                        ),
+                    ),
+                    radius = r,
+                )
+                drawCircle(
+                    color = FocusPalette.Mint.copy(alpha = 0.45f),
+                    radius = r,
+                    style = Stroke(width = 1.4.dp.toPx()),
+                )
+            }
+            Text(
+                text = if (breathReady) "Notice the urge" else "Inhale slowly",
+                color = FocusPalette.TextPrimary,
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+
         Spacer(modifier = Modifier.height(6.dp))
 
-        // 3. Elevated Speech Bubble (#1B222D) with upward pointer to Rega
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Canvas(modifier = Modifier.size(width = 20.dp, height = 10.dp)) {
-                val pointer = Path().apply {
-                    moveTo(size.width / 2f, 0f)
-                    lineTo(size.width, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                }
-                drawPath(path = pointer, color = FocusPalette.ElevatedSurface)
-            }
-            BentoCard(
-                containerColor = FocusPalette.ElevatedSurface,
-                borderColor = FocusPalette.BorderHairline,
-                contentPadding = PaddingValues(18.dp),
+        // Live Breath Countdown Pill
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = FocusPalette.CardSurface,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (breathReady) FocusPalette.Mint else FocusPalette.Cyan),
+                )
+                Text(
+                    text = if (breathReady) "Breath complete" else "${breathRemainingSecs}s",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 4. Non-Judgmental Metacognitive Reflection Card
+        BentoCard(
+            containerColor = FocusPalette.CardSurface,
+            borderColor = FocusPalette.BorderHairline,
+            contentPadding = PaddingValues(18.dp),
+        ) {
             val bubbleMessage = coachPrompt?.message
-                ?: "You have spent ${formatDurationMillis(todayUsageMs)} on $shortAppName today. Close it now to protect your focus streak!"
+                ?: "${formatDurationMillis(todayUsageMs)} spent on $shortAppName today. What are you looking for right now?"
             var typedChars by remember(bubbleMessage, action) {
-                androidx.compose.runtime.mutableIntStateOf(
+                mutableIntStateOf(
                     if (action == OverlayAction.SHOW_GAME_REGA_OVERLAY) 0 else bubbleMessage.length,
                 )
             }
@@ -375,7 +481,7 @@ private fun OverlayContent(
                     typedChars = 0
                     for (i in 1..bubbleMessage.length) {
                         typedChars = i
-                        kotlinx.coroutines.delay(20L)
+                        delay(20L)
                     }
                 } else {
                     typedChars = bubbleMessage.length
@@ -386,6 +492,42 @@ private fun OverlayContent(
                 color = FocusPalette.TextPrimary,
                 style = MaterialTheme.typography.bodyLarge,
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // 1-Tap Metacognitive Intention Pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf("Message", "Quick break", "Just bored").forEach { option ->
+                    val selected = selectedIntention == option
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable { selectedIntention = option },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (selected) FocusPalette.SurfaceControl else FocusPalette.ElevatedSurface,
+                        border = BorderStroke(
+                            1.dp,
+                            if (selected) FocusPalette.Cyan else Color.White.copy(alpha = 0.07f),
+                        ),
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = option,
+                                color = if (selected) FocusPalette.TextPrimary else FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
 
             val ctaPkg = coachPrompt?.action?.resolvedPackage
             val ctaLink = coachPrompt?.action?.link
@@ -407,7 +549,7 @@ private fun OverlayContent(
             }
 
             if (coachPrompt != null && !coachPrompt.isWelcome && !coachPrompt.isMoneyPrompt) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
@@ -418,7 +560,7 @@ private fun OverlayContent(
                         contentDescription = "Helpful",
                         tint = FocusPalette.TextMuted,
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(18.dp)
                             .clickable { onRateCoach(coachPrompt.message, true) },
                     )
                     Spacer(modifier = Modifier.padding(horizontal = 8.dp))
@@ -427,51 +569,13 @@ private fun OverlayContent(
                         contentDescription = "Not Helpful",
                         tint = FocusPalette.TextMuted,
                         modifier = Modifier
-                            .size(20.dp)
+                            .size(18.dp)
                             .clickable { onRateCoach(coachPrompt.message, false) },
                     )
                 }
             }
-            }
-        }
 
-        Spacer(modifier = Modifier.height(14.dp))
-
-        // 4. Breathing Countdown & Daily Limit BentoCard
-        BentoCard(contentPadding = PaddingValues(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (openWaitTimeSecs > 0) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .border(2.dp, FocusPalette.Mint, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "${openWaitTimeSecs}s",
-                            color = FocusPalette.Mint,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                    Text(
-                        text = "Take a deep breath before you decide",
-                        color = FocusPalette.TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                } else {
-                    Text(
-                        text = "Mindful check before opening $shortAppName",
-                        color = FocusPalette.TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
             HorizontalDivider(color = FocusPalette.BorderHairline, thickness = 1.dp)
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -480,8 +584,8 @@ private fun OverlayContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Daily $shortAppName limit",
-                    color = FocusPalette.TextMuted,
+                    text = "Daily allowance",
+                    color = FocusPalette.TextSecondary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -489,7 +593,7 @@ private fun OverlayContent(
                         append(formatDurationMillis(todayUsageMs))
                         if (limitMins > 0) append(" / ${limitMins}m")
                     },
-                    color = FocusPalette.Gold,
+                    color = FocusPalette.Coral,
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                 )
             }
@@ -504,35 +608,37 @@ private fun OverlayContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(8.dp)
+                    .height(6.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(FocusPalette.ElevatedSurface),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(ratio)
-                        .height(8.dp)
+                        .height(6.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(FocusPalette.Coral, FocusPalette.Gold),
-                            ),
-                        ),
+                        .background(FocusPalette.Coral),
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
-        // 5. Primary Silk Alabaster CTA + Emergency / Snooze Options
+        // 5. Friction-Asymmetry Action Area
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SilkAlabasterButton(
-                text = "Close $shortAppName",
+                text = "Return to Focus",
                 onClick = onCloseApp,
+            )
+
+            Text(
+                text = "Keep your focus rhythm intact",
+                color = FocusPalette.TextSecondary,
+                style = MaterialTheme.typography.labelMedium,
             )
 
             var showEuConfirm by remember { mutableStateOf(false) }
@@ -541,40 +647,43 @@ private fun OverlayContent(
             if (action == OverlayAction.SHOW_LE_OVERLAY) {
                 if (euLeft > 0) {
                     Text(
-                        text = "Open for 5 mins ($euLeft emergency uses left)",
-                        color = FocusPalette.Coral,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = if (breathReady) {
+                            "Continue for 5m · $euLeft left"
+                        } else {
+                            "Continue for 5m after breath completes · $euLeft left"
+                        },
+                        color = if (breathReady) FocusPalette.TextSecondary else FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { showEuConfirm = true }
+                            .clickable(enabled = breathReady) { showEuConfirm = true }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                    Text(
-                        text = "Emergency use grants 5 mins (your streak stays safe)",
-                        color = FocusPalette.TextMuted,
-                        style = MaterialTheme.typography.labelSmall,
                     )
                 } else {
                     Text(
-                        text = "Ignore Limit for 10 mins (resets streak)",
-                        color = FocusPalette.Coral,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = if (breathReady) {
+                            "Ignore limit for 10m"
+                        } else {
+                            "Ignore limit available after breath completes"
+                        },
+                        color = if (breathReady) FocusPalette.Coral else FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .clickable { showIgnoreConfirm = true }
+                            .clickable(enabled = breathReady) { showIgnoreConfirm = true }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                     )
                 }
             } else {
                 Text(
-                    text = if (openWaitTimeSecs > 0) {
-                        "Choose a mindful reminder (lock countdown active)"
+                    text = if (!breathReady) {
+                        "Pause for ${breathRemainingSecs}s before choosing a reminder"
                     } else {
                         "How long will you use $shortAppName?"
                     },
-                    color = FocusPalette.TextSecondary,
+                    color = FocusPalette.TextMuted,
                     style = MaterialTheme.typography.labelMedium,
                 )
                 FlowRow(
@@ -584,7 +693,7 @@ private fun OverlayContent(
                     chips.forEach { chip ->
                         SnoozeChipButton(
                             chip = chip,
-                            waitGateEnabled = openWaitTimeSecs > 0,
+                            waitGateEnabled = !breathReady,
                             onClick = { onSelectSnooze(chip.minutes) },
                         )
                     }

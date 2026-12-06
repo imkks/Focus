@@ -48,14 +48,25 @@ import com.focus.app.ui.theme.FocusPalette
 fun FocusHostScreen(
     modifier: Modifier = Modifier,
     initialSubTab: Int = 0,
+    autoStartToken: Int = 0,
     viewModel: FocusViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var subTabIndex by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 1)) }
+    var lastHandledStartToken by rememberSaveable { mutableIntStateOf(autoStartToken) }
     var showMusicPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialSubTab) {
         subTabIndex = initialSubTab.coerceIn(0, 1)
+    }
+
+    LaunchedEffect(autoStartToken) {
+        if (autoStartToken > lastHandledStartToken) {
+            lastHandledStartToken = autoStartToken
+            if (uiState.activeSession == null) {
+                viewModel.startSession()
+            }
+        }
     }
 
     // If a focus session is actively running, immerse directly in the Focus Sanctuary
@@ -124,10 +135,10 @@ fun FocusHostScreen(
             }
 
             SegmentedPillTabs(
-                options = listOf("Schedules", "Quick Focus"),
+                options = listOf("Rhythms", "Quick Focus"),
                 selectedIndex = subTabIndex,
                 onSelect = { subTabIndex = it },
-                activeColor = FocusPalette.Indigo,
+                activeColor = FocusPalette.SilkAlabaster,
                 activeTextColor = FocusPalette.SilkAlabasterInk,
             )
         }

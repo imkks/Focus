@@ -26,8 +26,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -191,7 +191,7 @@ fun SchedulesScreen(
                             ) {
                                 if (schedule.streakCount > 0) {
                                     StatusPillBadge(
-                                        text = "${schedule.streakCount}d streak",
+                                        text = "${schedule.streakCount}d rhythm",
                                         accentColor = FocusPalette.Gold,
                                         containerColor = FocusPalette.GoldContainer,
                                         borderColor = FocusPalette.GoldBorder,
@@ -257,7 +257,7 @@ fun SchedulesScreen(
                                     )
                                 }
                                 Icon(
-                                    imageVector = Icons.Rounded.ArrowForward,
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
                                     tint = FocusPalette.Indigo,
                                     modifier = Modifier
@@ -274,7 +274,7 @@ fun SchedulesScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        // Weekday Circles (1=Mon .. 7=Sun)
+                        // Refined V2 Weekday Pills (subtle Dusk Periwinkle borders, zero neon circles)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -284,15 +284,22 @@ fun SchedulesScreen(
                                 val active = activeDays.contains(dayNum)
                                 Box(
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(if (active) FocusPalette.Indigo else FocusPalette.ElevatedSurface),
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (active) FocusPalette.IndigoContainer else FocusPalette.ElevatedSurface)
+                                        .border(
+                                            1.dp,
+                                            if (active) FocusPalette.Indigo.copy(alpha = 0.65f) else FocusPalette.BorderSubtle,
+                                            RoundedCornerShape(10.dp),
+                                        ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = letter,
-                                        color = if (active) FocusPalette.SilkAlabasterInk else FocusPalette.TextMuted,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = if (active) FocusPalette.TextPrimary else FocusPalette.TextMuted,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                        ),
                                     )
                                 }
                             }
@@ -369,7 +376,7 @@ fun SchedulesScreen(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Create Schedule",
+                    text = "New Rhythm",
                     color = FocusPalette.SilkAlabasterInk,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 )

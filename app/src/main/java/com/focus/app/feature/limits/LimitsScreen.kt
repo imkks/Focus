@@ -23,8 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Shield
 import com.focus.app.ui.components.TintedAppIconBox
 import androidx.compose.material3.AlertDialog
@@ -65,6 +67,10 @@ import com.focus.app.ui.theme.FocusPalette
 
 @Composable
 fun LimitsScreen(
+    blockedWebsiteCount: Int = 0,
+    allowedStudyCount: Int = 0,
+    onOpenWebBlocker: () -> Unit = {},
+    onOpenStudyMode: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: LimitsViewModel = hiltViewModel(),
 ) {
@@ -89,72 +95,10 @@ fun LimitsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Monitor & Proxy Launcher Status Card
-        item {
-            BentoCard(
-                contentPadding = PaddingValues(16.dp),
-                ambientGlowColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
-                ambientGlowAlignment = Alignment.TopEnd,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f).padding(end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        TintedAppIconBox(
-                            icon = Icons.Rounded.Shield,
-                            tint = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
-                            containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
-                            borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
-                            size = 40.dp,
-                            iconSize = 18.dp,
-                        )
-                        Column {
-                            Text(
-                                text = "Guardrail Shield",
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = if (state.isMonitorRunning) {
-                                    "Real-time protection active" + if (state.isProxyLauncherActive) " · Launcher synced" else ""
-                                } else {
-                                    "Paused · Tap Start to protect limits"
-                                },
-                                color = FocusPalette.TextSecondary,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                    StatusPillBadge(
-                        text = if (state.isMonitorRunning) "Active" else "Start",
-                        accentColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
-                        containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
-                        borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
-                        showDot = state.isMonitorRunning,
-                        onClick = viewModel::toggleMonitorService,
-                    )
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                StatusPillBadge(
-                    text = if (state.isProxyLauncherActive) "Proxy Launcher Active" else "Enable Proxy Launcher",
-                    accentColor = FocusPalette.Indigo,
-                    containerColor = FocusPalette.IndigoContainer,
-                    borderColor = FocusPalette.IndigoBorder,
-                    onClick = viewModel::openProxyLauncherChooser,
-                )
-            }
-        }
-
-        // Section Header + Add Limit
+        // 1. Section Header + Add Limit (Front and center — 1:1 V2 Blocks Studio)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -162,7 +106,7 @@ fun LimitsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "App Limits (${state.limits.size})",
+                    text = "App Limits",
                     color = FocusPalette.TextPrimary,
                     style = MaterialTheme.typography.titleLarge,
                 )
@@ -199,7 +143,7 @@ fun LimitsScreen(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Tap + Add limit to set daily quotas with mindful breathing delays and strict emergency limits.",
+                        text = "Tap + Add limit to set daily quotas with 4-second breathing pauses and strict emergency limits.",
                         color = FocusPalette.TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -234,6 +178,119 @@ fun LimitsScreen(
                         }
                     },
                 )
+            }
+        }
+
+        // 2. V2 Bottom 2-Up Bento Row (Website Blocker + YouTube Study Mode)
+        item {
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BentoCard(
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(16.dp),
+                    onClick = onOpenWebBlocker,
+                ) {
+                    TintedAppIconBox(
+                        icon = Icons.Rounded.Language,
+                        tint = FocusPalette.Cyan,
+                        containerColor = FocusPalette.CyanContainer,
+                        borderColor = FocusPalette.CyanBorder,
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "Website Blocker",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "$blockedWebsiteCount sites · Adult filter",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+
+                BentoCard(
+                    modifier = Modifier.weight(1f),
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(16.dp),
+                    onClick = onOpenStudyMode,
+                ) {
+                    TintedAppIconBox(
+                        icon = Icons.Rounded.School,
+                        tint = FocusPalette.Mint,
+                        containerColor = FocusPalette.MintContainer,
+                        borderColor = FocusPalette.MintBorder,
+                        size = 40.dp,
+                        iconSize = 20.dp,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = "YouTube Study Mode",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "$allowedStudyCount study rules",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+
+        // 3. Compact Shield & Proxy Engine Footer Card
+        item {
+            BentoCard(
+                contentPadding = PaddingValues(14.dp),
+                cornerRadius = 20.dp,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Shield,
+                            contentDescription = null,
+                            tint = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Column {
+                            Text(
+                                text = if (state.isMonitorRunning) "Real-time shield active" else "Real-time shield paused",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                            Text(
+                                text = if (state.isProxyLauncherActive) "Proxy launcher synced" else "Tap to sync launcher",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.clickable(onClick = viewModel::openProxyLauncherChooser),
+                            )
+                        }
+                    }
+                    StatusPillBadge(
+                        text = if (state.isMonitorRunning) "Active" else "Start",
+                        accentColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
+                        containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
+                        borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
+                        showDot = state.isMonitorRunning,
+                        onClick = viewModel::toggleMonitorService,
+                    )
+                }
             }
         }
     }
@@ -316,9 +373,9 @@ private fun AppLimitRow(
             ) {
                 TintedAppIconBox(
                     icon = Icons.Rounded.Apps,
-                    tint = if (isWarning) FocusPalette.Coral else FocusPalette.Mint,
-                    containerColor = if (isWarning) FocusPalette.CoralContainer else FocusPalette.MintContainer,
-                    borderColor = if (isWarning) FocusPalette.CoralBorder else FocusPalette.MintBorder,
+                    tint = FocusPalette.TextSecondary,
+                    containerColor = FocusPalette.ElevatedSurface,
+                    borderColor = FocusPalette.BorderHairline,
                 )
                 Column {
                     Text(
@@ -330,14 +387,14 @@ private fun AppLimitRow(
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (isStrictActive) {
                             StatusPillBadge(
-                                text = "Strict Lock · ${item.euLeftToday} uses left",
+                                text = "Strict · 4s breath · ${item.euLeftToday} left",
                                 accentColor = FocusPalette.Coral,
                                 containerColor = FocusPalette.CoralContainer,
                                 borderColor = FocusPalette.CoralBorder,
                             )
                         } else {
                             StatusPillBadge(
-                                text = "${item.limit.difficulty} mode",
+                                text = "Mindful · 4s breath",
                                 accentColor = FocusPalette.Mint,
                                 containerColor = FocusPalette.MintContainer,
                                 borderColor = FocusPalette.MintBorder,

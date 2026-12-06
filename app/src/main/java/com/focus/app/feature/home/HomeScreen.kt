@@ -22,35 +22,25 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.WarningAmber
-import androidx.compose.ui.graphics.Path
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +64,9 @@ import com.focus.app.core.usage.formatDurationMillis
 import com.focus.app.ui.components.BentoCard
 import com.focus.app.ui.components.SilkAlabasterButton
 import com.focus.app.ui.components.StatusPillBadge
+import com.focus.app.ui.components.bouncyClickable
 import com.focus.app.ui.theme.FocusPalette
+import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -102,70 +95,121 @@ fun HomeScreen(
 
     val allShieldsReady = state.permissions.usageAccess && state.permissions.overlay
     val totalUsage = state.summary.totalUsageMillis.coerceAtLeast(1L)
-    val distractingFraction = (state.summary.distractingUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
     val productiveFraction = (state.summary.productiveUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
-    val othersFraction = (1f - distractingFraction - productiveFraction).coerceAtLeast(0f)
+    val distractingFraction = (state.summary.distractingUsageMillis.toFloat() / totalUsage).coerceIn(0f, 1f)
+    val othersFraction = (1f - productiveFraction - distractingFraction).coerceAtLeast(0f)
     var showGoalDialog by remember { mutableStateOf(false) }
+
+    val greeting = remember {
+        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
+            in 4..11 -> "Good morning"
+            in 12..16 -> "Good afternoon"
+            else -> "Good evening"
+        }
+    }
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas)
             .statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // 1. Top Status Bar (Profile, Shields Status, Streak Pill, Inbox Bell)
+        // 1. Minimal Editorial Top Bar (V2 Sanctuary Home)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CircularIconPill(
-                    icon = Icons.Rounded.PersonOutline,
-                    contentDescription = "Profile & Permissions",
-                    onClick = onOpenPermissions,
-                )
-
-                StatusPillBadge(
-                    text = if (allShieldsReady) {
-                        "All shields active"
-                    } else {
-                        "Shields ${state.permissions.grantedCount}/${state.permissions.totalCount}"
-                    },
-                    accentColor = if (allShieldsReady) FocusPalette.Mint else FocusPalette.Gold,
-                    containerColor = if (allShieldsReady) FocusPalette.MintContainer else FocusPalette.GoldContainer,
-                    borderColor = if (allShieldsReady) FocusPalette.MintBorder else FocusPalette.GoldBorder,
-                    leadingIcon = if (allShieldsReady) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
-                    onClick = onOpenPermissions,
-                )
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenPermissions)
+                        .padding(vertical = 2.dp),
+                ) {
+                    Text(
+                        text = greeting,
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(if (allShieldsReady) FocusPalette.Mint else FocusPalette.Gold),
+                        )
+                        Text(
+                            text = if (allShieldsReady) {
+                                "All shields active"
+                            } else {
+                                "Shields ${state.permissions.grantedCount}/${state.permissions.totalCount} ready"
+                            },
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                    }
+                }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    StatusPillBadge(
-                        text = "${state.currentStreak}",
-                        accentColor = FocusPalette.Gold,
-                        containerColor = FocusPalette.GoldContainer,
-                        borderColor = FocusPalette.GoldBorder,
-                        leadingIcon = Icons.Rounded.LocalFireDepartment,
-                        onClick = onOpenStreaks,
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = FocusPalette.CardSurface,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f)),
+                        modifier = Modifier.bouncyClickable(onClick = onOpenStreaks),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocalFireDepartment,
+                                contentDescription = "Focus Rhythm",
+                                tint = FocusPalette.Gold,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "${state.currentStreak}",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                    }
 
                     Box {
-                        CircularIconPill(
-                            icon = Icons.Rounded.Notifications,
-                            contentDescription = "Notification Inbox",
-                            onClick = onOpenInbox,
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = FocusPalette.CardSurface,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f)),
+                            modifier = Modifier
+                                .size(38.dp)
+                                .bouncyClickable(onClick = onOpenInbox),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Notifications,
+                                    contentDescription = "Digest Inbox",
+                                    tint = FocusPalette.TextPrimary,
+                                    modifier = Modifier.size(19.dp),
+                                )
+                            }
+                        }
                         if (state.batchedNotificationCount > 0) {
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .offset(x = 3.dp, y = (-3).dp)
-                                    .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                                    .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
                                     .clip(CircleShape)
                                     .background(FocusPalette.Cyan)
                                     .border(1.5.dp, FocusPalette.Canvas, CircleShape)
@@ -188,7 +232,7 @@ fun HomeScreen(
             }
         }
 
-        // 2. Hero Study Goal Ring Card
+        // 2. Hero Sanctuary Card (Swiss Precision Tick Ring + Zero-Friction Duration Picker)
         item {
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
@@ -197,44 +241,106 @@ fun HomeScreen(
                 ambientGlowAlignment = Alignment.TopCenter,
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
             ) {
+                val goalMinutes = state.dailyGoalMinutes.coerceAtLeast(15)
+                val focusedMinutes = (state.todayNetFocusMs / 60_000L).coerceAtLeast(0L)
+                val ringProgress = (focusedMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0.04f, 1f)
+                val goalText = if (goalMinutes % 60 == 0) {
+                    "of ${goalMinutes / 60}h daily goal"
+                } else {
+                    "of ${goalMinutes / 60}h ${goalMinutes % 60}m goal"
+                }
+                val reclaimedCaption = when {
+                    state.impact.hasData && state.impact.timeSavedDailyMins > 0 ->
+                        "+${state.impact.timeSavedDailyMins}m reclaimed today"
+                    focusedMinutes > 0L ->
+                        "+${formatDurationMillis(state.todayNetFocusMs)} deep work banked"
+                    else ->
+                        "Ready for deep flow"
+                }
+
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val goalMinutes = state.dailyGoalMinutes.coerceAtLeast(15)
-                    val focusedMinutes = (state.todayNetFocusMs / 60_000L).coerceAtLeast(0L)
-                    val ringProgress = (focusedMinutes.toFloat() / goalMinutes.toFloat()).coerceIn(0.05f, 1f)
-                    val goalText = if (goalMinutes % 60 == 0) {
-                        "Focus goal ${goalMinutes / 60}h"
-                    } else {
-                        "Focus goal ${goalMinutes / 60}h ${goalMinutes % 60}m"
-                    }
-
-                    StudyGoalRing(
+                    SwissPrecisionFocusRing(
                         progress = ringProgress,
                         focusedLabel = formatDurationMillis(state.todayNetFocusMs),
                         goalLabel = goalText,
+                        reclaimedLabel = reclaimedCaption,
                         onEditGoal = { showGoalDialog = true },
                     )
                 }
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(22.dp))
+
+                // Zero-Friction Duration Selector (25m · 45m · 90m)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    listOf(25, 45, 90).forEach { mins ->
+                        val selected = state.selectedQuickMinutes == mins
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .bouncyClickable { viewModel.selectQuickDuration(mins) },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (selected) FocusPalette.SurfaceControl else FocusPalette.ElevatedSurface.copy(alpha = 0.55f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (selected) FocusPalette.BorderSpecular else Color.White.copy(alpha = 0.04f),
+                            ),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = "${mins}m",
+                                    color = if (selected) FocusPalette.TextPrimary else FocusPalette.TextMuted,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
 
                 SilkAlabasterButton(
-                    text = "Start focus timer",
+                    text = "Start ${state.selectedQuickMinutes}m Deep Focus",
                     leadingIcon = Icons.Rounded.PlayArrow,
-                    onClick = onStartFocus,
+                    onClick = {
+                        viewModel.selectQuickDuration(state.selectedQuickMinutes)
+                        onStartFocus()
+                    },
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = if (state.shieldedAppCount > 0) {
+                        "${state.shieldedAppCount} distracting apps will be shielded"
+                    } else {
+                        "Distracting apps will be shielded automatically"
+                    },
+                    color = FocusPalette.TextMuted,
+                    style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
 
-        // 3. Upcoming Schedule Strip (Twilight Indigo accent)
+        // 3. Next Automated Rhythm Card (Dusk Periwinkle)
         item {
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
-                ambientGlowColor = FocusPalette.Indigo,
-                ambientGlowAlignment = Alignment.TopEnd,
+                cornerRadius = 22.dp,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
                 onClick = onStartFocus,
             ) {
@@ -248,37 +354,27 @@ fun HomeScreen(
                             .weight(1f)
                             .padding(end = 12.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Repeat,
-                                contentDescription = null,
-                                tint = FocusPalette.Indigo,
-                                modifier = Modifier.size(14.dp),
-                            )
-                            Text(
-                                text = "UPCOMING SCHEDULE",
-                                color = FocusPalette.Indigo,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp,
-                                ),
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = state.upcomingSchedule?.name ?: "No Active Schedule",
+                            text = "NEXT RHYTHM",
+                            color = FocusPalette.Indigo,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.9.sp,
+                            ),
+                        )
+                        Spacer(modifier = Modifier.height(5.dp))
+                        Text(
+                            text = state.upcomingSchedule?.name ?: "No rhythm scheduled",
                             color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = state.upcomingSchedule?.let { viewModel.formatScheduleWindow(it) }
-                                ?: "Tap to plan a deep work window",
+                            text = state.upcomingSchedule?.let {
+                                "${viewModel.formatScheduleWindow(it)} · Auto-shields"
+                            } ?: "Set an automatic deep work window",
                             color = FocusPalette.TextSecondary,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
@@ -286,39 +382,23 @@ fun HomeScreen(
                         )
                     }
 
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = FocusPalette.IndigoContainer,
-                        border = BorderStroke(1.dp, FocusPalette.IndigoBorder),
-                        modifier = Modifier.clickable(onClick = onStartFocus),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = "Start now",
-                                color = FocusPalette.Indigo,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = FocusPalette.Indigo,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        }
-                    }
+                    StatusPillBadge(
+                        text = "Start",
+                        accentColor = FocusPalette.Indigo,
+                        containerColor = FocusPalette.IndigoContainer,
+                        borderColor = FocusPalette.IndigoBorder,
+                        onClick = onStartFocus,
+                    )
                 }
             }
         }
 
-        // 4. Screen Time 3-Arc Donut Card (Coral / Mint / Slate)
+        // 4. Attention Balance Card (Focus Score + Clean Tri-Segment Bar)
         item {
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
+                cornerRadius = 22.dp,
                 contentPadding = PaddingValues(18.dp),
                 onClick = onOpenUsage,
             ) {
@@ -327,121 +407,90 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            text = "Screen Time",
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = FocusPalette.ElevatedSurface,
-                            border = BorderStroke(1.dp, FocusPalette.BorderHairline),
-                        ) {
-                            Text(
-                                text = "${state.unlockCount} unlocks",
-                                color = FocusPalette.TextSecondary,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = FocusPalette.ElevatedSurface,
-                            border = BorderStroke(1.dp, FocusPalette.BorderHairline),
-                            modifier = Modifier.clickable(enabled = !state.isSyncing) {
-                                viewModel.refresh(forceRefresh = true)
-                            },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Sync,
-                                    contentDescription = "Sync Usage",
-                                    tint = FocusPalette.Cyan,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = if (state.isSyncing) "Syncing" else "Sync",
-                                    color = FocusPalette.TextSecondary,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                        Icon(
-                            imageVector = Icons.Rounded.ChevronRight,
-                            contentDescription = "Open Screen Time",
-                            tint = FocusPalette.TextMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                ) {
-                    ScreenTimeDonut(
-                        totalText = formatDurationMillis(state.summary.totalUsageMillis),
-                        distractingFraction = distractingFraction,
-                        productiveFraction = productiveFraction,
-                        othersFraction = othersFraction,
+                    Text(
+                        text = "Attention Balance",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
                     )
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        DonutLegendRow(
-                            dotColor = FocusPalette.Coral,
-                            value = formatDurationMillis(state.summary.distractingUsageMillis),
-                            label = "Distracting",
-                        )
-                        DonutLegendRow(
-                            dotColor = FocusPalette.Mint,
-                            value = formatDurationMillis(state.summary.productiveUsageMillis),
-                            label = "Productive",
-                        )
-                        DonutLegendRow(
-                            dotColor = FocusPalette.TextMuted,
-                            value = formatDurationMillis(
-                                (state.summary.totalUsageMillis -
-                                    state.summary.distractingUsageMillis -
-                                    state.summary.productiveUsageMillis).coerceAtLeast(0L),
-                            ),
-                            label = "Others",
-                        )
-                    }
-                }
-
-                if (state.impact.hasData) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    val savedText = if (state.impact.timeSavedDailyMins >= 0) {
-                        "Saved ${state.impact.timeSavedDailyMins}m/day vs baseline · ${state.impact.totalHoursSaved}h total"
-                    } else {
-                        "Baseline ${state.impact.beforeRegainDistractingMins}m/day · ${state.impact.totalHoursSaved}h saved"
-                    }
                     StatusPillBadge(
-                        text = savedText,
+                        text = "Focus Score ${state.focusScore}",
                         accentColor = FocusPalette.Mint,
                         containerColor = FocusPalette.MintContainer,
                         borderColor = FocusPalette.MintBorder,
-                        showDot = true,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Horizontal Tri-Segment Attention Bar (Sage · Muted Clay Rose · Slate)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(7.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(FocusPalette.ElevatedSurface),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    val hasAny = state.summary.totalUsageMillis > 0L
+                    if (!hasAny) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(FocusPalette.Mint.copy(alpha = 0.45f)),
+                        )
+                    } else {
+                        if (productiveFraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(productiveFraction.coerceAtLeast(0.06f))
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(FocusPalette.Mint),
+                            )
+                        }
+                        if (distractingFraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(distractingFraction.coerceAtLeast(0.06f))
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(FocusPalette.Coral),
+                            )
+                        }
+                        if (othersFraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(othersFraction.coerceAtLeast(0.05f))
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(FocusPalette.TextMuted),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    AttentionMetricColumn(
+                        dotColor = FocusPalette.Mint,
+                        value = formatDurationMillis(state.summary.productiveUsageMillis),
+                        label = "Productive",
+                    )
+                    AttentionMetricColumn(
+                        dotColor = FocusPalette.Coral,
+                        value = formatDurationMillis(state.summary.distractingUsageMillis),
+                        label = "Distracting",
+                    )
+                    AttentionMetricColumn(
+                        dotColor = FocusPalette.TextMuted,
+                        value = "${state.unlockCount}",
+                        label = "Unlocks",
                     )
                 }
             }
@@ -454,10 +503,10 @@ fun HomeScreen(
             containerColor = FocusPalette.CardSurface,
             titleContentColor = FocusPalette.TextPrimary,
             textContentColor = FocusPalette.TextSecondary,
-            title = { Text("Daily Focus Goal") },
+            title = { Text("Daily Deep-Focus Goal") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Choose your daily deep study target:")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Choose your daily deep study anchor:")
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -466,8 +515,8 @@ fun HomeScreen(
                             val selected = state.dailyGoalMinutes == mins
                             StatusPillBadge(
                                 text = "${mins / 60}h",
-                                accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
-                                containerColor = if (selected) FocusPalette.Mint else FocusPalette.ElevatedSurface,
+                                accentColor = if (selected) FocusPalette.Mint else FocusPalette.TextSecondary,
+                                containerColor = if (selected) FocusPalette.MintContainer else FocusPalette.ElevatedSurface,
                                 borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
                                 onClick = {
                                     viewModel.updateDailyGoalMinutes(mins)
@@ -480,7 +529,7 @@ fun HomeScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showGoalDialog = false }) {
-                    Text("Close", color = FocusPalette.TextSecondary)
+                    Text("Done", color = FocusPalette.TextPrimary)
                 }
             },
         )
@@ -488,167 +537,60 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CircularIconPill(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
-    onClick: () -> Unit,
-) {
-    Surface(
-        shape = CircleShape,
-        color = FocusPalette.CardSurface,
-        border = BorderStroke(1.dp, FocusPalette.BorderHairline),
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = FocusPalette.TextPrimary,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StudyGoalRing(
+private fun SwissPrecisionFocusRing(
     progress: Float,
     focusedLabel: String,
     goalLabel: String,
+    reclaimedLabel: String,
     onEditGoal: () -> Unit,
 ) {
     val animatedProgress by animateFloatAsState(
-        targetValue = progress.coerceIn(0.05f, 1f),
-        animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
-        label = "goalRingSweep",
+        targetValue = progress.coerceIn(0.04f, 1f),
+        animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
+        label = "swissRingSweep",
     )
 
     Box(
-        modifier = Modifier.size(214.dp),
+        modifier = Modifier
+            .size(214.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onEditGoal),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = 16.dp.toPx()
-            val inset = strokePx / 2f + 10.dp.toPx()
-            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-            val topLeft = Offset(inset, inset)
+            val outerTickR = size.minDimension * 0.47f
+            val innerTickR = size.minDimension * 0.445f
+            val ringR = size.minDimension * 0.415f
+            val strokePx = 4.5.dp.toPx()
 
-            // Ambient subtle radial glow
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(FocusPalette.Mint.copy(alpha = 0.16f), Color.Transparent),
-                ),
-                radius = size.minDimension * 0.54f,
-            )
-
-            // Base ring track
-            drawArc(
-                color = FocusPalette.ElevatedSurface,
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round),
-            )
-
-            // Active gradient arc (Cyan -> Mint -> MintBright)
-            val sweep = 360f * animatedProgress
-            drawArc(
-                brush = Brush.sweepGradient(
-                    colors = listOf(FocusPalette.Cyan, FocusPalette.Mint, FocusPalette.MintBright),
-                ),
-                startAngle = -90f,
-                sweepAngle = sweep,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round),
-            )
-
-            // Arc-tip indicator circle with directional arrow (matches Stitch 01)
-            val angleRad = Math.toRadians((-90f + sweep).toDouble())
-            val radius = arcSize.width / 2f
-            val tipX = center.x + (radius * cos(angleRad)).toFloat()
-            val tipY = center.y + (radius * sin(angleRad)).toFloat()
-            val tipRadius = 11.dp.toPx()
-            drawCircle(
-                color = FocusPalette.Cyan,
-                radius = tipRadius,
-                center = Offset(tipX, tipY),
-            )
-            // Crisp downward/forward arrow inside tip badge
-            val arrowHalf = 3.5.dp.toPx()
-            val arrowPath = Path().apply {
-                moveTo(tipX, tipY - arrowHalf)
-                lineTo(tipX, tipY + arrowHalf)
-                moveTo(tipX - arrowHalf * 0.8f, tipY + arrowHalf * 0.25f)
-                lineTo(tipX, tipY + arrowHalf)
-                lineTo(tipX + arrowHalf * 0.8f, tipY + arrowHalf * 0.25f)
-            }
-            drawPath(
-                path = arrowPath,
-                color = FocusPalette.Canvas,
-                style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round),
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = focusedLabel,
-                color = FocusPalette.TextPrimary,
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = 32.sp,
-                    fontFeatureSettings = "tnum",
-                ),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .clickable(onClick = onEditGoal)
-                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = goalLabel,
-                    color = FocusPalette.TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
+            // Fine Swiss precision radial tick marks (60 ticks)
+            for (i in 0 until 60) {
+                val angle = Math.toRadians((i * 6.0) - 90.0)
+                val isMajor = i % 5 == 0
+                val rStart = if (isMajor) innerTickR - 2.dp.toPx() else innerTickR
+                val start = Offset(
+                    center.x + (rStart * cos(angle)).toFloat(),
+                    center.y + (rStart * sin(angle)).toFloat(),
                 )
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Edit Goal",
-                    tint = FocusPalette.TextMuted,
-                    modifier = Modifier.size(12.dp),
+                val end = Offset(
+                    center.x + (outerTickR * cos(angle)).toFloat(),
+                    center.y + (outerTickR * sin(angle)).toFloat(),
+                )
+                drawLine(
+                    color = Color.White.copy(alpha = if (isMajor) 0.16f else 0.06f),
+                    start = start,
+                    end = end,
+                    strokeWidth = if (isMajor) 1.2.dp.toPx() else 0.8.dp.toPx(),
+                    cap = StrokeCap.Round,
                 )
             }
-        }
-    }
-}
 
-@Composable
-private fun ScreenTimeDonut(
-    totalText: String,
-    distractingFraction: Float,
-    productiveFraction: Float,
-    othersFraction: Float,
-) {
-    Box(
-        modifier = Modifier.size(118.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = 13.dp.toPx()
-            val inset = strokePx / 2f + 4.dp.toPx()
-            val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-            val topLeft = Offset(inset, inset)
+            val topLeft = Offset(center.x - ringR, center.y - ringR)
+            val arcSize = Size(ringR * 2f, ringR * 2f)
 
+            // Subtle base track
             drawArc(
-                color = FocusPalette.ElevatedSurface,
+                color = Color.White.copy(alpha = 0.07f),
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -657,74 +599,73 @@ private fun ScreenTimeDonut(
                 style = Stroke(width = strokePx),
             )
 
-            var currentAngle = -90f
-            val segments = listOf(
-                distractingFraction to FocusPalette.Coral,
-                productiveFraction to FocusPalette.Mint,
-                othersFraction to FocusPalette.TextMuted,
+            // Active luminous Sage arc
+            drawArc(
+                brush = Brush.sweepGradient(
+                    colors = listOf(FocusPalette.Mint, FocusPalette.MintBright, FocusPalette.Mint),
+                ),
+                startAngle = -90f,
+                sweepAngle = 360f * animatedProgress,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round),
             )
-            segments.forEach { (fraction, color) ->
-                val sweep = (fraction * 360f).coerceAtLeast(if (fraction > 0f) 6f else 0f)
-                if (sweep > 0f) {
-                    drawArc(
-                        color = color,
-                        startAngle = currentAngle,
-                        sweepAngle = sweep,
-                        useCenter = false,
-                        topLeft = topLeft,
-                        size = arcSize,
-                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                    )
-                    currentAngle += sweep
-                }
-            }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = totalText,
+                text = focusedLabel,
                 color = FocusPalette.TextPrimary,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 34.sp,
                     fontFeatureSettings = "tnum",
                 ),
             )
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
-                text = "Today",
-                color = FocusPalette.TextMuted,
-                style = MaterialTheme.typography.labelSmall,
+                text = goalLabel,
+                color = FocusPalette.TextSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = reclaimedLabel,
+                color = FocusPalette.Mint,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
             )
         }
     }
 }
 
 @Composable
-private fun DonutLegendRow(
+private fun AttentionMetricColumn(
     dotColor: Color,
     value: String,
     label: String,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(8.dp)
-                .clip(CircleShape)
-                .background(dotColor),
-        )
-        Column {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
             Text(
                 text = value,
                 color = FocusPalette.TextPrimary,
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             )
-            Text(
-                text = label,
-                color = FocusPalette.TextMuted,
-                style = MaterialTheme.typography.bodyMedium,
-            )
         }
+        Text(
+            text = label,
+            color = FocusPalette.TextMuted,
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(start = 12.dp),
+        )
     }
 }

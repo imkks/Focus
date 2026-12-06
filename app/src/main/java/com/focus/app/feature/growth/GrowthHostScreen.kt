@@ -69,6 +69,7 @@ import com.focus.app.feature.tools.NotificationInboxSection
 import com.focus.app.feature.tools.OnboardingExamSection
 import com.focus.app.feature.tools.ToolsViewModel
 import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.BotanicalRingEmblem
 import com.focus.app.ui.components.NocturnalSwitch
 import com.focus.app.ui.components.RegaMascotVector
 import com.focus.app.ui.components.RegaMood
@@ -119,7 +120,11 @@ fun GrowthHostScreen(
             }
         }
         when (subTab) {
-            0 -> StreaksTab(uiState = uiState, viewModel = viewModel)
+            0 -> StreaksTab(
+                uiState = uiState,
+                viewModel = viewModel,
+                onOpenAllStamps = { subTab = 1 },
+            )
             1 -> StampsTab(uiState = uiState, viewModel = viewModel)
             2 -> CoachTab(uiState = uiState, viewModel = viewModel)
             3 -> NotificationInboxSection(uiState = toolsState, viewModel = toolsViewModel)
@@ -134,6 +139,7 @@ fun GrowthHostScreen(
 private fun StreaksTab(
     uiState: GrowthUiState,
     viewModel: GrowthViewModel,
+    onOpenAllStamps: () -> Unit = {},
 ) {
     val streak = uiState.streakSnapshot
     LazyColumn(
@@ -143,12 +149,12 @@ private fun StreaksTab(
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 1. Hero Streak Card with clean top-right Rega Mascot
+        // 1. Hero Rhythm Card with frameless V2 Botanical-Ring Emblem
         item {
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
-                ambientGlowColor = FocusPalette.Indigo,
+                ambientGlowColor = FocusPalette.Gold,
                 ambientGlowAlignment = Alignment.TopStart,
                 contentPadding = PaddingValues(18.dp),
             ) {
@@ -176,22 +182,19 @@ private fun StreaksTab(
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "day streak · Best ${streak.longestStreak}d",
-                            color = FocusPalette.Gold,
+                            text = "day focus rhythm · Best ${streak.longestStreak}d",
+                            color = FocusPalette.TextSecondary,
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
 
-                    RegaMascotVector(
-                        size = 64.dp,
-                        mood = RegaMood.HAPPY,
-                    )
+                    BotanicalRingEmblem(size = 64.dp)
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 StatusPillBadge(
-                    text = "${streak.freezesLeftThisWeek} of ${FocusDefaults.STREAK_FREEZES_PER_ISO_WEEK} freezes left this week",
+                    text = "${streak.freezesLeftThisWeek} of ${FocusDefaults.STREAK_FREEZES_PER_ISO_WEEK} grace freezes · Resets Mon",
                     accentColor = FocusPalette.Cyan,
                     containerColor = FocusPalette.CyanContainer,
                     borderColor = FocusPalette.CyanBorder,
@@ -201,7 +204,7 @@ private fun StreaksTab(
                 if (streak.pendingRepair != null) {
                     Spacer(modifier = Modifier.height(10.dp))
                     StatusPillBadge(
-                        text = "Repair available · 30m session restores ${streak.pendingRepair.lostStreak}d streak",
+                        text = "Missed a day? One 30m session repairs your ${streak.pendingRepair.lostStreak}d rhythm →",
                         accentColor = FocusPalette.Indigo,
                         containerColor = FocusPalette.IndigoContainer,
                         borderColor = FocusPalette.IndigoBorder,
@@ -279,35 +282,37 @@ private fun StreaksTab(
                 utc.timeInMillis / FocusDefaults.MILLIS_IN_DAY
             }
 
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
+                        text = "‹",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable { monthOffset -= 1 }
+                            .padding(horizontal = 10.dp, vertical = 2.dp),
+                    )
+                    Text(
                         text = monthTitle,
                         color = FocusPalette.TextPrimary,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusPillBadge(
-                            text = "< Prev",
-                            accentColor = FocusPalette.TextSecondary,
-                            containerColor = FocusPalette.ElevatedSurface,
-                            borderColor = FocusPalette.BorderHairline,
-                            onClick = { monthOffset -= 1 },
-                        )
-                        StatusPillBadge(
-                            text = "Next >",
-                            accentColor = FocusPalette.TextSecondary,
-                            containerColor = FocusPalette.ElevatedSurface,
-                            borderColor = FocusPalette.BorderHairline,
-                            onClick = { if (monthOffset < 0) monthOffset += 1 },
-                        )
-                    }
+                    Text(
+                        text = "›",
+                        color = if (monthOffset < 0) FocusPalette.TextSecondary else FocusPalette.TextMuted.copy(alpha = 0.35f),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(enabled = monthOffset < 0) { monthOffset += 1 }
+                            .padding(horizontal = 10.dp, vertical = 2.dp),
+                    )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(14.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     listOf("M", "T", "W", "T", "F", "S", "S").forEach { d ->
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -315,58 +320,116 @@ private fun StreaksTab(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 val totalCells = firstDowMon1 + daysInMonth
                 val weeks = (totalCells + 6) / 7
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (w in 0 until weeks) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             for (dow in 0 until 7) {
                                 val cellIndex = w * 7 + dow
                                 val dayNum = cellIndex - firstDowMon1 + 1
                                 if (dayNum !in 1..daysInMonth) {
-                                    Spacer(modifier = Modifier.weight(1f).height(34.dp))
+                                    Spacer(modifier = Modifier.weight(1f).height(36.dp))
                                 } else {
                                     val epoch = firstDayEpoch + (dayNum - 1)
                                     val status = streak.dayStatuses[epoch] ?: StreakDayStatus.INACTIVE
+                                    val isToday = epoch == uiState.todayEpochDay
                                     val isFuture = epoch > uiState.todayEpochDay
-                                    val hasStamp = uiState.stamps.any { it.epochDay == epoch }
-                                    val (ringColor, bgColor) = when {
-                                        isFuture -> FocusPalette.TextMuted.copy(alpha = 0.4f) to FocusPalette.Canvas
-                                        status == StreakDayStatus.COMPLETED -> FocusPalette.Mint to FocusPalette.MintContainer
-                                        status == StreakDayStatus.FROZEN -> FocusPalette.Cyan to FocusPalette.CyanContainer
-                                        status == StreakDayStatus.REPAIRED -> FocusPalette.Gold to FocusPalette.GoldContainer
-                                        status == StreakDayStatus.OPEN_TODAY -> FocusPalette.Indigo to FocusPalette.IndigoContainer
-                                        status == StreakDayStatus.MISSED -> FocusPalette.Coral to FocusPalette.CoralContainer
-                                        else -> FocusPalette.TextMuted to FocusPalette.ElevatedSurface
+                                    val showRing = !isFuture && !isToday && (
+                                        status == StreakDayStatus.COMPLETED ||
+                                            status == StreakDayStatus.FROZEN ||
+                                            status == StreakDayStatus.REPAIRED
+                                        )
+                                    val ringColor = when (status) {
+                                        StreakDayStatus.COMPLETED -> FocusPalette.Mint
+                                        StreakDayStatus.FROZEN -> FocusPalette.Cyan
+                                        StreakDayStatus.REPAIRED -> FocusPalette.Gold
+                                        else -> androidx.compose.ui.graphics.Color.Transparent
                                     }
+                                    val isMissed = !isFuture && !isToday && status == StreakDayStatus.MISSED
+
                                     Box(
                                         modifier = Modifier
                                             .weight(1f)
-                                            .height(34.dp)
-                                            .padding(horizontal = 2.dp)
-                                            .clip(CircleShape)
-                                            .background(bgColor)
-                                            .border(
-                                                width = if (epoch == uiState.todayEpochDay) 2.dp else 1.dp,
-                                                color = ringColor,
-                                                shape = CircleShape,
-                                            )
+                                            .height(36.dp)
                                             .clickable(enabled = !isFuture) {
                                                 selectedEpochDay = epoch
                                             },
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(
-                                            text = if (hasStamp) "$dayNum•" else "$dayNum",
-                                            color = ringColor,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    when {
+                                                        isToday -> FocusPalette.Mint
+                                                        else -> androidx.compose.ui.graphics.Color.Transparent
+                                                    },
+                                                )
+                                                .then(
+                                                    if (showRing) {
+                                                        Modifier.border(1.3.dp, ringColor, CircleShape)
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text(
+                                                    text = "$dayNum",
+                                                    color = when {
+                                                        isToday -> FocusPalette.SilkAlabasterInk
+                                                        isFuture -> FocusPalette.TextMuted.copy(alpha = 0.45f)
+                                                        showRing -> FocusPalette.TextPrimary
+                                                        else -> FocusPalette.TextMuted
+                                                    },
+                                                    style = MaterialTheme.typography.labelMedium.copy(
+                                                        fontFeatureSettings = "tnum",
+                                                    ),
+                                                )
+                                                if (isMissed) {
+                                                    Spacer(modifier = Modifier.height(1.dp))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(4.dp)
+                                                            .clip(CircleShape)
+                                                            .background(FocusPalette.Coral),
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                androidx.compose.material3.HorizontalDivider(color = FocusPalette.BorderHairline)
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(FocusPalette.Mint),
+                    )
+                    Text(
+                        text = if (streak.currentStreak > 0) {
+                            "Day ${streak.currentStreak} · Focus rhythm intact · Tap any day for details"
+                        } else {
+                            "Complete one focus session today to start your rhythm"
+                        },
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
 
@@ -399,6 +462,92 @@ private fun StreaksTab(
                         }
                     },
                 )
+            }
+        }
+
+        // 3b. V2 Study Stamp Journal Preview Card (1:1 with Stitch 08)
+        item {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Study Stamp Journal · ${uiState.stamps.size}",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = "See all →",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .clickable(onClick = onOpenAllStamps)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                if (uiState.stamps.isEmpty()) {
+                    Text(
+                        text = "Capture a Study Stamp after your next focus session to build your visual proof journal.",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        uiState.stamps.take(2).forEach { stamp ->
+                            val thumbBitmap = remember(stamp.id) {
+                                val f = viewModel.thumbFile(stamp.fileName)
+                                if (f.exists()) BitmapFactory.decodeFile(f.absolutePath)?.asImageBitmap() else null
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(132.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                                    .background(FocusPalette.ElevatedSurface)
+                                    .border(
+                                        1.dp,
+                                        FocusPalette.BorderHairline,
+                                        androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                    )
+                                    .clickable(onClick = onOpenAllStamps),
+                            ) {
+                                if (thumbBitmap != null) {
+                                    Image(
+                                        bitmap = thumbBitmap,
+                                        contentDescription = stamp.caption,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                                StatusPillBadge(
+                                    text = "CERTIFIED",
+                                    accentColor = FocusPalette.Gold,
+                                    containerColor = FocusPalette.Canvas.copy(alpha = 0.78f),
+                                    borderColor = FocusPalette.GoldBorder,
+                                    modifier = Modifier
+                                        .align(Alignment.TopStart)
+                                        .padding(8.dp),
+                                )
+                                StatusPillBadge(
+                                    text = stamp.caption.ifBlank { "Focused" },
+                                    accentColor = FocusPalette.Mint,
+                                    containerColor = FocusPalette.Canvas.copy(alpha = 0.82f),
+                                    borderColor = FocusPalette.MintBorder,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 

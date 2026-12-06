@@ -1,7 +1,14 @@
 package com.focus.app.feature.blocking
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.HelpOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,9 +63,10 @@ fun BlocksHostScreen(
     blockingViewModel: BlockingViewModel = hiltViewModel(),
 ) {
     var subTabIndex by rememberSaveable { mutableIntStateOf(0) }
-    val subTabs = listOf("App Limits", "Shorts & Web", "Study Mode")
+    val subTabs = listOf("App Limits", "Reels & Web", "Study Mode")
     val blockingState by blockingViewModel.uiState.collectAsStateWithLifecycle()
     val activeShieldCount = blockingState.featureMap.values.count { it.isEnabled }
+    var showGuardrailsHelp by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -69,7 +77,7 @@ fun BlocksHostScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -83,13 +91,36 @@ fun BlocksHostScreen(
                     style = MaterialTheme.typography.headlineLarge,
                 )
 
-                StatusPillBadge(
-                    text = "$activeShieldCount active",
-                    accentColor = FocusPalette.Mint,
-                    containerColor = FocusPalette.MintContainer,
-                    borderColor = FocusPalette.MintBorder,
-                    showDot = true,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusPillBadge(
+                        text = "$activeShieldCount active",
+                        accentColor = FocusPalette.Mint,
+                        containerColor = FocusPalette.CardSurface,
+                        borderColor = FocusPalette.BorderHairline,
+                        showDot = true,
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = FocusPalette.CardSurface,
+                        border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .clickable { showGuardrailsHelp = true },
+                    ) {
+                        androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.HelpOutline,
+                                contentDescription = "How Guardrails Work",
+                                tint = FocusPalette.TextSecondary,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                    }
+                }
             }
 
             BentoCard(
@@ -109,7 +140,7 @@ fun BlocksHostScreen(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = "These blocks stay active even when you are not in a focus session.",
+                        text = "Always-on guardrails — active even outside focus sessions.",
                         color = FocusPalette.TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -126,10 +157,36 @@ fun BlocksHostScreen(
         }
 
         when (subTabIndex) {
-            0 -> LimitsScreen(modifier = Modifier.fillMaxSize())
+            0 -> LimitsScreen(
+                blockedWebsiteCount = blockingState.blockedDomains.size,
+                allowedStudyCount = blockingState.allowedKeywords.size + blockingState.allowedWebsites.size,
+                onOpenWebBlocker = { subTabIndex = 1 },
+                onOpenStudyMode = { subTabIndex = 2 },
+                modifier = Modifier.fillMaxSize(),
+            )
             1 -> ShortsAndWebTab(viewModel = blockingViewModel)
             else -> StudyAndStrictTab(viewModel = blockingViewModel)
         }
+    }
+
+    if (showGuardrailsHelp) {
+        AlertDialog(
+            onDismissRequest = { showGuardrailsHelp = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Graduated Friction Guardrails") },
+            text = {
+                Text(
+                    "App Limits pause distracting apps with a 4-second physiological breath before letting you decide. Reels & Web blocks infinite short-form feeds and distracting sites even outside focus sessions.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showGuardrailsHelp = false }) {
+                    Text("Got it", color = FocusPalette.Mint)
+                }
+            },
+        )
     }
 }
 
@@ -153,51 +210,73 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
                     containerColor = FocusPalette.CoralContainer,
                     borderColor = FocusPalette.CoralBorder,
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             }
-            Text(
-                text = "Shorts & Reels Blocker",
-                color = FocusPalette.TextPrimary,
-                style = MaterialTheme.typography.titleLarge,
-            )
-        }
-
-        items(BlockingViewModel.SHORTS_FEATURES, key = { it.first }) { (id, label) ->
-            val fs = state.featureMap[id]
-            val enabled = fs?.isEnabled == true
-            val diff = AppLimitDifficulty.fromRaw(fs?.difficultyLevel)
-
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = label,
+                        text = "Short-Form Loops",
                         color = FocusPalette.TextPrimary,
                         style = MaterialTheme.typography.titleMedium,
                     )
-                    NocturnalSwitch(
-                        checked = enabled,
-                        onCheckedChange = { viewModel.toggleFeature(id, label, it, diff) },
-                        accentColor = if (diff == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold,
+                    val activeShortCount = BlockingViewModel.SHORTS_FEATURES.count { (id, _) ->
+                        state.featureMap[id]?.isEnabled == true
+                    }
+                    StatusPillBadge(
+                        text = "$activeShortCount active",
+                        accentColor = FocusPalette.Gold,
+                        containerColor = FocusPalette.GoldContainer,
+                        borderColor = FocusPalette.GoldBorder,
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppLimitDifficulty.entries.forEach { d ->
-                        val selected = diff == d
-                        StatusPillBadge(
-                            text = if (d == AppLimitDifficulty.NORMAL) "Block 1st" else "Allow 1st",
-                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
-                            containerColor = if (selected) {
-                                if (d == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold
-                            } else {
-                                FocusPalette.ElevatedSurface
-                            },
-                            borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
-                            onClick = { viewModel.setFeatureDifficulty(id, label, d) },
+                Spacer(modifier = Modifier.height(12.dp))
+                BlockingViewModel.SHORTS_FEATURES.forEachIndexed { idx, (id, label) ->
+                    val fs = state.featureMap[id]
+                    val enabled = fs?.isEnabled == true
+                    val diff = AppLimitDifficulty.fromRaw(fs?.difficultyLevel)
+                    if (idx > 0) {
+                        androidx.compose.material3.HorizontalDivider(
+                            color = FocusPalette.BorderHairline,
+                            modifier = Modifier.padding(vertical = 10.dp),
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = "$label · ${if (!enabled) "Off" else if (diff == AppLimitDifficulty.NORMAL) "Block 1st" else "Allow 1st"}",
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                AppLimitDifficulty.entries.forEach { d ->
+                                    val selected = diff == d
+                                    StatusPillBadge(
+                                        text = if (d == AppLimitDifficulty.NORMAL) "Block 1st" else "Allow 1st",
+                                        accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                                        containerColor = if (selected) {
+                                            if (d == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold
+                                        } else {
+                                            FocusPalette.ElevatedSurface
+                                        },
+                                        borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                                        onClick = { viewModel.setFeatureDifficulty(id, label, d) },
+                                    )
+                                }
+                            }
+                        }
+                        NocturnalSwitch(
+                            checked = enabled,
+                            onCheckedChange = { viewModel.toggleFeature(id, label, it, diff) },
+                            accentColor = if (diff == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold,
                         )
                     }
                 }
