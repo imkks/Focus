@@ -26,10 +26,10 @@ val DisplayFontFamily = FontFamily(
 )
 
 val BodyFontFamily = FontFamily(
-    Font(R.font.manrope_regular, FontWeight.Normal),
-    Font(R.font.manrope_regular, FontWeight.Medium),
-    Font(R.font.manrope_bold, FontWeight.SemiBold),
-    Font(R.font.manrope_bold, FontWeight.Bold),
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.instrument_sans_medium, FontWeight.Medium),
+    Font(R.font.instrument_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.instrument_sans_bold, FontWeight.Bold),
 )
 
 val LabelFontFamily = FontFamily(
@@ -149,7 +149,7 @@ fun FocusTheme(
                 @Suppress("DEPRECATION")
                 window.statusBarColor = Color.Transparent.toArgb()
                 @Suppress("DEPRECATION")
-                window.navigationBarColor = FocusPalette.Canvas.toArgb()
+                window.navigationBarColor = FocusPalette.NavBarSurface.toArgb()
                 WindowCompat.getInsetsController(window, view).apply {
                     isAppearanceLightStatusBars = false
                     isAppearanceLightNavigationBars = false

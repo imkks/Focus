@@ -49,6 +49,8 @@ fun FocusHostScreen(
     modifier: Modifier = Modifier,
     initialSubTab: Int = 0,
     autoStartToken: Int = 0,
+    autoStartScheduleId: Long? = null,
+    onConsumedScheduleStart: () -> Unit = {},
     viewModel: FocusViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,8 +66,9 @@ fun FocusHostScreen(
         if (autoStartToken > lastHandledStartToken) {
             lastHandledStartToken = autoStartToken
             if (uiState.activeSession == null) {
-                viewModel.startSession()
+                viewModel.startSession(autoStartScheduleId)
             }
+            onConsumedScheduleStart()
         }
     }
 
@@ -88,7 +91,7 @@ fun FocusHostScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
@@ -115,19 +118,19 @@ fun FocusHostScreen(
                         .clickable { showMusicPicker = true },
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MusicNote,
                             contentDescription = null,
-                            tint = FocusPalette.Mint,
+                            tint = FocusPalette.Indigo,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = selectedTrackName,
-                            color = FocusPalette.TextSecondary,
+                            color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                         )
                     }

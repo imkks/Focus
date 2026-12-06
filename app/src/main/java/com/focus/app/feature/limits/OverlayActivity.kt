@@ -69,8 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.focus.app.ui.components.BentoCard
-import com.focus.app.ui.components.RegaMascotVector
-import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.DesaturatedAppIconTile
 import com.focus.app.ui.components.SilkAlabasterButton
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
@@ -343,7 +342,7 @@ private fun OverlayContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // 1. Calm Frosted Status Pill
+        // 1. Calm Frosted Status Pill (Dusk Periwinkle dot + Warm Alabaster label)
         StatusPillBadge(
             text = when (action) {
                 OverlayAction.SHOW_LE_OVERLAY -> "MINDFUL PAUSE · DAILY LIMIT"
@@ -354,43 +353,19 @@ private fun OverlayContent(
             containerColor = FocusPalette.CardSurface.copy(alpha = 0.85f),
             borderColor = Color.White.copy(alpha = 0.08f),
             showDot = true,
+            dotColor = FocusPalette.Indigo,
         )
 
         Spacer(modifier = Modifier.height(14.dp))
 
         // 2. Desaturated Monochrome App Cue Tile (Extinguishes Pavlovian color-cue craving)
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = FocusPalette.ElevatedSurface,
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-                modifier = Modifier.size(54.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Apps,
-                        contentDescription = shortAppName,
-                        tint = FocusPalette.TextSecondary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
-            Surface(
-                shape = CircleShape,
-                color = FocusPalette.CardSurface,
-                border = BorderStroke(1.dp, FocusPalette.BorderSpecular),
-                modifier = Modifier.size(22.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Rounded.Lock,
-                        contentDescription = null,
-                        tint = FocusPalette.TextSecondary,
-                        modifier = Modifier.size(11.dp),
-                    )
-                }
-            }
-        }
+        DesaturatedAppIconTile(
+            packageName = appId,
+            size = 56.dp,
+            iconSize = 26.dp,
+            cornerRadius = 16.dp,
+            showLockBadge = true,
+        )
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -436,23 +411,35 @@ private fun OverlayContent(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Live Breath Countdown Pill
+        // Live Breath Countdown Pill with Mini Circular Progress Ring (1:1 with Stitch 03)
+        val breathSweep = if (breathReady) 360f else {
+            ((breathTargetSecs - breathRemainingSecs).toFloat() / breathTargetSecs.coerceAtLeast(1).toFloat())
+                .coerceIn(0.15f, 1f) * 360f
+        }
         Surface(
             shape = RoundedCornerShape(999.dp),
             color = FocusPalette.CardSurface,
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(if (breathReady) FocusPalette.Mint else FocusPalette.Cyan),
-                )
+                Canvas(modifier = Modifier.size(14.dp)) {
+                    val strokePx = 1.6.dp.toPx()
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.14f),
+                        style = Stroke(width = strokePx),
+                    )
+                    drawArc(
+                        color = if (breathReady) FocusPalette.Mint else FocusPalette.Indigo,
+                        startAngle = -90f,
+                        sweepAngle = breathSweep,
+                        useCenter = false,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                }
                 Text(
                     text = if (breathReady) "Breath complete" else "${breathRemainingSecs}s",
                     color = FocusPalette.TextSecondary,

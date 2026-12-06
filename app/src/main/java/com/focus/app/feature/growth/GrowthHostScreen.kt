@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +27,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -38,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -54,9 +58,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.core.config.FocusDefaults
@@ -82,6 +88,7 @@ fun GrowthHostScreen(
     modifier: Modifier = Modifier,
     initialTab: Int = 0,
     showHeaderTabs: Boolean = true,
+    onNavigateToStamps: (() -> Unit)? = null,
     viewModel: GrowthViewModel = hiltViewModel(),
     toolsViewModel: ToolsViewModel = hiltViewModel(),
 ) {
@@ -123,7 +130,7 @@ fun GrowthHostScreen(
             0 -> StreaksTab(
                 uiState = uiState,
                 viewModel = viewModel,
-                onOpenAllStamps = { subTab = 1 },
+                onOpenAllStamps = { onNavigateToStamps?.invoke() ?: run { subTab = 1 } },
             )
             1 -> StampsTab(uiState = uiState, viewModel = viewModel)
             2 -> CoachTab(uiState = uiState, viewModel = viewModel)
@@ -146,17 +153,17 @@ private fun StreaksTab(
         modifier = Modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 1. Hero Rhythm Card with frameless V2 Botanical-Ring Emblem
+        // 1. Hero Rhythm Card with frameless V2 Botanical-Ring Emblem (1:1 with Stitch 08)
         item {
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
                 ambientGlowColor = FocusPalette.Gold,
                 ambientGlowAlignment = Alignment.TopStart,
-                contentPadding = PaddingValues(18.dp),
+                contentPadding = PaddingValues(20.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -177,84 +184,88 @@ private fun StreaksTab(
                             Text(
                                 text = "${streak.currentStreak}",
                                 color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontSize = 44.sp,
+                                    lineHeight = 46.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "day focus rhythm · Best ${streak.longestStreak}d",
+                            text = "day focus rhythm  ·  Best ${streak.longestStreak}d",
                             color = FocusPalette.TextSecondary,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     }
 
-                    BotanicalRingEmblem(size = 64.dp)
+                    BotanicalRingEmblem(size = 72.dp)
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                StatusPillBadge(
-                    text = "${streak.freezesLeftThisWeek} of ${FocusDefaults.STREAK_FREEZES_PER_ISO_WEEK} grace freezes · Resets Mon",
-                    accentColor = FocusPalette.Cyan,
-                    containerColor = FocusPalette.CyanContainer,
-                    borderColor = FocusPalette.CyanBorder,
-                    leadingIcon = Icons.Rounded.AcUnit,
-                )
-
-                if (streak.pendingRepair != null) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    StatusPillBadge(
-                        text = "Missed a day? One 30m session repairs your ${streak.pendingRepair.lostStreak}d rhythm →",
-                        accentColor = FocusPalette.Indigo,
-                        containerColor = FocusPalette.IndigoContainer,
-                        borderColor = FocusPalette.IndigoBorder,
-                        leadingIcon = Icons.Rounded.Bolt,
-                    )
-                }
-            }
-        }
-
-        // 2. Daily Study Goal Stepper
-        item {
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = FocusPalette.IndigoFixed.copy(alpha = 0.10f),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, FocusPalette.IndigoFixed.copy(alpha = 0.20f)),
                 ) {
-                    Column {
-                        Text(
-                            text = "Daily Study Goal",
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium,
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AcUnit,
+                            contentDescription = null,
+                            tint = FocusPalette.IndigoFixed,
+                            modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = "${uiState.dailyGoalMinutes} min/day · ${uiState.recentGoals.size} days synced",
-                            color = FocusPalette.TextMuted,
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "${streak.freezesLeftThisWeek} of ${FocusDefaults.STREAK_FREEZES_PER_ISO_WEEK} grace freezes · Resets Mon",
+                            color = FocusPalette.IndigoFixed,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatusPillBadge(
-                            text = "-15m",
-                            accentColor = FocusPalette.TextSecondary,
-                            containerColor = FocusPalette.ElevatedSurface,
-                            borderColor = FocusPalette.BorderHairline,
-                            onClick = { viewModel.adjustDailyGoal(-15) },
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Exact Stitch 08 Compassionate Repair Row (rounded-xl, bg-secondary/10, border-secondary/20)
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = FocusPalette.IndigoSoftContainer,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, FocusPalette.Indigo.copy(alpha = 0.20f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (streak.pendingRepair != null) {
+                                "Missed a day? One 30m session repairs your ${streak.pendingRepair.lostStreak}d rhythm"
+                            } else {
+                                "Missed a day? One 30m session repairs your rhythm"
+                            },
+                            color = FocusPalette.Indigo,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.weight(1f).padding(end = 10.dp),
                         )
-                        StatusPillBadge(
-                            text = "+15m",
-                            accentColor = FocusPalette.Mint,
-                            containerColor = FocusPalette.MintContainer,
-                            borderColor = FocusPalette.MintBorder,
-                            onClick = { viewModel.adjustDailyGoal(15) },
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = FocusPalette.Indigo,
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
             }
         }
 
-        // 3. Monthly Streak Calendar Grid with Day Detail Modal
+        // 2. Monthly Precision Streak Calendar Grid with Day Detail Modal
         item {
             var monthOffset by remember { mutableIntStateOf(0) }
             var selectedEpochDay by remember { mutableStateOf<Long?>(null) }
@@ -508,13 +519,13 @@ private fun StreaksTab(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(132.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                                    .background(FocusPalette.ElevatedSurface)
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(FocusPalette.CardSurface)
                                     .border(
                                         1.dp,
-                                        FocusPalette.BorderHairline,
-                                        androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                        FocusPalette.OutlineVariant.copy(alpha = 0.30f),
+                                        RoundedCornerShape(16.dp),
                                     )
                                     .clickable(onClick = onOpenAllStamps),
                             ) {
@@ -551,7 +562,47 @@ private fun StreaksTab(
             }
         }
 
-        // 4. Dynamic Launcher Icon
+        // 4. Daily Study Goal Stepper (placed cleanly beneath Study Stamp Journal)
+        item {
+            BentoCard(contentPadding = PaddingValues(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column {
+                        Text(
+                            text = "Daily Study Goal",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "${uiState.dailyGoalMinutes} min/day · ${uiState.recentGoals.size} days synced",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "-15m",
+                            accentColor = FocusPalette.TextSecondary,
+                            containerColor = FocusPalette.ElevatedSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            onClick = { viewModel.adjustDailyGoal(-15) },
+                        )
+                        StatusPillBadge(
+                            text = "+15m",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { viewModel.adjustDailyGoal(15) },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 5. Dynamic Launcher Icon
         item {
             BentoCard(contentPadding = PaddingValues(16.dp)) {
                 Text(
@@ -745,7 +796,7 @@ private fun StampsTab(
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         StatusPillBadge(
-                            text = "REGAIN · CERTIFIED",
+                            text = "CERTIFIED",
                             accentColor = FocusPalette.Gold,
                             containerColor = FocusPalette.GoldContainer,
                             borderColor = FocusPalette.GoldBorder,

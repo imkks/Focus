@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -61,12 +63,15 @@ import com.focus.app.ui.theme.FocusPalette
 fun BlocksHostScreen(
     modifier: Modifier = Modifier,
     blockingViewModel: BlockingViewModel = hiltViewModel(),
+    limitsViewModel: com.focus.app.feature.limits.LimitsViewModel = hiltViewModel(),
 ) {
     var subTabIndex by rememberSaveable { mutableIntStateOf(0) }
-    val subTabs = listOf("App Limits", "Reels & Web", "Study Mode")
+    val subTabs = listOf("App Limits", "Dopamine Traps", "Study Mode")
     val blockingState by blockingViewModel.uiState.collectAsStateWithLifecycle()
-    val activeShieldCount = blockingState.featureMap.values.count { it.isEnabled }
+    val limitsState by limitsViewModel.uiState.collectAsStateWithLifecycle()
+    val activeShieldCount = blockingState.featureMap.values.count { it.isEnabled } + limitsState.limits.size
     var showGuardrailsHelp by remember { mutableStateOf(false) }
+    var showShieldStatusDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -77,9 +82,10 @@ fun BlocksHostScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // 1. Exact Stitch 05 Header ("Blocks" | "• 4 active" + "?" circle)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -88,7 +94,7 @@ fun BlocksHostScreen(
                 Text(
                     text = "Blocks",
                     color = FocusPalette.TextPrimary,
-                    style = MaterialTheme.typography.headlineLarge,
+                    style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp, lineHeight = 30.sp),
                 )
 
                 Row(
@@ -96,57 +102,69 @@ fun BlocksHostScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     StatusPillBadge(
-                        text = "$activeShieldCount active",
-                        accentColor = FocusPalette.Mint,
+                        text = if (limitsState.isMonitorRunning) "$activeShieldCount active" else "Shield paused",
+                        accentColor = FocusPalette.TextPrimary,
+                        dotColor = if (limitsState.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
                         containerColor = FocusPalette.CardSurface,
                         borderColor = FocusPalette.BorderHairline,
                         showDot = true,
+                        onClick = { showShieldStatusDialog = true },
                     )
                     Surface(
                         shape = CircleShape,
                         color = FocusPalette.CardSurface,
                         border = BorderStroke(1.dp, FocusPalette.BorderHairline),
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(32.dp)
                             .clip(CircleShape)
                             .clickable { showGuardrailsHelp = true },
                     ) {
                         androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.HelpOutline,
+                                imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
                                 contentDescription = "How Guardrails Work",
                                 tint = FocusPalette.TextSecondary,
-                                modifier = Modifier.size(17.dp),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
                     }
                 }
             }
 
+            // 2. Exact Stitch 05 Always-On Guardrails Banner (rounded-2xl, border-secondary/30, 28dp bg-secondary/10 tile)
             BentoCard(
-                containerColor = FocusPalette.IndigoContainer.copy(alpha = 0.55f),
+                containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.IndigoBorder,
-                cornerRadius = 18.dp,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                cornerRadius = 16.dp,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shield,
-                        contentDescription = null,
-                        tint = FocusPalette.Indigo,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .background(FocusPalette.IndigoSoftContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Shield,
+                            contentDescription = null,
+                            tint = FocusPalette.Indigo,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                     Text(
-                        text = "Always-on guardrails — active even outside focus sessions.",
+                        text = "Always-on guardrails — active even outside focus sessions",
                         color = FocusPalette.TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.labelMedium.copy(lineHeight = 18.sp),
                     )
                 }
             }
 
+            // 3. Exact Stitch 05 3-Tab Segmented Control (App Limits | Dopamine Traps | Study Mode)
             SegmentedPillTabs(
                 options = subTabs,
                 selectedIndex = subTabIndex,
@@ -159,14 +177,77 @@ fun BlocksHostScreen(
         when (subTabIndex) {
             0 -> LimitsScreen(
                 blockedWebsiteCount = blockingState.blockedDomains.size,
+                adultFilterEnabled = blockingState.websiteConfigs["adult"] == true,
                 allowedStudyCount = blockingState.allowedKeywords.size + blockingState.allowedWebsites.size,
+                shortFormFeatures = BlockingViewModel.SHORTS_FEATURES.map { (id, label) ->
+                    val fs = blockingState.featureMap[id]
+                    com.focus.app.feature.limits.ShortFormSummaryItem(
+                        id = id,
+                        label = label,
+                        enabled = fs?.isEnabled == true,
+                        difficulty = AppLimitDifficulty.fromRaw(fs?.difficultyLevel),
+                    )
+                },
+                onToggleShortForm = { id, label, enabled, diff ->
+                    blockingViewModel.toggleFeature(id, label, enabled, diff)
+                },
                 onOpenWebBlocker = { subTabIndex = 1 },
                 onOpenStudyMode = { subTabIndex = 2 },
                 modifier = Modifier.fillMaxSize(),
+                viewModel = limitsViewModel,
             )
             1 -> ShortsAndWebTab(viewModel = blockingViewModel)
             else -> StudyAndStrictTab(viewModel = blockingViewModel)
         }
+    }
+
+    if (showShieldStatusDialog) {
+        AlertDialog(
+            onDismissRequest = { showShieldStatusDialog = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Real-Time Shield Engine") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (limitsState.isMonitorRunning) "Foreground monitor active" else "Foreground monitor paused",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        NocturnalSwitch(
+                            checked = limitsState.isMonitorRunning,
+                            onCheckedChange = { limitsViewModel.toggleMonitorService() },
+                            accentColor = FocusPalette.Mint,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (limitsState.isProxyLauncherActive) "Proxy launcher synced" else "Proxy launcher not active",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = limitsViewModel::openProxyLauncherChooser) {
+                            Text("Configure", color = FocusPalette.Indigo)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showShieldStatusDialog = false }) {
+                    Text("Done", color = FocusPalette.Mint)
+                }
+            },
+        )
     }
 
     if (showGuardrailsHelp) {
@@ -199,7 +280,7 @@ private fun ShortsAndWebTab(viewModel: BlockingViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
@@ -390,7 +471,7 @@ private fun StudyAndStrictTab(viewModel: BlockingViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

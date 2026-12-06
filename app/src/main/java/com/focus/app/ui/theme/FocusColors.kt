@@ -5,55 +5,62 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * Focus — Calm Obsidian Sanctuary (V2 Neuro-UX Top 1% Edition) color palette.
- * 90%+ low-arousal OLED obsidian neutrals paired with 5 restrained semantic accents.
+ * Focus — Calm Obsidian Sanctuary (V2 Neuro-UX · Stitch HTML exact tokens).
+ * Matched 1:1 to Stitch design system `assets/9340734254318554811`.
  */
 object FocusPalette {
-    // True OLED Obsidian Neutrals
-    val Canvas = Color(0xFF090B0E)
-    val NavBarSurface = Color(0xFF0D1016)
-    val CardSurface = Color(0xFF11151B)
-    val CardSurfaceElevated = Color(0xFF171C24)
-    val ElevatedSurface = Color(0xFF171C24)
-    val SurfaceControl = Color(0xFF1F2631)
-    val BorderHairline = Color(0xFF1E2430)
-    val BorderSpecular = Color(0xFF2B3444)
-    val BorderSubtle = Color(0xFF161B24)
+    // True OLED Obsidian Neutrals (exact Stitch Tailwind tokens)
+    val Canvas = Color(0xFF0C0E11)               // surface-container-lowest
+    val NavBarSurface = Color(0xFF0C0E11)        // surface-container-lowest
+    val SurfaceBase = Color(0xFF111317)          // surface / background
+    val CardSurface = Color(0xFF1A1C1F)          // surface-container-low
+    val CardSurfaceElevated = Color(0xFF1E2023)  // surface-container
+    val ElevatedSurface = Color(0xFF1E2023)      // surface-container
+    val SurfaceControl = Color(0xFF282A2D)       // surface-container-high
+    val SurfaceHighest = Color(0xFF333538)       // surface-container-highest
+    val OutlineVariant = Color(0xFF3C4A42)       // outline-variant (sage-charcoal hairline)
+    val BorderHairline = Color(0x403C4A42)       // outline-variant/25
+    val BorderSpecular = Color(0x663C4A42)       // outline-variant/40
+    val BorderSubtle = Color(0x333C4A42)         // outline-variant/20
 
     // Ink & Warm Alabaster Primary CTA
-    val TextPrimary = Color(0xFFF3F5F8)
-    val TextSecondary = Color(0xFF9AA5B4)
-    val TextMuted = Color(0xFF5E6978)
-    val SilkAlabaster = Color(0xFFF3F5F8)
-    val SilkAlabasterInk = Color(0xFF090B0E)
+    val TextPrimary = Color(0xFFE2E2E6)          // on-surface
+    val TextSecondary = Color(0xFFBBCAC0)        // on-surface-variant
+    val TextMuted = Color(0xFF85948B)            // outline
+    val SilkAlabaster = Color(0xFFE2E2E6)        // on-surface / inverse-surface
+    val SilkAlabasterInk = Color(0xFF0C0E11)     // surface-container-lowest
 
     // 1. Sage Verdigris — Deep flow, reclaimed time, active calm shields
-    val Mint = Color(0xFF34D399)
-    val MintBright = Color(0xFF5AF0B3)
-    val MintContainer = Color(0xFF0F261F)
-    val MintBorder = Color(0xFF1E4B3C)
+    val Mint = Color(0xFF34D399)                 // primary-container
+    val MintBright = Color(0xFF5AF0B3)           // primary
+    val MintContainer = Color(0x1F34D399)        // primary-container/12
+    val MintBorder = Color(0x5934D399)           // primary-container/35
 
-    // 2. Dusk Periwinkle — Automated rhythms, strict protections, willpower insights
-    val Indigo = Color(0xFF8B95F6)
-    val IndigoDeep = Color(0xFF161830)
-    val IndigoContainer = Color(0xFF191D33)
-    val IndigoBorder = Color(0xFF333B66)
+    // 2. Soft Periwinkle — Automated rhythms, strict protections, willpower insights
+    val Indigo = Color(0xFFBDC2FF)               // secondary
+    val IndigoFixed = Color(0xFFDFE0FF)          // secondary-fixed
+    val IndigoDeep = Color(0xFF161830)           // aurora top tint
+    val IndigoContainer = Color(0x26353F9B)      // secondary-container/15..35
+    val IndigoSoftContainer = Color(0x1ABDC2FF)  // secondary/10
+    val IndigoBorder = Color(0x4DBDC2FF)         // secondary/30
 
     // 3. Warm Amber — Streaks, effort milestones, certified study stamps
-    val Gold = Color(0xFFEAB354)
-    val GoldContainer = Color(0xFF2B2110)
-    val GoldBorder = Color(0xFF4F3B19)
+    val Gold = Color(0xFFE9B253)                 // tertiary-container
+    val GoldBright = Color(0xFFFFD084)           // tertiary
+    val GoldDim = Color(0xFFF5BD5D)              // tertiary-fixed-dim
+    val GoldContainer = Color(0x26E9B253)        // tertiary-container/15
+    val GoldBorder = Color(0x40FFD084)           // tertiary/25
 
-    // 4. Muted Clay Rose — Non-alarming distracting usage & gentle friction cues
-    val Coral = Color(0xFFE87584)
-    val CoralBright = Color(0xFFF08A98)
-    val CoralContainer = Color(0xFF28171C)
-    val CoralBorder = Color(0xFF4C2831)
+    // 4. Soft Clay Rose — Non-alarming distracting usage & gentle friction cues
+    val Coral = Color(0xFFFFB4AB)                // error
+    val CoralBright = Color(0xFFFFDAD6)          // on-error-container
+    val CoralContainer = Color(0x1AFFB4AB)       // error/10
+    val CoralBorder = Color(0x33FFB4AB)          // error/20
 
     // 5. Mist Ice — Physiological breathing pause, grace freezes, notification digests
-    val Cyan = Color(0xFF67C6F0)
-    val CyanContainer = Color(0xFF12232F)
-    val CyanBorder = Color(0xFF224258)
+    val Cyan = Color(0xFF67C6F0)                 // mist-ice
+    val CyanContainer = Color(0x1A67C6F0)        // mist-ice/10
+    val CyanBorder = Color(0x3867C6F0)           // mist-ice/22
 }
 
 @Immutable

@@ -23,8 +23,8 @@ import javax.inject.Inject
 
 enum class UsageWindowRange(val label: String, val days: Int) {
     TODAY("Today", 1),
-    SEVEN_DAYS("7 Days", 7),
-    THIRTY_DAYS("30 Days", 30),
+    SEVEN_DAYS("7D", 7),
+    THIRTY_DAYS("30D", 30),
 }
 
 data class DailyFocusBar(

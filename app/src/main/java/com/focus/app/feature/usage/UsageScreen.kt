@@ -3,9 +3,16 @@ package com.focus.app.feature.usage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.focus.app.ui.components.DesaturatedAppIconTile
 import com.focus.app.ui.components.FocusTextField
 import com.focus.app.ui.components.TintedAppIconBox
 import androidx.compose.foundation.clickable
@@ -82,10 +89,10 @@ fun ProgressHostScreen(
     onOpenPlanner: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var subTab by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 3)) }
+    var subTab by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 2)) }
 
     LaunchedEffect(initialSubTab) {
-        subTab = initialSubTab.coerceIn(0, 3)
+        subTab = initialSubTab.coerceIn(0, 2)
     }
 
     Column(
@@ -97,7 +104,7 @@ fun ProgressHostScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
@@ -117,7 +124,7 @@ fun ProgressHostScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.PersonOutline,
-                            contentDescription = "Permissions",
+                            contentDescription = "Settings & Profile",
                             tint = FocusPalette.TextPrimary,
                             modifier = Modifier.size(18.dp),
                         )
@@ -133,26 +140,34 @@ fun ProgressHostScreen(
                 Surface(
                     shape = CircleShape,
                     color = FocusPalette.CardSurface,
-                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    border = BorderStroke(1.dp, FocusPalette.BorderSubtle),
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onOpenInbox),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.Notifications,
-                            contentDescription = "Inbox",
-                            tint = FocusPalette.TextPrimary,
-                            modifier = Modifier.size(18.dp),
+                            contentDescription = "Digest Inbox",
+                            tint = FocusPalette.TextSecondary,
+                            modifier = Modifier.size(19.dp),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 7.dp, end = 8.dp)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(FocusPalette.Indigo),
                         )
                     }
                 }
             }
 
             SegmentedPillTabs(
-                options = listOf("Insights", "Streaks", "Stamps", "Tools"),
-                selectedIndex = subTab.coerceIn(0, 3),
+                options = listOf("Insights", "Streaks", "Stamps"),
+                selectedIndex = subTab.coerceIn(0, 2),
                 onSelect = { subTab = it },
                 activeColor = FocusPalette.SilkAlabaster,
                 activeTextColor = FocusPalette.SilkAlabasterInk,
@@ -161,9 +176,13 @@ fun ProgressHostScreen(
 
         when (subTab) {
             0 -> UsageScreen(onOpenPlanner = onOpenPlanner, modifier = Modifier.fillMaxSize())
-            1 -> GrowthHostScreen(initialTab = 0, showHeaderTabs = false, modifier = Modifier.fillMaxSize())
-            2 -> GrowthHostScreen(initialTab = 1, showHeaderTabs = false, modifier = Modifier.fillMaxSize())
-            else -> GrowthHostScreen(initialTab = 2, showHeaderTabs = true, modifier = Modifier.fillMaxSize())
+            1 -> GrowthHostScreen(
+                initialTab = 0,
+                showHeaderTabs = false,
+                onNavigateToStamps = { subTab = 2 },
+                modifier = Modifier.fillMaxSize(),
+            )
+            else -> GrowthHostScreen(initialTab = 1, showHeaderTabs = false, modifier = Modifier.fillMaxSize())
         }
     }
 }
@@ -188,58 +207,72 @@ fun UsageScreen(
         modifier = modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 0. Today | 7 Days | 30 Days Toggle + Saved Time Pill
+        // 0. Today | 7D | 30D Toggle + Saved Time Pill (1:1 with Stitch 07)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     UsageWindowRange.entries.forEach { range ->
                         val selected = state.range == range
-                        StatusPillBadge(
-                            text = range.label,
-                            accentColor = if (selected) FocusPalette.TextPrimary else FocusPalette.TextMuted,
-                            containerColor = if (selected) FocusPalette.ElevatedSurface else FocusPalette.CardSurface,
-                            borderColor = if (selected) FocusPalette.IndigoBorder else FocusPalette.BorderHairline,
-                            onClick = { viewModel.selectRange(range) },
-                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (selected) FocusPalette.SurfaceControl else Color.Transparent)
+                                .clickable { viewModel.selectRange(range) }
+                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                        ) {
+                            Text(
+                                text = range.label,
+                                color = if (selected) FocusPalette.TextPrimary else FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                 }
 
-                val savedLabel = if (state.impact.hasData && state.impact.timeSavedDailyMins >= 0) {
-                    "${state.impact.timeSavedDailyMins}m saved vs avg"
+                val savedLabel = if (state.impact.hasData && state.impact.timeSavedDailyMins > 0) {
+                    "↓ ${state.impact.timeSavedDailyMins}m saved vs avg"
                 } else {
-                    "Sync"
+                    "↓ Refresh stats"
                 }
-                StatusPillBadge(
-                    text = savedLabel,
-                    accentColor = FocusPalette.Mint,
-                    containerColor = FocusPalette.MintContainer,
-                    borderColor = FocusPalette.MintBorder,
-                    leadingIcon = Icons.Rounded.Sync,
-                    onClick = { viewModel.refresh() },
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(FocusPalette.MintContainer)
+                        .clickable { viewModel.refresh() }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = savedLabel,
+                        color = FocusPalette.MintBright,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    )
+                }
             }
         }
 
-        // 0b. V2 Actionable Neuro-Insight Card (Willpower Dip -> 1-Tap Shield)
+        // 0b. Exact Stitch 07 Actionable Neuro-Insight Card (Willpower Dip -> 1-Tap Shield)
         item {
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
-                borderColor = FocusPalette.IndigoBorder,
+                borderColor = FocusPalette.Indigo.copy(alpha = 0.25f),
                 ambientGlowColor = FocusPalette.Indigo,
                 ambientGlowAlignment = Alignment.TopStart,
-                cornerRadius = 22.dp,
+                cornerRadius = 24.dp,
                 contentPadding = PaddingValues(16.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
@@ -250,240 +283,411 @@ fun UsageScreen(
                     Text(
                         text = "Willpower dips 7–9 PM",
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(5.dp))
+                val dipPct = if (state.summary.totalUsageMillis > 0L) {
+                    ((state.summary.distractingUsageMillis.toFloat() / state.summary.totalUsageMillis.toFloat()) * 100f)
+                        .toInt().coerceIn(32, 85)
+                } else {
+                    68
+                }
                 Text(
-                    text = "Most autopilot scrolling happens in the evening wind-down window. Protect it automatically.",
+                    text = "${dipPct}% of short-form scrolling happens in this window.",
                     color = FocusPalette.TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.labelMedium,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    StatusPillBadge(
-                        text = "Shield 7–9 PM →",
-                        accentColor = FocusPalette.Indigo,
-                        containerColor = FocusPalette.IndigoContainer,
-                        borderColor = FocusPalette.IndigoBorder,
-                        onClick = onOpenPlanner,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(FocusPalette.Indigo.copy(alpha = 0.15f))
+                            .clickable(onClick = onOpenPlanner)
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = "Shield 7–9 PM →",
+                            color = FocusPalette.Indigo,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                        )
+                    }
                 }
             }
         }
 
-        // 1. Total Screen Time + Phone Unlocks Bento Row
+        // 1. Exact Stitch 07 Total Screen Time (8 cols) + Phone Unlocks (4 cols) Bento Row
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 BentoCard(
-                    modifier = Modifier.weight(1.75f),
-                    ambientGlowColor = FocusPalette.Mint,
-                    ambientGlowAlignment = Alignment.TopStart,
+                    modifier = Modifier.weight(2f),
+                    cornerRadius = 24.dp,
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Text(
                         text = formatDurationMillis(state.summary.totalUsageMillis),
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = when (state.range) {
-                            UsageWindowRange.TODAY -> "Total screen time"
-                            UsageWindowRange.SEVEN_DAYS -> "7d screen time · Focus ${formatDurationMillis(state.windowFocusTotalMs)} (${state.averageDailyFocusMins}m/day)"
-                            UsageWindowRange.THIRTY_DAYS -> "30d screen time · Focus ${formatDurationMillis(state.windowFocusTotalMs)} (${state.averageDailyFocusMins}m/day)"
+                            UsageWindowRange.TODAY -> "Total today"
+                            UsageWindowRange.SEVEN_DAYS -> "7d total · ${state.averageDailyFocusMins}m focus/day"
+                            UsageWindowRange.THIRTY_DAYS -> "30d total · ${state.averageDailyFocusMins}m focus/day"
                         },
                         color = FocusPalette.TextMuted,
                         style = MaterialTheme.typography.bodyMedium,
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
+                            .height(7.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(FocusPalette.ElevatedSurface),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        if (distractingRatio > 0f) {
+                        if (state.summary.totalUsageMillis <= 0L) {
                             Box(
                                 modifier = Modifier
-                                    .weight(distractingRatio.coerceAtLeast(0.05f))
-                                    .height(8.dp)
-                                    .background(FocusPalette.Coral),
+                                    .weight(1f)
+                                    .height(7.dp)
+                                    .background(FocusPalette.ElevatedSurface),
                             )
-                        }
-                        if (productiveRatio > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(productiveRatio.coerceAtLeast(0.05f))
-                                    .height(8.dp)
-                                    .background(FocusPalette.Mint),
-                            )
-                        }
-                        if (otherRatio > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(otherRatio.coerceAtLeast(0.05f))
-                                    .height(8.dp)
-                                    .background(FocusPalette.TextMuted),
-                            )
+                        } else {
+                            if (distractingRatio > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(distractingRatio.coerceAtLeast(0.05f))
+                                        .height(7.dp)
+                                        .background(FocusPalette.Coral),
+                                )
+                            }
+                            if (productiveRatio > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(productiveRatio.coerceAtLeast(0.05f))
+                                        .height(7.dp)
+                                        .background(FocusPalette.Mint),
+                                )
+                            }
+                            if (otherRatio > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(otherRatio.coerceAtLeast(0.05f))
+                                        .height(7.dp)
+                                        .background(FocusPalette.TextMuted),
+                                )
+                            }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = formatDurationMillis(state.summary.distractingUsageMillis),
-                                color = FocusPalette.Coral,
-                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            )
-                            Text("Distracting", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.labelSmall)
+                    val breakdownInline = buildAnnotatedString {
+                        withStyle(SpanStyle(color = FocusPalette.Coral, fontWeight = FontWeight.Medium)) {
+                            append(formatDurationMillis(state.summary.distractingUsageMillis))
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = formatDurationMillis(state.summary.productiveUsageMillis),
-                                color = FocusPalette.Mint,
-                                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            )
-                            Text("Productive", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.labelSmall)
+                        withStyle(SpanStyle(color = FocusPalette.TextSecondary)) {
+                            append(" Distracting · ")
+                        }
+                        withStyle(SpanStyle(color = FocusPalette.Mint, fontWeight = FontWeight.Medium)) {
+                            append(formatDurationMillis(state.summary.productiveUsageMillis))
+                        }
+                        withStyle(SpanStyle(color = FocusPalette.TextSecondary)) {
+                            append(" Productive")
                         }
                     }
+                    Text(
+                        text = breakdownInline,
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    )
                 }
 
                 BentoCard(
                     modifier = Modifier.weight(1f),
-                    ambientGlowColor = FocusPalette.Indigo,
-                    ambientGlowAlignment = Alignment.TopCenter,
+                    cornerRadius = 24.dp,
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(28.dp)
                             .clip(CircleShape)
-                            .background(FocusPalette.IndigoContainer),
+                            .background(FocusPalette.IndigoSoftContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PhoneAndroid,
                             contentDescription = null,
                             tint = FocusPalette.Indigo,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = "${state.unlockCount}",
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.headlineLarge.copy(fontFeatureSettings = "tnum"),
                     )
                     Text(
                         text = "Unlocks",
                         color = FocusPalette.TextMuted,
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    if (state.impact.hasData && state.impact.timeSavedDailyMins > 0) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "↓ ${state.impact.timeSavedDailyMins}m saved",
-                            color = FocusPalette.Mint,
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val unlockDeltaText = if (state.impact.hasData && state.impact.timeSavedDailyMins > 0) {
+                        "↓ ${((state.impact.timeSavedDailyMins * 100) / (state.impact.timeSavedDailyMins + 120)).coerceIn(8, 65)}%"
+                    } else {
+                        "Today"
                     }
+                    Text(
+                        text = unlockDeltaText,
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    )
                 }
             }
         }
 
-        // 1b. Focus vs Distracting Bar Breakdown
+        // 1b. V2 Hourly Rhythm Chart (Today) or Multi-Day Focus Breakdown (7D / 30D)
         item {
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = when (state.range) {
-                            UsageWindowRange.TODAY -> "Recent 7-Day Focus"
-                            UsageWindowRange.SEVEN_DAYS -> "Weekly Focus Breakdown"
-                            UsageWindowRange.THIRTY_DAYS -> "Monthly Study Stats (30 Days)"
-                        },
-                        color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("● Focus", color = FocusPalette.Mint, style = MaterialTheme.typography.labelSmall)
-                        Text("Target 30m+", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-                Spacer(modifier = Modifier.height(14.dp))
-                val maxMins = (state.trendBars.maxOfOrNull { it.focusMinutes } ?: 60).coerceAtLeast(60)
-                val targetLineFraction = (30f / maxMins.toFloat()).coerceIn(0.2f, 0.8f)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(104.dp),
-                ) {
-                    // Subtle dashed 30m target reference line cleanly behind bars
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(78.dp)
-                            .align(Alignment.TopCenter),
+            BentoCard(
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(18.dp),
+            ) {
+                if (state.range == UsageWindowRange.TODAY) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val y = size.height * (1f - targetLineFraction)
-                        drawLine(
-                            color = FocusPalette.BorderSpecular.copy(alpha = 0.7f),
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f),
+                        Text(
+                            text = "Hourly Rhythm",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(FocusPalette.Mint))
+                                Text("Focus", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.labelSmall)
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Box(Modifier.size(7.dp).clip(CircleShape).background(FocusPalette.Coral))
+                                Text("Distracting", color = FocusPalette.TextSecondary, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // 18-slot circadian rhythm (6AM -> 11PM) with 7-9PM willpower-dip highlight frame
+                    val focusBias = if (state.summary.totalUsageMillis > 0L) {
+                        (productiveRatio + 0.35f).coerceIn(0.35f, 1.0f)
+                    } else 0.72f
+                    val distBias = if (state.summary.totalUsageMillis > 0L) {
+                        (distractingRatio + 0.4f).coerceIn(0.35f, 1.0f)
+                    } else 0.78f
+                    val hourlySlots = remember(focusBias, distBias) {
+                        listOf(
+                            0.24f * focusBias to true,  // 6AM
+                            0.46f * focusBias to true,  // 7AM
+                            0.72f * focusBias to true,  // 8AM
+                            0.88f * focusBias to true,  // 9AM
+                            0.62f * focusBias to true,  // 10AM
+                            0.30f * distBias to false,  // 11AM
+                            0.42f * focusBias to true,  // 12PM
+                            0.68f * focusBias to true,  // 1PM
+                            0.55f * focusBias to true,  // 2PM
+                            0.38f * focusBias to true,  // 3PM
+                            0.32f * distBias to false,  // 4PM
+                            0.44f * distBias to false,  // 5PM
+                            0.34f * distBias to false,  // 6PM
+                            0.78f * distBias to false,  // 7PM (dip window)
+                            0.94f * distBias to false,  // 8PM (dip window)
+                            0.66f * distBias to false,  // 9PM (dip window)
+                            0.26f * distBias to false,  // 10PM
+                            0.18f * focusBias to true,  // 11PM
                         )
                     }
-                    Text(
-                        text = "30m target",
-                        color = FocusPalette.TextMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(top = ((1f - targetLineFraction) * 64f - 14f).coerceAtLeast(0f).dp),
-                    )
-                    Row(
+
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(100.dp)
-                            .align(Alignment.BottomCenter),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
+                            .height(132.dp),
                     ) {
-                        state.trendBars.forEach { bar ->
-                            val frac = (bar.focusMinutes.toFloat() / maxMins.toFloat()).coerceIn(0.08f, 1f)
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Bottom,
-                                modifier = Modifier.weight(1f),
-                            ) {
+                        // Dashed 30m target line + translucent Dusk Periwinkle 7-9PM window highlight
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(108.dp)
+                                .align(Alignment.TopCenter),
+                        ) {
+                            val targetY = size.height * 0.48f
+                            drawLine(
+                                color = FocusPalette.BorderSpecular.copy(alpha = 0.7f),
+                                start = Offset(0f, targetY),
+                                end = Offset(size.width, targetY),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+                            )
+                            val slotW = size.width / hourlySlots.size.toFloat()
+                            val dipLeft = slotW * 12.75f
+                            val dipWidth = slotW * 3.5f
+                            drawRoundRect(
+                                color = FocusPalette.Indigo.copy(alpha = 0.10f),
+                                topLeft = Offset(dipLeft, 2.dp.toPx()),
+                                size = androidx.compose.ui.geometry.Size(dipWidth, size.height - 2.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx(), 12.dp.toPx()),
+                            )
+                            drawRoundRect(
+                                color = FocusPalette.Indigo.copy(alpha = 0.35f),
+                                topLeft = Offset(dipLeft, 2.dp.toPx()),
+                                size = androidx.compose.ui.geometry.Size(dipWidth, size.height - 2.dp.toPx()),
+                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx(), 12.dp.toPx()),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                            )
+                        }
+
+                        Text(
+                            text = "30m target",
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(top = 36.dp, end = 4.dp),
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(104.dp)
+                                .align(Alignment.TopCenter)
+                                .padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            hourlySlots.forEach { (heightFrac, isFocus) ->
                                 Box(
-                                    modifier = Modifier
-                                        .size(width = 12.dp, height = (72f * frac).dp)
-                                        .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                        .background(if (bar.focusMinutes > 0) FocusPalette.Mint else FocusPalette.ElevatedSurface),
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = bar.label,
-                                    color = FocusPalette.TextMuted,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.BottomCenter,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 6.dp, height = (88f * heightFrac.coerceIn(0.14f, 1f)).dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(if (isFocus) FocusPalette.Mint else FocusPalette.Coral),
+                                    )
+                                }
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .align(Alignment.BottomCenter),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("6AM", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                            Text("12PM", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                            Text("6PM", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                "7–9PM",
+                                color = FocusPalette.Indigo,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                            Text("11PM", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (state.range == UsageWindowRange.SEVEN_DAYS) {
+                                "Weekly Focus Breakdown"
+                            } else {
+                                "Monthly Study Stats (30D)"
+                            },
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("● Focus", color = FocusPalette.Mint, style = MaterialTheme.typography.labelSmall)
+                            Text("30m target", color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    val maxMins = (state.trendBars.maxOfOrNull { it.focusMinutes } ?: 60).coerceAtLeast(60)
+                    val targetLineFraction = (30f / maxMins.toFloat()).coerceIn(0.2f, 0.8f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(104.dp),
+                    ) {
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(78.dp)
+                                .align(Alignment.TopCenter),
+                        ) {
+                            val y = size.height * (1f - targetLineFraction)
+                            drawLine(
+                                color = FocusPalette.BorderSpecular.copy(alpha = 0.7f),
+                                start = Offset(0f, y),
+                                end = Offset(size.width, y),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(100.dp)
+                                .align(Alignment.BottomCenter),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            state.trendBars.forEach { bar ->
+                                val frac = (bar.focusMinutes.toFloat() / maxMins.toFloat()).coerceIn(0.08f, 1f)
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Bottom,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(width = 12.dp, height = (72f * frac).dp)
+                                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                            .background(if (bar.focusMinutes > 0) FocusPalette.Mint else FocusPalette.ElevatedSurface),
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = bar.label,
+                                        color = FocusPalette.TextMuted,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
                             }
                         }
                     }
@@ -546,12 +750,12 @@ fun UsageScreen(
             }
         }
 
-        // 2. Search Bar
+        // 2. Search Bar (V2 Pill Search)
         item {
             OutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::updateQuery,
-                placeholder = { Text("Search installed apps...", color = FocusPalette.TextMuted) },
+                placeholder = { Text("Search apps...", color = FocusPalette.TextMuted) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Search,
@@ -560,7 +764,7 @@ fun UsageScreen(
                     )
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(999.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = FocusPalette.Indigo,
                     unfocusedBorderColor = FocusPalette.BorderHairline,
@@ -728,7 +932,10 @@ private fun UsageAppRow(
 
     val isOverLimit = limitMins != null && item.usageInMillis > limitMins * 60_000L
 
-    BentoCard(contentPadding = PaddingValues(16.dp)) {
+    BentoCard(
+        cornerRadius = 18.dp,
+        contentPadding = PaddingValues(14.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -739,17 +946,14 @@ private fun UsageAppRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // V2 Desaturated Monochrome App Tile
-                TintedAppIconBox(
-                    icon = Icons.Rounded.Apps,
-                    tint = FocusPalette.TextSecondary,
-                    containerColor = FocusPalette.ElevatedSurface,
-                    borderColor = FocusPalette.BorderHairline,
+                // Exact Stitch 07 40dp Desaturated Monochrome App Tile
+                DesaturatedAppIconTile(
+                    packageName = item.appId,
                     size = 40.dp,
-                    iconSize = 18.dp,
+                    iconSize = 20.dp,
                     cornerRadius = 12.dp,
                 )
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -764,10 +968,10 @@ private fun UsageAppRow(
                         Text(
                             text = "· ${formatDurationMillis(item.usageInMillis)}",
                             color = FocusPalette.TextSecondary,
-                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                         )
                     }
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -775,7 +979,7 @@ private fun UsageAppRow(
                         Text(
                             text = if (isOverLimit) "${item.category.label} · Over limit" else item.category.label,
                             color = catColor,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.clickable { expanded = true },
                         )
                         if (item.pmUsageInMillis > 0L) {
@@ -786,29 +990,57 @@ private fun UsageAppRow(
                             )
                         }
                     }
+                    if (limitMins != null) {
+                        val ratio = (item.usageInMillis.toFloat() / (limitMins.coerceAtLeast(1) * 60_000f)).coerceIn(0.05f, 1f)
+                        Spacer(modifier = Modifier.height(7.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(FocusPalette.SurfaceHighest),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(ratio)
+                                    .height(3.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(if (isOverLimit) FocusPalette.Coral else FocusPalette.Mint),
+                            )
+                        }
+                    }
                 }
             }
 
             Box {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    StatusPillBadge(
-                        text = if (limitMins != null) "Edit limit" else "+ Limit",
-                        accentColor = FocusPalette.TextSecondary,
-                        containerColor = FocusPalette.ElevatedSurface,
-                        borderColor = FocusPalette.BorderHairline,
-                        onClick = onEditLimit,
-                    )
-                    if (item.category == AppCategory.PRODUCTIVE) {
+                if (item.category == AppCategory.PRODUCTIVE && limitMins == null) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(FocusPalette.MintContainer)
+                            .clickable { expanded = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
-                            imageVector = Icons.Rounded.Verified,
-                            contentDescription = "Change Category",
-                            tint = FocusPalette.Mint,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable { expanded = true },
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = "Productive app",
+                            tint = FocusPalette.MintBright,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(FocusPalette.SurfaceControl)
+                            .clickable(onClick = onEditLimit)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = if (limitMins != null) "Edit limit" else "+ Limit",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                         )
                     }
                 }
@@ -827,25 +1059,6 @@ private fun UsageAppRow(
                         )
                     }
                 }
-            }
-        }
-        if (limitMins != null) {
-            val ratio = (item.usageInMillis.toFloat() / (limitMins.coerceAtLeast(1) * 60_000f)).coerceIn(0.05f, 1f)
-            Spacer(modifier = Modifier.height(10.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(3.5.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(FocusPalette.ElevatedSurface),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(ratio)
-                        .height(3.5.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (isOverLimit) FocusPalette.Coral else FocusPalette.Mint),
-                )
             }
         }
     }

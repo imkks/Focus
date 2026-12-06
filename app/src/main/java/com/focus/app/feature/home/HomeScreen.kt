@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,6 +77,8 @@ fun HomeScreen(
     onOpenUsage: () -> Unit,
     onOpenInbox: () -> Unit = {},
     onStartFocus: () -> Unit = {},
+    onStartSchedule: (Long) -> Unit = {},
+    onOpenPlanner: () -> Unit = {},
     onOpenStreaks: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -211,14 +214,14 @@ fun HomeScreen(
                                     .offset(x = 3.dp, y = (-3).dp)
                                     .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
                                     .clip(CircleShape)
-                                    .background(FocusPalette.Cyan)
+                                    .background(FocusPalette.IndigoFixed)
                                     .border(1.5.dp, FocusPalette.Canvas, CircleShape)
                                     .padding(horizontal = 4.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = if (state.batchedNotificationCount > 99) "99+" else "${state.batchedNotificationCount}",
-                                    color = FocusPalette.SilkAlabasterInk,
+                                    color = Color(0xFF000766),
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
@@ -251,9 +254,9 @@ fun HomeScreen(
                 }
                 val reclaimedCaption = when {
                     state.impact.hasData && state.impact.timeSavedDailyMins > 0 ->
-                        "+${state.impact.timeSavedDailyMins}m reclaimed today"
+                        "+${formatDurationMillis(state.impact.timeSavedDailyMins * 60_000L)} reclaimed today"
                     focusedMinutes > 0L ->
-                        "+${formatDurationMillis(state.todayNetFocusMs)} deep work banked"
+                        "+${formatDurationMillis(state.todayNetFocusMs)} reclaimed today"
                     else ->
                         "Ready for deep flow"
                 }
@@ -337,12 +340,15 @@ fun HomeScreen(
 
         // 3. Next Automated Rhythm Card (Dusk Periwinkle)
         item {
+            val nextSchedule = state.upcomingSchedule
             BentoCard(
                 containerColor = FocusPalette.CardSurface,
                 borderColor = FocusPalette.BorderHairline,
                 cornerRadius = 22.dp,
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp),
-                onClick = onStartFocus,
+                onClick = {
+                    if (nextSchedule != null) onStartSchedule(nextSchedule.id) else onOpenPlanner()
+                },
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -364,16 +370,21 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(5.dp))
                         Text(
-                            text = state.upcomingSchedule?.name ?: "No rhythm scheduled",
+                            text = nextSchedule?.name ?: "No rhythm scheduled",
                             color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(modifier = Modifier.height(2.dp))
+                        val shieldSuffix = if (state.shieldedAppCount > 0) {
+                            "Auto-shields ${state.shieldedAppCount} apps"
+                        } else {
+                            "Auto-shields apps"
+                        }
                         Text(
-                            text = state.upcomingSchedule?.let {
-                                "${viewModel.formatScheduleWindow(it)} · Auto-shields"
+                            text = nextSchedule?.let {
+                                "${viewModel.formatScheduleWindow(it)} · $shieldSuffix"
                             } ?: "Set an automatic deep work window",
                             color = FocusPalette.TextSecondary,
                             style = MaterialTheme.typography.bodyMedium,
@@ -382,13 +393,21 @@ fun HomeScreen(
                         )
                     }
 
-                    StatusPillBadge(
-                        text = "Start",
-                        accentColor = FocusPalette.Indigo,
-                        containerColor = FocusPalette.IndigoContainer,
-                        borderColor = FocusPalette.IndigoBorder,
-                        onClick = onStartFocus,
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = FocusPalette.IndigoContainer,
+                        border = BorderStroke(1.dp, FocusPalette.Indigo.copy(alpha = 0.22f)),
+                        modifier = Modifier.bouncyClickable(pressedScale = 0.95f) {
+                            if (nextSchedule != null) onStartSchedule(nextSchedule.id) else onOpenPlanner()
+                        },
+                    ) {
+                        Text(
+                            text = if (nextSchedule != null) "Start" else "Set up",
+                            color = FocusPalette.Indigo,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
                 }
             }
         }
@@ -412,12 +431,21 @@ fun HomeScreen(
                         color = FocusPalette.TextPrimary,
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
                     )
-                    StatusPillBadge(
-                        text = "Focus Score ${state.focusScore}",
-                        accentColor = FocusPalette.Mint,
-                        containerColor = FocusPalette.MintContainer,
-                        borderColor = FocusPalette.MintBorder,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(FocusPalette.MintContainer)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = "Focus Score ${state.focusScore}",
+                            color = FocusPalette.MintBright,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -599,18 +627,23 @@ private fun SwissPrecisionFocusRing(
                 style = Stroke(width = strokePx),
             )
 
-            // Active luminous Sage arc
-            drawArc(
-                brush = Brush.sweepGradient(
-                    colors = listOf(FocusPalette.Mint, FocusPalette.MintBright, FocusPalette.Mint),
-                ),
-                startAngle = -90f,
-                sweepAngle = 360f * animatedProgress,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round),
-            )
+            // Active luminous Sage arc (rotated so sweep gradient aligns seamlessly at 12 o'clock)
+            rotate(degrees = -90f, pivot = center) {
+                drawArc(
+                    brush = Brush.sweepGradient(
+                        0.0f to FocusPalette.MintBright,
+                        0.5f to FocusPalette.Mint,
+                        1.0f to FocusPalette.MintBright,
+                        center = center,
+                    ),
+                    startAngle = 0f,
+                    sweepAngle = 360f * animatedProgress,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+            }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

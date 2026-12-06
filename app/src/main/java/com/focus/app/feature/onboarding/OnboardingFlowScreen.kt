@@ -62,8 +62,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -174,13 +178,13 @@ fun OnboardingFlowScreen(
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        // Top Progress Header
+        // Top Progress Header (1:1 with Stitch 10)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (step > 0) {
                 Icon(
@@ -196,18 +200,18 @@ fun OnboardingFlowScreen(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(6.dp)
+                    .height(4.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(FocusPalette.ElevatedSurface),
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(animatedProgress)
-                        .height(6.dp)
+                        .height(4.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(
                             Brush.horizontalGradient(
-                                colors = listOf(FocusPalette.Mint, FocusPalette.Cyan),
+                                colors = listOf(FocusPalette.Mint, FocusPalette.Indigo),
                             ),
                         ),
                 )
@@ -215,7 +219,7 @@ fun OnboardingFlowScreen(
 
             Text(
                 text = "Skip",
-                color = FocusPalette.TextMuted,
+                color = FocusPalette.TextSecondary,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -227,7 +231,7 @@ fun OnboardingFlowScreen(
         // Step Body
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             when (step) {
@@ -565,26 +569,135 @@ fun OnboardingFlowScreen(
                     }
                 }
 
-                // STEP 4: Study Goal & Commitments
+                // STEP 4: V2 Identity-First Reclaimed-Time Commitment (1:1 with Stitch 10)
                 4 -> {
+                    val reclaimedDays = selectedGoalHours * 6 + 2
+                    val examLabel = toolsState.selectedExamStory?.exam?.name ?: "IIT JEE"
                     item {
                         Text(
                             text = "YOUR TIME BACK",
                             color = FocusPalette.Mint,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Reclaim ${selectedGoalHours * 6 + 2} full days every year.",
+                            text = "Reclaim $reclaimedDays full days every year.",
                             color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.headlineLarge,
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Replacing daily autopilot with intentional focus transforms your baseline.",
+                            text = "Replacing 2.5 hrs of daily autopilot with intentional focus transforms your baseline.",
                             color = FocusPalette.TextSecondary,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge,
                         )
+                    }
+                    item {
+                        BentoCard(
+                            containerColor = FocusPalette.CardSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            ambientGlowColor = FocusPalette.Mint,
+                            ambientGlowAlignment = Alignment.TopEnd,
+                            contentPadding = PaddingValues(18.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                BentoCard(
+                                    modifier = Modifier.weight(1f),
+                                    containerColor = FocusPalette.CoralContainer.copy(alpha = 0.55f),
+                                    borderColor = FocusPalette.CoralBorder,
+                                    cornerRadius = 18.dp,
+                                    contentPadding = PaddingValues(14.dp),
+                                ) {
+                                    Text(
+                                        text = "Today · Autopilot",
+                                        color = FocusPalette.Coral,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "5h 40m",
+                                        color = FocusPalette.TextPrimary,
+                                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Box(Modifier.weight(1.2f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.Coral))
+                                        Box(Modifier.weight(0.6f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.ElevatedSurface))
+                                        Box(Modifier.weight(1.4f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.Coral))
+                                        Box(Modifier.weight(0.5f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.ElevatedSurface))
+                                        Box(Modifier.weight(0.9f).height(5.dp).clip(RoundedCornerShape(999.dp)).background(FocusPalette.Coral))
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "Fragmented attention",
+                                        color = FocusPalette.TextSecondary,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = FocusPalette.TextMuted,
+                                    modifier = Modifier.size(16.dp),
+                                )
+
+                                BentoCard(
+                                    modifier = Modifier.weight(1f),
+                                    containerColor = FocusPalette.MintContainer.copy(alpha = 0.55f),
+                                    borderColor = FocusPalette.MintBorder,
+                                    cornerRadius = 18.dp,
+                                    contentPadding = PaddingValues(14.dp),
+                                ) {
+                                    Text(
+                                        text = "With Focus",
+                                        color = FocusPalette.Mint,
+                                        style = MaterialTheme.typography.labelMedium,
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "3h 10m",
+                                        color = FocusPalette.TextPrimary,
+                                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(5.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(FocusPalette.Mint),
+                                    )
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        text = "Deep flow daily",
+                                        color = FocusPalette.Mint,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(14.dp))
+                            androidx.compose.material3.HorizontalDivider(color = FocusPalette.BorderHairline)
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            Text(
+                                text = "+$reclaimedDays extra days / year for $examLabel & Deep Work",
+                                color = FocusPalette.Gold,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                        }
                     }
                     item {
                         Text(
@@ -618,7 +731,7 @@ fun OnboardingFlowScreen(
                                         Text(
                                             text = "${hours}h",
                                             color = if (selected) FocusPalette.TextPrimary else FocusPalette.TextSecondary,
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                         )
                                     }
                                 }
@@ -627,16 +740,32 @@ fun OnboardingFlowScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         BentoCard(
                             containerColor = FocusPalette.CardSurface,
-                            borderColor = FocusPalette.BorderHairline,
-                            cornerRadius = 18.dp,
-                            contentPadding = PaddingValues(16.dp),
+                            borderColor = FocusPalette.BorderSubtle,
+                            cornerRadius = 20.dp,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                         ) {
+                            val identityQuote = buildAnnotatedString {
+                                append("\"I am someone who protects ")
+                                withStyle(
+                                    SpanStyle(
+                                        color = FocusPalette.TextPrimary,
+                                        fontWeight = FontWeight.Medium,
+                                        fontStyle = FontStyle.Normal,
+                                    ),
+                                ) {
+                                    append("$selectedGoalHours")
+                                }
+                                append(" hours of distraction-free focus every day.\"")
+                            }
                             Text(
-                                text = "\"I am someone who protects $selectedGoalHours hours of distraction-free focus every day.\"",
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.bodyLarge.copy(
+                                text = identityQuote,
+                                color = FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.bodyMedium.copy(
                                     fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                                    fontFeatureSettings = "tnum",
                                 ),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
@@ -858,16 +987,21 @@ fun OnboardingFlowScreen(
             }
         }
 
-        // Sticky Bottom CTA
-        Box(
+        // Sticky Bottom CTA (1:1 with Stitch 10)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(FocusPalette.Canvas)
-                .padding(horizontal = 18.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             SilkAlabasterButton(
-                text = if (step < totalSteps - 1) "Continue" else "Enter Focus Studio",
-                leadingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
+                text = when (step) {
+                    4 -> "Lock In My Commitment"
+                    totalSteps - 1 -> "Enter Focus Studio"
+                    else -> "Continue"
+                },
+                trailingIcon = Icons.AutoMirrored.Rounded.ArrowForward,
                 onClick = {
                     if (step < totalSteps - 1) {
                         step += 1
@@ -875,6 +1009,16 @@ fun OnboardingFlowScreen(
                         finishOnboarding()
                     }
                 },
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = if (step == 4) {
+                    "100% offline on-device · Shield setup next"
+                } else {
+                    "100% offline on-device · Zero ads or tracking"
+                },
+                color = FocusPalette.TextMuted,
+                style = MaterialTheme.typography.labelSmall,
             )
         }
     }

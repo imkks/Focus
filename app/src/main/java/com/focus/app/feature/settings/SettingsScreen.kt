@@ -53,11 +53,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focus.app.core.focus.FocusThemeCatalog
 import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.feature.tools.BackupRestoreSection
+import com.focus.app.feature.tools.OnboardingExamSection
 import com.focus.app.feature.tools.ToolsViewModel
 import com.focus.app.ui.components.BentoCard
+import com.focus.app.ui.components.BotanicalRingEmblem
 import com.focus.app.ui.components.NocturnalSwitch
-import com.focus.app.ui.components.RegaMascotVector
-import com.focus.app.ui.components.RegaMood
 import com.focus.app.ui.components.SilkAlabasterButton
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
@@ -88,6 +88,7 @@ fun SettingsScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showBackupDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showExamDialog by remember { mutableStateOf(false) }
     val permSnapshot = remember { permissionManager.getSnapshot() }
 
     Column(
@@ -148,7 +149,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        RegaMascotVector(size = 56.dp, mood = RegaMood.HAPPY, showHalo = true)
+                        BotanicalRingEmblem(size = 56.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = displayName.ifBlank { "Focused Learner" },
@@ -181,14 +182,23 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    StatusPillBadge(
-                        text = "Re-run 7-Step Onboarding",
-                        accentColor = FocusPalette.Indigo,
-                        containerColor = FocusPalette.IndigoContainer,
-                        borderColor = FocusPalette.IndigoBorder,
-                        leadingIcon = Icons.Rounded.Refresh,
-                        onClick = onRerunOnboarding,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "Change Exam",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { showExamDialog = true },
+                        )
+                        StatusPillBadge(
+                            text = "Re-run Onboarding",
+                            accentColor = FocusPalette.Indigo,
+                            containerColor = FocusPalette.IndigoContainer,
+                            borderColor = FocusPalette.IndigoBorder,
+                            leadingIcon = Icons.Rounded.Refresh,
+                            onClick = onRerunOnboarding,
+                        )
+                    }
                 }
             }
 
@@ -399,6 +409,25 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
                     Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
+    }
+
+    if (showExamDialog) {
+        AlertDialog(
+            onDismissRequest = { showExamDialog = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            title = { Text("Study Profile & Target Exam") },
+            text = {
+                Box(modifier = Modifier.height(360.dp)) {
+                    OnboardingExamSection(uiState = toolsState, viewModel = toolsViewModel)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showExamDialog = false }) {
+                    Text("Done", color = FocusPalette.Mint)
                 }
             },
         )

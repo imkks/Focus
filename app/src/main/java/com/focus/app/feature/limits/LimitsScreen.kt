@@ -20,14 +20,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.unit.sp
+import com.focus.app.ui.components.DesaturatedAppIconTile
+import com.focus.app.ui.components.NocturnalSwitch
 import com.focus.app.ui.components.TintedAppIconBox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,10 +72,20 @@ import com.focus.app.ui.components.BentoCard
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
 
+data class ShortFormSummaryItem(
+    val id: String,
+    val label: String,
+    val enabled: Boolean,
+    val difficulty: AppLimitDifficulty,
+)
+
 @Composable
 fun LimitsScreen(
     blockedWebsiteCount: Int = 0,
+    adultFilterEnabled: Boolean = false,
     allowedStudyCount: Int = 0,
+    shortFormFeatures: List<ShortFormSummaryItem> = emptyList(),
+    onToggleShortForm: (String, String, Boolean, AppLimitDifficulty) -> Unit = { _, _, _, _ -> },
     onOpenWebBlocker: () -> Unit = {},
     onOpenStudyMode: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -95,26 +112,28 @@ fun LimitsScreen(
         modifier = modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 1. Section Header + Add Limit (Front and center — 1:1 V2 Blocks Studio)
+        // 1. Section Header + Add Limit (Exact Stitch 05: 14sp SemiBold + 12sp Mint "+ Add limit")
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = "App Limits",
                     color = FocusPalette.TextPrimary,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 )
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .clickable { showAddDialog = true }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -127,7 +146,7 @@ fun LimitsScreen(
                     Text(
                         text = "Add limit",
                         color = FocusPalette.Mint,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
                     )
                 }
             }
@@ -135,15 +154,18 @@ fun LimitsScreen(
 
         if (state.limits.isEmpty()) {
             item {
-                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                BentoCard(
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(16.dp),
+                ) {
                     Text(
                         text = "No app limits configured",
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Tap + Add limit to set daily quotas with 4-second breathing pauses and strict emergency limits.",
+                        text = "Tap + Add limit to set daily quotas with 4-second breathing pauses and strict guardrails.",
                         color = FocusPalette.TextSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -157,7 +179,7 @@ fun LimitsScreen(
                 AppLimitRow(
                     item = item,
                     isStrictActive = isStrictActive,
-                    onClick = { editingLimit = item },
+                    onEdit = { editingLimit = item },
                     onTogglePause = {
                         if (isStrictActive) {
                             strictNotice = "Strict Mode is active for ${item.appName}. It cannot be paused until Strict Mode expires."
@@ -170,20 +192,89 @@ fun LimitsScreen(
                             }
                         }
                     },
-                    onDelete = {
-                        if (isStrictActive) {
-                            strictNotice = "Strict Mode is active for ${item.appName}. You cannot delete this limit while Strict Mode is locked."
-                        } else {
-                            viewModel.deleteLimit(item.limit.appId)
-                        }
-                    },
                 )
             }
         }
 
-        // 2. V2 Bottom 2-Up Bento Row (Website Blocker + YouTube Study Mode)
+        // 2. Unified V2 Short-Form Loops Card (Exact Stitch 05: full-bleed hairline dividers + 40x24 toggles)
+        if (shortFormFeatures.isNotEmpty()) {
+            item {
+                val activeShortCount = shortFormFeatures.count { it.enabled }
+                BentoCard(
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Short-Form Loops",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(FocusPalette.GoldContainer)
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = if (activeShortCount > 0) "$activeShortCount active" else "Off",
+                                color = FocusPalette.Gold,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            )
+                        }
+                    }
+                    shortFormFeatures.forEach { feat ->
+                        HorizontalDivider(
+                            color = FocusPalette.BorderSubtle,
+                            thickness = 1.dp,
+                        )
+                        val modeLabel = when {
+                            !feat.enabled -> "Off"
+                            feat.difficulty == AppLimitDifficulty.NORMAL -> "Block 1st"
+                            else -> "Allow 1st"
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "${feat.label} · $modeLabel",
+                                color = if (feat.enabled) FocusPalette.TextPrimary else FocusPalette.TextSecondary,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                            )
+                            NocturnalSwitch(
+                                checked = feat.enabled,
+                                onCheckedChange = { checked ->
+                                    onToggleShortForm(feat.id, feat.label, checked, feat.difficulty)
+                                },
+                                accentColor = if (feat.difficulty == AppLimitDifficulty.NORMAL) FocusPalette.Mint else FocusPalette.Gold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Exact Stitch 05 Bottom 2-Up Bento Row (Website Blocker + YouTube Study Mode)
         item {
-            Spacer(modifier = Modifier.height(2.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -194,25 +285,31 @@ fun LimitsScreen(
                     contentPadding = PaddingValues(16.dp),
                     onClick = onOpenWebBlocker,
                 ) {
-                    TintedAppIconBox(
-                        icon = Icons.Rounded.Language,
-                        tint = FocusPalette.Cyan,
-                        containerColor = FocusPalette.CyanContainer,
-                        borderColor = FocusPalette.CyanBorder,
-                        size = 40.dp,
-                        iconSize = 20.dp,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(FocusPalette.IndigoFixed.copy(alpha = 0.10f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Language,
+                            contentDescription = null,
+                            tint = FocusPalette.IndigoFixed,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = "Website Blocker",
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$blockedWebsiteCount sites · Adult filter",
-                        color = FocusPalette.TextMuted,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "$blockedWebsiteCount sites · Adult filter ${if (adultFilterEnabled) "ON" else "OFF"}",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     )
                 }
 
@@ -222,73 +319,31 @@ fun LimitsScreen(
                     contentPadding = PaddingValues(16.dp),
                     onClick = onOpenStudyMode,
                 ) {
-                    TintedAppIconBox(
-                        icon = Icons.Rounded.School,
-                        tint = FocusPalette.Mint,
-                        containerColor = FocusPalette.MintContainer,
-                        borderColor = FocusPalette.MintBorder,
-                        size = 40.dp,
-                        iconSize = 20.dp,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(FocusPalette.Mint.copy(alpha = 0.10f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.School,
+                            contentDescription = null,
+                            tint = FocusPalette.Mint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
                         text = "YouTube Study Mode",
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$allowedStudyCount study rules",
-                        color = FocusPalette.TextMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-        }
-
-        // 3. Compact Shield & Proxy Engine Footer Card
-        item {
-            BentoCard(
-                contentPadding = PaddingValues(14.dp),
-                cornerRadius = 20.dp,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Shield,
-                            contentDescription = null,
-                            tint = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Column {
-                            Text(
-                                text = if (state.isMonitorRunning) "Real-time shield active" else "Real-time shield paused",
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                            Text(
-                                text = if (state.isProxyLauncherActive) "Proxy launcher synced" else "Tap to sync launcher",
-                                color = FocusPalette.TextMuted,
-                                style = MaterialTheme.typography.labelSmall,
-                                modifier = Modifier.clickable(onClick = viewModel::openProxyLauncherChooser),
-                            )
-                        }
-                    }
-                    StatusPillBadge(
-                        text = if (state.isMonitorRunning) "Active" else "Start",
-                        accentColor = if (state.isMonitorRunning) FocusPalette.Mint else FocusPalette.Gold,
-                        containerColor = if (state.isMonitorRunning) FocusPalette.MintContainer else FocusPalette.GoldContainer,
-                        borderColor = if (state.isMonitorRunning) FocusPalette.MintBorder else FocusPalette.GoldBorder,
-                        showDot = state.isMonitorRunning,
-                        onClick = viewModel::toggleMonitorService,
+                        text = "$allowedStudyCount channels allowed",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                     )
                 }
             }
@@ -304,6 +359,18 @@ fun LimitsScreen(
             onDismiss = {
                 showAddDialog = false
                 editingLimit = null
+            },
+            onDelete = { target ->
+                val now = System.currentTimeMillis()
+                val isStrictLocked = target.limit.isStrictModeEnabled &&
+                    (target.limit.strictModeExpiryTime == null || target.limit.strictModeExpiryTime > now)
+                if (isStrictLocked) {
+                    editingLimit = null
+                    strictNotice = "Strict Mode is active for ${target.appName}. You cannot delete this limit while Strict Mode is locked."
+                } else {
+                    viewModel.deleteLimit(target.limit.appId)
+                    editingLimit = null
+                }
             },
             onSave = { appId, mins, diff, strict, strictDays ->
                 viewModel.saveLimit(appId, mins, diff, strict, strictDays)
@@ -345,9 +412,8 @@ fun LimitsScreen(
 private fun AppLimitRow(
     item: AppLimitWithUsage,
     isStrictActive: Boolean,
-    onClick: () -> Unit,
+    onEdit: () -> Unit,
     onTogglePause: () -> Unit,
-    onDelete: () -> Unit,
 ) {
     val now = System.currentTimeMillis()
     val pauseExpiry = item.limit.pauseExpiryTime ?: 0L
@@ -359,45 +425,55 @@ private fun AppLimitRow(
 
     BentoCard(
         contentPadding = PaddingValues(16.dp),
-        modifier = Modifier.clickable(onClick = onClick),
+        cornerRadius = 22.dp,
+        onClick = onEdit,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             Row(
                 modifier = Modifier.weight(1f).padding(end = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                TintedAppIconBox(
-                    icon = Icons.Rounded.Apps,
-                    tint = FocusPalette.TextSecondary,
-                    containerColor = FocusPalette.ElevatedSurface,
-                    borderColor = FocusPalette.BorderHairline,
+                DesaturatedAppIconTile(
+                    packageName = item.limit.appId,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    cornerRadius = 12.dp,
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = item.appName,
                         color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (isStrictActive) {
-                            StatusPillBadge(
-                                text = "Strict · 4s breath · ${item.euLeftToday} left",
-                                accentColor = FocusPalette.Coral,
-                                containerColor = FocusPalette.CoralContainer,
-                                borderColor = FocusPalette.CoralBorder,
-                            )
+                        val pillBg = if (isStrictActive) FocusPalette.CoralContainer else FocusPalette.MintContainer
+                        val pillFg = if (isStrictActive) FocusPalette.Coral else FocusPalette.Mint
+                        val pillText = if (isStrictActive) {
+                            "Strict · 4s breath · ${item.euLeftToday} left"
                         } else {
-                            StatusPillBadge(
-                                text = "Mindful · 4s breath",
-                                accentColor = FocusPalette.Mint,
-                                containerColor = FocusPalette.MintContainer,
-                                borderColor = FocusPalette.MintBorder,
+                            "Mindful · 4s breath"
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(pillBg)
+                                .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                        ) {
+                            Text(
+                                text = pillText,
+                                color = pillFg,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
                             )
                         }
                         if (paused) {
@@ -407,31 +483,37 @@ private fun AppLimitRow(
                                 minsLeft >= 60L -> "Paused ${(minsLeft / 60L)}h"
                                 else -> "Paused ${minsLeft}m"
                             }
-                            StatusPillBadge(
-                                text = pauseLabel,
-                                accentColor = FocusPalette.Gold,
-                                containerColor = FocusPalette.GoldContainer,
-                                borderColor = FocusPalette.GoldBorder,
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(FocusPalette.GoldContainer)
+                                    .padding(horizontal = 8.dp, vertical = 2.5.dp),
+                            ) {
+                                Text(
+                                    text = pauseLabel,
+                                    color = FocusPalette.Gold,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Surface(
                     shape = CircleShape,
                     color = FocusPalette.ElevatedSurface,
-                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    border = BorderStroke(1.dp, FocusPalette.BorderSubtle),
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onTogglePause),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                            contentDescription = if (paused) "Resume" else "Pause 30m",
+                            contentDescription = if (paused) "Resume" else "Pause limit",
                             tint = FocusPalette.TextSecondary,
                             modifier = Modifier.size(16.dp),
                         )
@@ -440,17 +522,17 @@ private fun AppLimitRow(
                 Surface(
                     shape = CircleShape,
                     color = FocusPalette.ElevatedSurface,
-                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    border = BorderStroke(1.dp, FocusPalette.BorderSubtle),
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
-                        .clickable(onClick = onDelete),
+                        .clickable(onClick = onEdit),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = "Delete",
-                            tint = FocusPalette.Coral,
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Edit limit",
+                            tint = FocusPalette.TextSecondary,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -458,21 +540,33 @@ private fun AppLimitRow(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            val limitFormatted = if (item.limit.appLimitMins >= 60 && item.limit.appLimitMins % 60 == 0) {
+                "${item.limit.appLimitMins / 60}h"
+            } else {
+                formatDurationMillis(item.limit.appLimitMins * 60_000L)
+            }
             Text(
-                text = "${formatDurationMillis(item.todayUsageMs)} / ${item.limit.appLimitMins}m daily limit",
+                text = "${formatDurationMillis(item.todayUsageMs)} / $limitFormatted daily",
                 color = FocusPalette.TextSecondary,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontFeatureSettings = "tnum",
+                ),
             )
             Text(
                 text = "$pct%",
                 color = if (isWarning) FocusPalette.Coral else FocusPalette.Mint,
-                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum",
+                ),
             )
         }
 
@@ -481,22 +575,16 @@ private fun AppLimitRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(7.dp)
+                .height(4.dp)
                 .clip(RoundedCornerShape(999.dp))
                 .background(FocusPalette.ElevatedSurface),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(ratio.coerceAtLeast(0.03f))
-                    .height(7.dp)
+                    .height(4.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(
-                        if (isWarning) {
-                            Brush.horizontalGradient(listOf(FocusPalette.Coral, FocusPalette.Gold))
-                        } else {
-                            Brush.horizontalGradient(listOf(FocusPalette.Mint, FocusPalette.MintBright))
-                        },
-                    ),
+                    .background(if (isWarning) FocusPalette.Coral else FocusPalette.Mint),
             )
         }
     }
@@ -554,6 +642,7 @@ private fun AddOrEditLimitDialog(
     suggestedMins: Int,
     onAppPicked: (String) -> Unit,
     onDismiss: () -> Unit,
+    onDelete: ((AppLimitWithUsage) -> Unit)? = null,
     onSave: (String, Int, AppLimitDifficulty, Boolean, Int?) -> Unit,
 ) {
     val isEditing = initialLimit != null
@@ -716,8 +805,15 @@ private fun AddOrEditLimitDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = FocusPalette.TextSecondary)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (initialLimit != null && onDelete != null) {
+                    TextButton(onClick = { onDelete(initialLimit) }) {
+                        Text("Delete", color = FocusPalette.Coral)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = FocusPalette.TextSecondary)
+                }
             }
         },
     )

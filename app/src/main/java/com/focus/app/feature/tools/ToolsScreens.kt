@@ -29,17 +29,29 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.ArrowBackIosNew
+import androidx.compose.material.icons.rounded.Check
+import com.focus.app.ui.components.DesaturatedAppIconTile
 import com.focus.app.ui.components.FocusTextField
 import com.focus.app.ui.components.TintedAppIconBox
-import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -77,6 +89,7 @@ fun NotificationInboxScreen(
     viewModel: ToolsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showChannelsDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -84,44 +97,94 @@ fun NotificationInboxScreen(
             .background(FocusPalette.Canvas)
             .statusBarsPadding(),
     ) {
+        // V2 Calm Digest Top App Bar (1:1 with Stitch 09)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.clickable(onClick = onBack),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onBack)
+                    .padding(vertical = 2.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowBackIosNew,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Back",
                     tint = FocusPalette.TextPrimary,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(20.dp),
                 )
                 Text(
                     text = "Digest Inbox",
                     color = FocusPalette.TextPrimary,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 )
             }
 
-            StatusPillBadge(
-                text = if (uiState.nbEnabled) "Pause batching" else "Resume batching",
-                accentColor = if (uiState.nbEnabled) FocusPalette.Gold else FocusPalette.Mint,
-                containerColor = FocusPalette.CardSurface,
-                borderColor = FocusPalette.BorderHairline,
-                onClick = { viewModel.setNotificationBatchingEnabled(!uiState.nbEnabled) },
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = FocusPalette.CardSurface,
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { viewModel.setNotificationBatchingEnabled(!uiState.nbEnabled) },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (uiState.nbEnabled) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = if (uiState.nbEnabled) FocusPalette.Gold else FocusPalette.Mint,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = if (uiState.nbEnabled) "Pause 30m" else "Resume",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = FocusPalette.CardSurface,
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable { showChannelsDialog = true },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Channel Rules",
+                            tint = FocusPalette.TextSecondary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
         }
 
         NotificationInboxSection(
             uiState = uiState,
             viewModel = viewModel,
             onManageBlocks = null,
+            showInlineBottomActions = false,
+            openChannelsTrigger = showChannelsDialog,
+            onDismissChannelsDialog = { showChannelsDialog = false },
             modifier = Modifier.weight(1f),
         )
 
@@ -169,77 +232,118 @@ fun NotificationInboxSection(
     uiState: ToolsUiState,
     viewModel: ToolsViewModel,
     onManageBlocks: (() -> Unit)? = null,
+    showInlineBottomActions: Boolean = true,
+    openChannelsTrigger: Boolean = false,
+    onDismissChannelsDialog: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    var showSlotsDialog by remember { mutableStateOf(false) }
+    var showChannelsDialogInternal by remember { mutableStateOf(false) }
+    val showChannelsDialog = openChannelsTrigger || showChannelsDialogInternal
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(FocusPalette.Canvas),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 1. Saved Count + Digest Slots Card (V2 Mist Ice -> Sage hairline)
+        // 1. Saved Count + Digest Slots Card (Exact Stitch 09: bg-surface, 2dp Indigo->Mint->MintBright top gradient)
         item {
             BentoCard(
-                contentPadding = PaddingValues(18.dp),
+                containerColor = FocusPalette.SurfaceBase,
+                cornerRadius = 24.dp,
+                contentPadding = PaddingValues(20.dp),
                 topAccentBrush = Brush.horizontalGradient(
-                    colors = listOf(FocusPalette.Cyan, FocusPalette.Mint),
+                    colors = listOf(FocusPalette.Indigo, FocusPalette.Mint, FocusPalette.MintBright),
                 ),
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = FocusPalette.IndigoContainer,
+                        border = BorderStroke(1.dp, FocusPalette.IndigoBorder),
+                        modifier = Modifier.size(46.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.NotificationsOff,
+                                contentDescription = null,
+                                tint = FocusPalette.Indigo,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        val silencedHeading = buildAnnotatedString {
+                            withStyle(SpanStyle(color = FocusPalette.Indigo, fontWeight = FontWeight.Bold)) {
+                                append("${uiState.inboxItems.size}")
+                            }
+                            withStyle(SpanStyle(color = FocusPalette.TextPrimary, fontWeight = FontWeight.SemiBold)) {
+                                append(" interruptions silenced today")
+                            }
+                        }
+                        Text(
+                            text = silencedHeading,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        val minsPreserved = (uiState.inboxItems.size * 0.5).toInt()
+                            .coerceAtLeast(if (uiState.inboxItems.isNotEmpty()) 1 else 0)
+                        Text(
+                            text = if (minsPreserved > 0) {
+                                "~$minsPreserved min of uninterrupted flow preserved"
+                            } else {
+                                "Quiet sanctuary · zero interruptions buffered"
+                            },
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(color = FocusPalette.BorderHairline)
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
-                        modifier = Modifier.weight(1f).padding(end = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
-                                .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                                .background(FocusPalette.CyanContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.NotificationsOff,
-                                contentDescription = null,
-                                tint = FocusPalette.Cyan,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = "${uiState.inboxItems.size} interruptions silenced today",
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            val minsPreserved = (uiState.inboxItems.size * 0.5).toInt().coerceAtLeast(if (uiState.inboxItems.isNotEmpty()) 1 else 0)
-                            Text(
-                                text = if (minsPreserved > 0) {
-                                    "~${minsPreserved} min of uninterrupted flow preserved"
-                                } else {
-                                    "Next delivery: ${uiState.nextDigestSlot}"
-                                },
-                                color = FocusPalette.Mint,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(FocusPalette.Indigo),
+                        )
+                        Text(
+                            text = "Next delivery · ${uiState.nextDigestSlot}",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
-
-                    NocturnalSwitch(
-                        checked = uiState.nbEnabled,
-                        onCheckedChange = viewModel::setNotificationBatchingEnabled,
-                        accentColor = FocusPalette.Indigo,
+                    Text(
+                        text = "Daily schedule",
+                        color = FocusPalette.TextMuted,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { showSlotsDialog = true }
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                var showSlotsDialog by remember { mutableStateOf(false) }
-                var showChannelsDialog by remember { mutableStateOf(false) }
                 val slotTokens = uiState.digestSlotsFormatted
                     .split(",", "·", "|")
                     .map { it.trim() }
@@ -252,141 +356,44 @@ fun NotificationInboxSection(
                 ) {
                     slotTokens.take(4).forEach { slot ->
                         val isNext = uiState.nextDigestSlot.contains(slot, ignoreCase = true)
-                        StatusPillBadge(
-                            text = slot,
-                            accentColor = if (isNext) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
-                            containerColor = if (isNext) FocusPalette.Indigo else FocusPalette.ElevatedSurface,
-                            borderColor = if (isNext) FocusPalette.Indigo else FocusPalette.BorderHairline,
-                            onClick = { showSlotsDialog = true },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusPillBadge(
-                        text = "Edit Digest Times",
-                        accentColor = FocusPalette.Cyan,
-                        containerColor = FocusPalette.CyanContainer,
-                        borderColor = FocusPalette.CyanBorder,
-                        onClick = { showSlotsDialog = true },
-                    )
-                    StatusPillBadge(
-                        text = "Channel Rules (${uiState.channelMetaList.size})",
-                        accentColor = FocusPalette.Indigo,
-                        containerColor = FocusPalette.IndigoContainer,
-                        borderColor = FocusPalette.IndigoBorder,
-                        onClick = { showChannelsDialog = true },
-                    )
-                }
-
-                if (showSlotsDialog) {
-                    var slotsText by remember { mutableStateOf(uiState.digestSlotsFormatted) }
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { showSlotsDialog = false },
-                        containerColor = FocusPalette.CardSurface,
-                        titleContentColor = FocusPalette.TextPrimary,
-                        textContentColor = FocusPalette.TextSecondary,
-                        title = { Text("Edit Digest Schedule") },
-                        text = {
-                            FocusTextField(
-                                value = slotsText,
-                                onValueChange = { slotsText = it },
-                                label = "24h HH:MM times (comma separated)",
-                                placeholder = "09:00, 13:00, 17:00, 22:00",
-                                accentColor = FocusPalette.Cyan,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        },
-                        confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    viewModel.updateDigestSlots(slotsText)
-                                    showSlotsDialog = false
-                                },
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable { showSlotsDialog = true },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isNext) FocusPalette.IndigoContainer else FocusPalette.ElevatedSurface,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isNext) FocusPalette.Indigo else Color.White.copy(alpha = 0.06f),
+                            ),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(vertical = 9.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Text("Save", color = FocusPalette.Mint)
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showSlotsDialog = false }) {
-                                Text("Cancel", color = FocusPalette.TextSecondary)
-                            }
-                        },
-                    )
-                }
-
-                if (showChannelsDialog) {
-                    var chQuery by remember { mutableStateOf("") }
-                    val filteredChannels = remember(uiState.channelMetaList, chQuery) {
-                        val q = chQuery.trim()
-                        val list = if (q.isEmpty()) uiState.channelMetaList else {
-                            uiState.channelMetaList.filter {
-                                it.appId.contains(q, true) || it.channelName.contains(q, true) || it.channelId.contains(q, true)
+                                Text(
+                                    text = slot,
+                                    color = if (isNext) FocusPalette.TextPrimary else FocusPalette.TextSecondary,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Medium,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
                             }
                         }
-                        list.take(40)
                     }
-                    androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { showChannelsDialog = false },
-                        containerColor = FocusPalette.CardSurface,
-                        titleContentColor = FocusPalette.TextPrimary,
-                        textContentColor = FocusPalette.TextSecondary,
-                        title = { Text("App & Channel Rules") },
-                        text = {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FocusTextField(
-                                    value = chQuery,
-                                    onValueChange = { chQuery = it },
-                                    label = "Search package or channel",
-                                    placeholder = "e.g. instagram, whatsapp",
-                                    accentColor = FocusPalette.Indigo,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                LazyColumn(modifier = Modifier.height(220.dp)) {
-                                    items(filteredChannels, key = { it.id }) { ch ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 4.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(ch.channelName, color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
-                                                Text(ch.appId, color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
-                                            }
-                                            StatusPillBadge(
-                                                text = "Instant",
-                                                accentColor = FocusPalette.Mint,
-                                                containerColor = FocusPalette.MintContainer,
-                                                borderColor = FocusPalette.MintBorder,
-                                                onClick = {
-                                                    viewModel.setRuleTag(ch.appId, ch.channelId, "", NotificationTagEngine.TAG_INSTANT)
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        },
-                        confirmButton = {
-                            TextButton(onClick = { showChannelsDialog = false }) {
-                                Text("Close", color = FocusPalette.TextSecondary)
-                            }
-                        },
-                    )
                 }
             }
         }
 
-        // 2. Local Privacy Banner
+        // 2. Local Privacy Banner (matte obsidian hairline pill — 1:1 Stitch 09)
         item {
             BentoCard(
-                containerColor = FocusPalette.MintContainer.copy(alpha = 0.4f),
-                borderColor = FocusPalette.MintBorder,
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
                 cornerRadius = 18.dp,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -432,6 +439,7 @@ fun NotificationInboxSection(
                     item.packageName
                 }
             }.entries.toList()
+            val timeFmt = SimpleDateFormat("h:mm a", Locale.getDefault())
             item {
                 val expandedMap = remember { mutableStateMapOf<String, Boolean>() }
                 val showAllMap = remember { mutableStateMapOf<String, Boolean>() }
@@ -446,11 +454,16 @@ fun NotificationInboxSection(
                         val baseLabel = pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }.ifBlank { pkg }
                         val appLabel = if (pkg == "com.google.android.gm" && !sub.isNullOrBlank()) "$baseLabel ($sub)" else baseLabel
 
-                        BentoCard(contentPadding = PaddingValues(16.dp)) {
+                        BentoCard(
+                            containerColor = FocusPalette.SurfaceBase,
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { expandedMap[groupId] = !isExpanded },
+                                    .clickable { expandedMap[groupId] = !isExpanded }
+                                    .padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -459,25 +472,22 @@ fun NotificationInboxSection(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    TintedAppIconBox(
-                                        icon = Icons.Rounded.Apps,
-                                        tint = FocusPalette.TextSecondary,
-                                        containerColor = FocusPalette.ElevatedSurface,
-                                        borderColor = FocusPalette.BorderHairline,
-                                        size = 38.dp,
-                                        iconSize = 18.dp,
-                                        cornerRadius = 11.dp,
+                                    DesaturatedAppIconTile(
+                                        packageName = pkg,
+                                        size = 40.dp,
+                                        iconSize = 20.dp,
+                                        cornerRadius = 12.dp,
                                     )
                                     Column {
                                         Text(
                                             text = "$appLabel · ${itemsForPkg.size}",
                                             color = FocusPalette.TextPrimary,
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                         )
                                         Text(
                                             text = "${itemsForPkg.size} batched",
-                                            color = FocusPalette.TextMuted,
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = FocusPalette.TextSecondary,
+                                            style = MaterialTheme.typography.labelSmall,
                                         )
                                     }
                                 }
@@ -486,13 +496,15 @@ fun NotificationInboxSection(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    StatusPillBadge(
-                                        text = "Always allow",
-                                        accentColor = FocusPalette.TextSecondary,
-                                        containerColor = FocusPalette.ElevatedSurface,
-                                        borderColor = FocusPalette.BorderHairline,
-                                        onClick = { viewModel.setAppTag(pkg, NotificationTagEngine.TAG_INSTANT) },
-                                    )
+                                    if (isExpanded) {
+                                        StatusPillBadge(
+                                            text = "Always allow",
+                                            accentColor = FocusPalette.TextSecondary,
+                                            containerColor = Color.Transparent,
+                                            borderColor = FocusPalette.OutlineVariant.copy(alpha = 0.30f),
+                                            onClick = { viewModel.setAppTag(pkg, NotificationTagEngine.TAG_INSTANT) },
+                                        )
+                                    }
                                     Icon(
                                         imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                         contentDescription = null,
@@ -502,76 +514,79 @@ fun NotificationInboxSection(
                             }
 
                             AnimatedVisibility(visible = isExpanded) {
-                                Column(
-                                    modifier = Modifier.padding(top = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
+                                Column {
                                     visibleItems.forEach { item ->
-                                        BentoCard(
-                                            containerColor = FocusPalette.ElevatedSurface,
-                                            borderColor = FocusPalette.BorderHairline,
-                                            cornerRadius = 16.dp,
-                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                        HorizontalDivider(
+                                            color = FocusPalette.BorderSubtle,
+                                            thickness = 1.dp,
+                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                                    Text(
-                                                        text = item.title ?: appLabel,
-                                                        color = FocusPalette.TextPrimary,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                    )
+                                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                                val headline = buildString {
+                                                    append(item.title ?: appLabel)
                                                     if (!item.text.isNullOrBlank()) {
-                                                        Text(
-                                                            text = item.text,
-                                                            color = FocusPalette.TextSecondary,
-                                                            style = MaterialTheme.typography.bodyMedium,
-                                                        )
+                                                        append(": ")
+                                                        append(item.text)
                                                     }
                                                 }
-                                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                    if (pkg in NotificationTagEngine.KEY_LEVEL_EXEMPT_PACKAGES || !item.channelId.isNullOrBlank()) {
-                                                        StatusPillBadge(
-                                                            text = "Instant",
-                                                            accentColor = FocusPalette.Indigo,
-                                                            containerColor = FocusPalette.IndigoContainer,
-                                                            borderColor = FocusPalette.IndigoBorder,
-                                                            onClick = {
-                                                                viewModel.setRuleTag(
-                                                                    packageName = pkg,
-                                                                    channelId = item.channelId.orEmpty(),
-                                                                    notificationKey = if (pkg == "com.google.android.gm" && !item.subText.isNullOrBlank()) item.subText else item.key,
-                                                                    tag = NotificationTagEngine.TAG_INSTANT,
-                                                                )
-                                                                viewModel.dismissNotification(item.key)
-                                                            },
-                                                        )
-                                                    }
+                                                Text(
+                                                    text = headline,
+                                                    color = FocusPalette.TextPrimary,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    maxLines = 2,
+                                                )
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = timeFmt.format(Date(item.postTime)),
+                                                    color = FocusPalette.TextSecondary.copy(alpha = 0.75f),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                )
+                                            }
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .clip(CircleShape)
+                                                        .background(FocusPalette.Mint.copy(alpha = 0.12f))
+                                                        .clickable { viewModel.openAndDismissNotification(item.key) },
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
                                                     Icon(
-                                                        imageVector = Icons.Rounded.CheckCircleOutline,
+                                                        imageVector = Icons.Rounded.Check,
                                                         contentDescription = "Open",
                                                         tint = FocusPalette.Mint,
-                                                        modifier = Modifier
-                                                            .size(20.dp)
-                                                            .clickable { viewModel.openAndDismissNotification(item.key) },
+                                                        modifier = Modifier.size(16.dp),
                                                     )
+                                                }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(28.dp)
+                                                        .clip(CircleShape)
+                                                        .background(FocusPalette.CardSurface)
+                                                        .clickable { viewModel.dismissNotification(item.key) },
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
                                                     Icon(
                                                         imageVector = Icons.Rounded.Close,
                                                         contentDescription = "Dismiss",
-                                                        tint = FocusPalette.Coral,
-                                                        modifier = Modifier
-                                                            .size(20.dp)
-                                                            .clickable { viewModel.dismissNotification(item.key) },
+                                                        tint = FocusPalette.TextSecondary,
+                                                        modifier = Modifier.size(15.dp),
                                                     )
                                                 }
                                             }
                                         }
                                     }
                                     if (remainingHidden > 0) {
-                                        TextButton(onClick = { showAllMap[groupId] = true }) {
+                                        TextButton(
+                                            onClick = { showAllMap[groupId] = true },
+                                            modifier = Modifier.padding(horizontal = 12.dp),
+                                        ) {
                                             Text("See $remainingHidden more", color = FocusPalette.Cyan)
                                         }
                                     }
@@ -583,30 +598,138 @@ fun NotificationInboxSection(
             }
         }
 
-        // 4. Bottom Actions
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (onManageBlocks != null) {
-                    StatusPillBadge(
-                        text = "Manage Blocks",
-                        accentColor = FocusPalette.TextPrimary,
-                        containerColor = FocusPalette.CardSurface,
-                        borderColor = FocusPalette.BorderHairline,
-                        onClick = onManageBlocks,
-                    )
-                }
-                if (uiState.inboxItems.isNotEmpty()) {
-                    SilkAlabasterButton(
-                        text = "Clear All Batched (${uiState.inboxItems.size})",
-                        onClick = viewModel::clearAllInbox,
-                        modifier = Modifier.weight(1f),
-                    )
+        // 4. Inline Bottom Actions (only when embedded outside NotificationInboxScreen)
+        if (showInlineBottomActions) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (onManageBlocks != null) {
+                        StatusPillBadge(
+                            text = "Manage Blocks",
+                            accentColor = FocusPalette.TextPrimary,
+                            containerColor = FocusPalette.CardSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            onClick = onManageBlocks,
+                        )
+                    }
+                    if (uiState.inboxItems.isNotEmpty()) {
+                        SilkAlabasterButton(
+                            text = "Clear All (${uiState.inboxItems.size})",
+                            onClick = viewModel::clearAllInbox,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
+    }
+
+    if (showSlotsDialog) {
+        var slotsText by remember { mutableStateOf(uiState.digestSlotsFormatted) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showSlotsDialog = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Edit Digest Schedule") },
+            text = {
+                FocusTextField(
+                    value = slotsText,
+                    onValueChange = { slotsText = it },
+                    label = "24h HH:MM times (comma separated)",
+                    placeholder = "09:00, 13:00, 17:00, 22:00",
+                    accentColor = FocusPalette.Indigo,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.updateDigestSlots(slotsText)
+                        showSlotsDialog = false
+                    },
+                ) {
+                    Text("Save", color = FocusPalette.Mint)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSlotsDialog = false }) {
+                    Text("Cancel", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
+    }
+
+    if (showChannelsDialog) {
+        var chQuery by remember { mutableStateOf("") }
+        val filteredChannels = remember(uiState.channelMetaList, chQuery) {
+            val q = chQuery.trim()
+            val list = if (q.isEmpty()) uiState.channelMetaList else {
+                uiState.channelMetaList.filter {
+                    it.appId.contains(q, true) || it.channelName.contains(q, true) || it.channelId.contains(q, true)
+                }
+            }
+            list.take(40)
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = {
+                showChannelsDialogInternal = false
+                onDismissChannelsDialog()
+            },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("App & Channel Rules") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FocusTextField(
+                        value = chQuery,
+                        onValueChange = { chQuery = it },
+                        label = "Search package or channel",
+                        placeholder = "e.g. instagram, whatsapp",
+                        accentColor = FocusPalette.Indigo,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    LazyColumn(modifier = Modifier.height(220.dp)) {
+                        items(filteredChannels, key = { it.id }) { ch ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(ch.channelName, color = FocusPalette.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                                    Text(ch.appId, color = FocusPalette.TextMuted, style = MaterialTheme.typography.labelSmall)
+                                }
+                                StatusPillBadge(
+                                    text = "Instant",
+                                    accentColor = FocusPalette.Mint,
+                                    containerColor = FocusPalette.MintContainer,
+                                    borderColor = FocusPalette.MintBorder,
+                                    onClick = {
+                                        viewModel.setRuleTag(ch.appId, ch.channelId, "", NotificationTagEngine.TAG_INSTANT)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showChannelsDialogInternal = false
+                        onDismissChannelsDialog()
+                    },
+                ) {
+                    Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 }
 
@@ -628,36 +751,39 @@ fun OnboardingExamSection(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = "Exam Onboarding Search (${uiState.totalExamCount} exams)",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = uiState.examQuery,
-                        onValueChange = viewModel::setExamQuery,
-                        label = { Text("Search exam (NEET, JEE, UPSC, SAT, GATE...)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        uiState.examResults.take(12).forEach { exam ->
-                            FilterChip(
-                                selected = uiState.selectedExamStory?.exam?.id == exam.id,
-                                onClick = { viewModel.selectExam(exam) },
-                                label = { Text(exam.name) },
-                            )
-                        }
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Text(
+                    text = "Exam Onboarding Search (${uiState.totalExamCount} exams)",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                FocusTextField(
+                    value = uiState.examQuery,
+                    onValueChange = viewModel::setExamQuery,
+                    placeholder = "Search exam (NEET, JEE, UPSC, SAT, GATE...)",
+                    accentColor = FocusPalette.Indigo,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    uiState.examResults.take(12).forEach { exam ->
+                        val selected = uiState.selectedExamStory?.exam?.id == exam.id
+                        StatusPillBadge(
+                            text = exam.name,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Mint else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                            onClick = { viewModel.selectExam(exam) },
+                        )
                     }
                 }
             }
@@ -666,63 +792,100 @@ fun OnboardingExamSection(
         val story = uiState.selectedExamStory
         if (story != null) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp)) {
-                        Text(story.exam.fullName.ifBlank { story.exam.name }, style = MaterialTheme.typography.titleSmall)
-                        Text("Category: ${story.exam.category}", style = MaterialTheme.typography.bodySmall)
-                        if (story.chanceLabel != null) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Selection odds: ${story.chanceLabel} (${story.appearedText}, ${story.seatsText})",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                BentoCard(contentPadding = PaddingValues(18.dp)) {
+                    Text(
+                        text = story.exam.fullName.ifBlank { story.exam.name },
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Category: ${story.exam.category}",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (story.chanceLabel != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        StatusPillBadge(
+                            text = "${story.appearedText} preparing · ${story.seatsText} seats",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                        )
                     }
                 }
             }
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text("Daily Screen-Time Self-Report", style = MaterialTheme.typography.titleSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        screenBuckets.forEach { (key, label) ->
-                            FilterChip(
-                                selected = uiState.screenBucketKey == key,
-                                onClick = { viewModel.selectScreenBucket(key) },
-                                label = { Text(label) },
-                            )
-                        }
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Text(
+                    text = "Daily Screen-Time Baseline",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    screenBuckets.forEach { (key, label) ->
+                        val selected = uiState.screenBucketKey == key
+                        StatusPillBadge(
+                            text = label,
+                            accentColor = if (selected) FocusPalette.SilkAlabasterInk else FocusPalette.TextSecondary,
+                            containerColor = if (selected) FocusPalette.Indigo else FocusPalette.ElevatedSurface,
+                            borderColor = if (selected) FocusPalette.Indigo else FocusPalette.BorderHairline,
+                            onClick = { viewModel.selectScreenBucket(key) },
+                        )
                     }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "Estimated daily screen baseline: ~${uiState.projectedScreenHours}h/day",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = "Estimated daily screen baseline: ~${uiState.projectedScreenHours}h/day",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = "Daily Anchor: ${goalMins}m/day",
+                        color = FocusPalette.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatusPillBadge(
+                            text = "-30m",
+                            accentColor = FocusPalette.TextSecondary,
+                            containerColor = FocusPalette.ElevatedSurface,
+                            borderColor = FocusPalette.BorderHairline,
+                            onClick = { goalMins = (goalMins - 30).coerceAtLeast(30) },
+                        )
+                        StatusPillBadge(
+                            text = "+30m",
+                            accentColor = FocusPalette.Mint,
+                            containerColor = FocusPalette.MintContainer,
+                            borderColor = FocusPalette.MintBorder,
+                            onClick = { goalMins = (goalMins + 30).coerceAtMost(480) },
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                SilkAlabasterButton(
+                    text = "Save Study Profile & Commitment",
+                    onClick = { viewModel.saveExamCommitment(goalMins) },
+                )
+                if (uiState.examSavedMessage.isNotBlank()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("Goal Commitment: ${goalMins}m/day")
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { goalMins = (goalMins - 30).coerceAtLeast(30) }) { Text("-30m") }
-                            OutlinedButton(onClick = { goalMins = (goalMins + 30).coerceAtMost(480) }) { Text("+30m") }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = { viewModel.saveExamCommitment(goalMins) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Save Study Profile & Commitment")
-                    }
-                    if (uiState.examSavedMessage.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(uiState.examSavedMessage, style = MaterialTheme.typography.labelMedium)
-                    }
+                    Text(
+                        text = uiState.examSavedMessage,
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
             }
         }
@@ -748,36 +911,54 @@ fun BackupRestoreSection(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .background(FocusPalette.Canvas),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Local JSON/ZIP Backup & Restore", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(6.dp))
+            BentoCard(contentPadding = PaddingValues(18.dp)) {
+                Text(
+                    text = "Local JSON/ZIP Backup & Restore",
+                    color = FocusPalette.TextPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Exports & restores your App Limits, Blocked Websites, Study Mode rules, Focus Rhythms, Study Goals, and Digest Tags strictly on-device via Storage Access Framework.",
+                    color = FocusPalette.TextSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                SilkAlabasterButton(
+                    text = "Export Local ZIP Backup",
+                    onClick = { exportLauncher.launch("focus_backup.zip") },
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = FocusPalette.ElevatedSurface,
+                    border = BorderStroke(1.dp, FocusPalette.BorderHairline),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { importLauncher.launch(arrayOf("application/zip", "application/json", "*/*")) },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Restore From Backup File",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                if (uiState.backupStatusMessage.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        "Exports & restores your App Limits, Blocked Websites, Productive Mode rules, Focus Timer Config, Focus Schedules, Study Goals, and Notification Tags strictly via Storage Access Framework (zero cloud upload).",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = uiState.backupStatusMessage,
+                        color = FocusPalette.Mint,
+                        style = MaterialTheme.typography.labelLarge,
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = { exportLauncher.launch("focus_backup.zip") },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Export Local ZIP Backup")
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { importLauncher.launch(arrayOf("application/zip", "application/json", "*/*")) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Restore From Backup File")
-                    }
-                    if (uiState.backupStatusMessage.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(uiState.backupStatusMessage, style = MaterialTheme.typography.labelLarge)
-                    }
                 }
             }
         }

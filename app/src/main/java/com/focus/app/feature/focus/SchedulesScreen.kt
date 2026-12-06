@@ -31,12 +31,15 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Tag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -81,11 +84,19 @@ fun SchedulesScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 92.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 92.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // 1. Quick-start "Need focus right now?" BentoCard
+            // 1. Quick-start "Need focus right now?" BentoCard (1:1 with Stitch 06)
             item {
+                val activeTagName = uiState.tags
+                    .firstOrNull { it.id == uiState.config.selectedTagId }
+                    ?.tagName ?: "Deep Work"
+                val activeTrackShort = uiState.musicCatalog
+                    .firstOrNull { it.id == uiState.config.selectedMusicId }
+                    ?.title?.substringBefore(" ") ?: "Quiet"
+                val quickMins = (uiState.config.timerDurationMs / 60_000L).coerceAtLeast(5L)
+
                 BentoCard(
                     contentPadding = PaddingValues(18.dp),
                     ambientGlowColor = FocusPalette.Indigo,
@@ -104,24 +115,22 @@ fun SchedulesScreen(
                             Text(
                                 text = "Need focus right now?",
                                 color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.titleLarge,
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusPillBadge(
-                                    text = "Tag",
-                                    accentColor = FocusPalette.Mint,
+                                    text = "#$activeTagName",
+                                    accentColor = FocusPalette.TextSecondary,
                                     containerColor = FocusPalette.ElevatedSurface,
                                     borderColor = FocusPalette.BorderHairline,
-                                    leadingIcon = Icons.Rounded.Tag,
                                     onClick = onOpenQuickFocus,
                                 )
                                 StatusPillBadge(
-                                    text = "Music",
-                                    accentColor = FocusPalette.Indigo,
+                                    text = activeTrackShort,
+                                    accentColor = FocusPalette.TextSecondary,
                                     containerColor = FocusPalette.ElevatedSurface,
                                     borderColor = FocusPalette.BorderHairline,
-                                    leadingIcon = Icons.Rounded.MusicNote,
                                     onClick = onOpenQuickFocus,
                                 )
                             }
@@ -146,9 +155,9 @@ fun SchedulesScreen(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = "${uiState.config.timerDurationMs / 60_000L}m Focus",
+                                    text = "Start ${quickMins}m",
                                     color = FocusPalette.SilkAlabasterInk,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                                 )
                             }
                         }
@@ -159,7 +168,11 @@ fun SchedulesScreen(
             // 2. Schedule List
             if (uiState.schedules.isEmpty()) {
                 item {
-                    BentoCard(contentPadding = PaddingValues(18.dp)) {
+                    BentoCard(
+                        containerColor = FocusPalette.SurfaceBase,
+                        cornerRadius = 24.dp,
+                        contentPadding = PaddingValues(20.dp),
+                    ) {
                         Text(
                             text = "No Focus Schedules Yet",
                             color = FocusPalette.TextPrimary,
@@ -178,8 +191,18 @@ fun SchedulesScreen(
                     val enabled = ScheduleConfigStatus.fromString(schedule.configStatus) == ScheduleConfigStatus.ACTIVE
                     val endMinutes = (schedule.startMinutesOfDay + schedule.durationMinutes) % 1440
                     val activeDays = schedule.daysCsv.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+                    val blockedCount = uiState.allowedApps.count { it.accessControl == com.focus.app.core.focus.AppAccessControl.BLOCKED.name }
+                    val scheduleTagName = uiState.tags
+                        .firstOrNull { it.id == schedule.tagId }
+                        ?.tagName
+                        ?: uiState.tags.firstOrNull { it.id == uiState.config.selectedTagId }?.tagName
+                    var menuExpanded by remember { mutableStateOf(false) }
 
-                    BentoCard(contentPadding = PaddingValues(18.dp)) {
+                    BentoCard(
+                        containerColor = FocusPalette.SurfaceBase,
+                        cornerRadius = 24.dp,
+                        contentPadding = PaddingValues(20.dp),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -208,22 +231,73 @@ fun SchedulesScreen(
                                 }
                             }
 
-                            NocturnalSwitch(
-                                checked = enabled,
-                                onCheckedChange = { viewModel.toggleScheduleEnabled(schedule.id, it) },
-                                accentColor = FocusPalette.Indigo,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MoreHoriz,
+                                        contentDescription = "Rhythm options",
+                                        tint = FocusPalette.TextSecondary,
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .clickable { menuExpanded = true },
+                                    )
+                                    DropdownMenu(
+                                        expanded = menuExpanded,
+                                        onDismissRequest = { menuExpanded = false },
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Edit rhythm") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                editingSchedule = schedule
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Skip or delete") },
+                                            onClick = {
+                                                menuExpanded = false
+                                                deletingSchedule = schedule
+                                            },
+                                        )
+                                    }
+                                }
+                                NocturnalSwitch(
+                                    checked = enabled,
+                                    onCheckedChange = { viewModel.toggleScheduleEnabled(schedule.id, it) },
+                                    accentColor = FocusPalette.Indigo,
+                                    outlinedSoftStyle = true,
+                                )
+                            }
                         }
 
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                        Text(
-                            text = schedule.name,
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleLarge,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = schedule.name,
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                            )
+                            if (!scheduleTagName.isNullOrBlank()) {
+                                StatusPillBadge(
+                                    text = "#$scheduleTagName",
+                                    accentColor = FocusPalette.TextSecondary,
+                                    containerColor = FocusPalette.ElevatedSurface,
+                                    borderColor = FocusPalette.BorderHairline,
+                                )
+                            }
+                        }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         // From -> To Dotted Time Connector
                         Row(
@@ -274,31 +348,32 @@ fun SchedulesScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        // Refined V2 Weekday Pills (subtle Dusk Periwinkle borders, zero neon circles)
+                        // Exact Stitch 06 Weekday Pills (32dp height, rounded-lg 8dp, bg-secondary/15 + border-secondary/60)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             val labels = listOf(1 to "M", 2 to "T", 3 to "W", 4 to "T", 5 to "F", 6 to "S", 7 to "S")
                             labels.forEach { (dayNum, letter) ->
                                 val active = activeDays.contains(dayNum)
                                 Box(
                                     modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (active) FocusPalette.IndigoContainer else FocusPalette.ElevatedSurface)
+                                        .weight(1f)
+                                        .height(32.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (active) FocusPalette.Indigo.copy(alpha = 0.15f) else FocusPalette.CardSurface)
                                         .border(
                                             1.dp,
-                                            if (active) FocusPalette.Indigo.copy(alpha = 0.65f) else FocusPalette.BorderSubtle,
-                                            RoundedCornerShape(10.dp),
+                                            if (active) FocusPalette.Indigo.copy(alpha = 0.60f) else FocusPalette.OutlineVariant.copy(alpha = 0.15f),
+                                            RoundedCornerShape(8.dp),
                                         ),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
                                         text = letter,
-                                        color = if (active) FocusPalette.TextPrimary else FocusPalette.TextMuted,
+                                        color = if (active) FocusPalette.TextPrimary else FocusPalette.TextSecondary.copy(alpha = 0.6f),
                                         style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                            fontWeight = FontWeight.Medium,
                                         ),
                                     )
                                 }
@@ -306,47 +381,36 @@ fun SchedulesScreen(
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
+                        androidx.compose.material3.HorizontalDivider(
+                            color = FocusPalette.OutlineVariant.copy(alpha = 0.15f),
+                            thickness = 1.dp,
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            val footerMeta = buildString {
+                                append("${schedule.durationMinutes}m block")
+                                if (blockedCount > 0) append(" · $blockedCount apps shielded")
+                                else if (schedule.alarmEnabled) append(" · Gentle chime")
+                            }
                             Text(
-                                text = "${schedule.emoji} ${schedule.durationMinutes}m · ${schedule.scheduleType}",
-                                color = FocusPalette.TextMuted,
+                                text = footerMeta,
+                                color = FocusPalette.TextSecondary,
                                 style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f).padding(end = 8.dp),
                             )
 
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Edit,
-                                    contentDescription = "Edit schedule",
-                                    tint = FocusPalette.TextSecondary,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clickable { editingSchedule = schedule },
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.DeleteOutline,
-                                    contentDescription = "Delete schedule",
-                                    tint = FocusPalette.TextMuted,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .clickable { deletingSchedule = schedule },
-                                )
-                                StatusPillBadge(
-                                    text = "Start now",
-                                    accentColor = FocusPalette.Mint,
-                                    containerColor = FocusPalette.MintContainer,
-                                    borderColor = FocusPalette.MintBorder,
-                                    leadingIcon = Icons.Rounded.PlayArrow,
-                                    onClick = { viewModel.startSession(schedule.id) },
-                                )
-                            }
+                            StatusPillBadge(
+                                text = "Start now",
+                                accentColor = FocusPalette.Mint,
+                                containerColor = FocusPalette.MintContainer,
+                                borderColor = FocusPalette.MintBorder,
+                                onClick = { viewModel.startSession(schedule.id) },
+                            )
                         }
                     }
                 }

@@ -12,6 +12,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,12 +28,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -55,15 +60,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -132,13 +142,13 @@ fun BentoCard(
         if (borderColor == FocusPalette.BorderHairline) {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.08f),
-                    Color.White.copy(alpha = 0.035f),
+                    FocusPalette.OutlineVariant.copy(alpha = 0.28f),
+                    FocusPalette.OutlineVariant.copy(alpha = 0.20f),
                 ),
             )
         } else {
             Brush.verticalGradient(
-                colors = listOf(borderColor.copy(alpha = 0.85f), borderColor.copy(alpha = 0.45f)),
+                colors = listOf(borderColor, borderColor.copy(alpha = (borderColor.alpha * 0.78f).coerceIn(0.12f, 1f))),
             )
         }
     }
@@ -278,6 +288,7 @@ fun StatusPillBadge(
     borderColor: Color = FocusPalette.MintBorder,
     leadingIcon: ImageVector? = null,
     showDot: Boolean = false,
+    dotColor: Color = accentColor,
     onClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(999.dp)
@@ -305,7 +316,7 @@ fun StatusPillBadge(
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(accentColor),
+                        .background(dotColor),
                 )
             }
             if (leadingIcon != null) {
@@ -342,7 +353,7 @@ fun SegmentedPillTabs(
             .fillMaxWidth()
             .clip(RoundedCornerShape(999.dp))
             .background(FocusPalette.CardSurface)
-            .border(1.dp, Color.White.copy(alpha = 0.06f), RoundedCornerShape(999.dp))
+            .border(1.dp, FocusPalette.BorderHairline, RoundedCornerShape(999.dp))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -350,12 +361,12 @@ fun SegmentedPillTabs(
             val selected = index == selectedIndex
             val bgColor by animateColorAsState(
                 targetValue = if (selected) activeColor else Color.Transparent,
-                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                animationSpec = tween(180, easing = FastOutSlowInEasing),
                 label = "segBg",
             )
             val txtColor by animateColorAsState(
-                targetValue = if (selected) activeTextColor else FocusPalette.TextSecondary,
-                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                targetValue = if (selected) activeTextColor else FocusPalette.TextMuted,
+                animationSpec = tween(180, easing = FastOutSlowInEasing),
                 label = "segText",
             )
             Box(
@@ -369,18 +380,95 @@ fun SegmentedPillTabs(
                             onSelect(index)
                         }
                     }
-                    .padding(vertical = 10.dp, horizontal = 8.dp),
+                    .padding(vertical = 9.dp, horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = title,
                     color = txtColor,
-                    style = MaterialTheme.typography.labelLarge.copy(
+                    style = MaterialTheme.typography.labelMedium.copy(
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     ),
-                    maxLines = 1,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * V2 Neuro-UX Desaturated Monochrome Frosted App Tile.
+ * Loads the real Android app icon and renders it in monochrome (saturation = 0)
+ * inside frosted obsidian to extinguish Pavlovian color-cue dopamine triggers.
+ */
+@Composable
+fun DesaturatedAppIconTile(
+    packageName: String?,
+    modifier: Modifier = Modifier,
+    fallbackIcon: ImageVector = Icons.Rounded.Apps,
+    size: Dp = 44.dp,
+    iconSize: Dp = 22.dp,
+    cornerRadius: Dp = 14.dp,
+    showLockBadge: Boolean = false,
+) {
+    val context = LocalContext.current
+    val appBitmap = remember(packageName) {
+        if (packageName.isNullOrBlank()) null
+        else runCatching {
+            context.packageManager.getApplicationIcon(packageName).toBitmap(width = 72, height = 72).asImageBitmap()
+        }.getOrNull()
+    }
+    val grayFilter = remember {
+        ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+    }
+
+    Box(modifier = modifier, contentAlignment = Alignment.BottomEnd) {
+        Surface(
+            modifier = Modifier.size(size),
+            shape = RoundedCornerShape(cornerRadius),
+            color = FocusPalette.ElevatedSurface,
+            border = BorderStroke(1.dp, FocusPalette.BorderSubtle),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (appBitmap != null) {
+                    Image(
+                        bitmap = appBitmap,
+                        contentDescription = packageName,
+                        colorFilter = grayFilter,
+                        alpha = 0.78f,
+                        modifier = Modifier
+                            .size(iconSize)
+                            .clip(RoundedCornerShape(6.dp)),
+                    )
+                } else {
+                    Icon(
+                        imageVector = fallbackIcon,
+                        contentDescription = null,
+                        tint = FocusPalette.TextSecondary,
+                        modifier = Modifier.size(iconSize),
+                    )
+                }
+            }
+        }
+        if (showLockBadge) {
+            Surface(
+                shape = CircleShape,
+                color = FocusPalette.CardSurface,
+                border = BorderStroke(1.dp, FocusPalette.BorderSpecular),
+                modifier = Modifier
+                    .offset(x = 3.dp, y = 3.dp)
+                    .size(22.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = FocusPalette.TextSecondary,
+                        modifier = Modifier.size(11.dp),
+                    )
+                }
             }
         }
     }
@@ -556,42 +644,44 @@ fun BotanicalRingEmblem(
     Canvas(modifier = modifier.size(size)) {
         val cx = this.size.width / 2f
         val cy = this.size.height / 2f
-        val r = this.size.minDimension * 0.36f
+        val outerR = this.size.minDimension * (24f / 64f)
+        val innerR = this.size.minDimension * (17f / 64f)
 
         drawCircle(
-            color = FocusPalette.BorderSpecular.copy(alpha = 0.7f),
-            radius = r * 1.24f,
+            color = FocusPalette.Mint.copy(alpha = 0.25f),
+            radius = outerR,
             center = Offset(cx, cy),
             style = Stroke(
-                width = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 5f), 0f),
+                width = 1.25.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()), 0f),
             ),
         )
         drawCircle(
-            brush = Brush.verticalGradient(listOf(FocusPalette.Mint.copy(alpha = 0.7f), FocusPalette.Gold.copy(alpha = 0.7f))),
-            radius = r,
+            color = FocusPalette.GoldDim.copy(alpha = 0.45f),
+            radius = innerR,
             center = Offset(cx, cy),
-            style = Stroke(width = 1.4.dp.toPx()),
+            style = Stroke(width = 1.25.dp.toPx()),
         )
-        // Minimal 3-petal botanical leaf inside ring
-        val topLeaf = Path().apply {
-            moveTo(cx, cy + r * 0.1f)
-            quadraticTo(cx - r * 0.3f, cy - r * 0.35f, cx, cy - r * 0.62f)
-            quadraticTo(cx + r * 0.3f, cy - r * 0.35f, cx, cy + r * 0.1f)
+        // Exact Stitch 08 3-petal botanical motif + center Amber dot
+        val topPetal = Path().apply {
+            moveTo(cx, cy - innerR)
+            quadraticTo(cx + innerR * 0.30f, cy - innerR * 0.50f, cx, cy)
+            quadraticTo(cx - innerR * 0.30f, cy - innerR * 0.50f, cx, cy - innerR)
         }
-        val leftLeaf = Path().apply {
-            moveTo(cx, cy + r * 0.15f)
-            quadraticTo(cx - r * 0.45f, cy - r * 0.1f, cx - r * 0.56f, cy + r * 0.18f)
-            quadraticTo(cx - r * 0.3f, cy + r * 0.4f, cx, cy + r * 0.15f)
+        val rightPetal = Path().apply {
+            moveTo(cx, cy)
+            quadraticTo(cx + innerR * 0.50f, cy - innerR * 0.28f, cx + innerR, cy)
+            quadraticTo(cx + innerR * 0.50f, cy + innerR * 0.28f, cx, cy)
         }
-        val rightLeaf = Path().apply {
-            moveTo(cx, cy + r * 0.15f)
-            quadraticTo(cx + r * 0.45f, cy - r * 0.1f, cx + r * 0.56f, cy + r * 0.18f)
-            quadraticTo(cx + r * 0.3f, cy + r * 0.4f, cx, cy + r * 0.15f)
+        val leftPetal = Path().apply {
+            moveTo(cx, cy)
+            quadraticTo(cx - innerR * 0.50f, cy - innerR * 0.28f, cx - innerR, cy)
+            quadraticTo(cx - innerR * 0.50f, cy + innerR * 0.28f, cx, cy)
         }
-        drawPath(topLeaf, color = FocusPalette.Mint, style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round))
-        drawPath(leftLeaf, color = FocusPalette.Cyan, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
-        drawPath(rightLeaf, color = FocusPalette.Gold, style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round))
+        drawPath(topPetal, color = FocusPalette.Mint, style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(rightPetal, color = FocusPalette.GoldDim, style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(leftPetal, color = FocusPalette.Mint, style = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(color = FocusPalette.GoldDim, radius = 2.2.dp.toPx(), center = Offset(cx, cy))
     }
 }
 
@@ -741,28 +831,82 @@ fun RegaMascotVector(
     }
 }
 
+/**
+ * Exact Stitch V2 Calm Pill Toggle Switch (40dp x 24dp).
+ * Matches `05_blocks.html` (.loop-toggle) and `06_planner.html` (#rhythm-toggle):
+ * - Checked: solid accent track (Sage / Amber / Periwinkle) with 20dp obsidian knob (#0C0E11)
+ * - Unchecked: matte surface-container (#1E2023) track with 20dp muted outline (#85948B) knob
+ */
 @Composable
 fun NocturnalSwitch(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     accentColor: Color = FocusPalette.Mint,
+    outlinedSoftStyle: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
-    Switch(
-        checked = checked,
-        onCheckedChange = {
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            onCheckedChange(it)
+    val trackColor by animateColorAsState(
+        targetValue = when {
+            checked && outlinedSoftStyle -> accentColor.copy(alpha = 0.25f)
+            checked -> accentColor
+            else -> FocusPalette.ElevatedSurface
         },
-        modifier = modifier,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = FocusPalette.SilkAlabaster,
-            checkedTrackColor = accentColor,
-            checkedBorderColor = accentColor,
-            uncheckedThumbColor = FocusPalette.TextSecondary,
-            uncheckedTrackColor = FocusPalette.ElevatedSurface,
-            uncheckedBorderColor = FocusPalette.BorderHairline,
-        ),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "switchTrack",
     )
+    val thumbColor by animateColorAsState(
+        targetValue = when {
+            checked && outlinedSoftStyle -> accentColor
+            checked -> FocusPalette.Canvas
+            else -> FocusPalette.TextMuted
+        },
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "switchThumb",
+    )
+    val thumbBias by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "switchBias",
+    )
+    val trackWidth = if (outlinedSoftStyle) 44.dp else 40.dp
+    val trackHeight = 24.dp
+    val thumbSize = if (outlinedSoftStyle) 16.dp else 20.dp
+    val horizontalPad = if (outlinedSoftStyle) 3.dp else 2.dp
+    val travel = trackWidth - thumbSize - horizontalPad * 2
+
+    Box(
+        modifier = modifier
+            .size(width = trackWidth, height = trackHeight)
+            .clip(RoundedCornerShape(999.dp))
+            .background(trackColor)
+            .then(
+                if (outlinedSoftStyle) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = if (checked) accentColor.copy(alpha = 0.5f) else FocusPalette.BorderSpecular,
+                        shape = RoundedCornerShape(999.dp),
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(!checked)
+            }
+            .padding(horizontal = horizontalPad),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = travel * thumbBias)
+                .size(thumbSize)
+                .clip(CircleShape)
+                .background(thumbColor),
+        )
+    }
 }

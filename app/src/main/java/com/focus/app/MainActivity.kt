@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.AutoGraph
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Shield
@@ -123,7 +123,7 @@ private enum class FocusTab(
     HOME("Home", Icons.Outlined.Home),
     PLANNER("Planner", Icons.Outlined.CalendarToday),
     BLOCKS("Blocks", Icons.Outlined.Shield),
-    PROGRESS("Progress", Icons.Outlined.BarChart),
+    PROGRESS("Progress", Icons.Outlined.AutoGraph),
 }
 
 @Composable
@@ -145,6 +145,7 @@ private fun FocusShellApp(
     var plannerInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
     var progressInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
     var quickStartRequestId by rememberSaveable { mutableIntStateOf(0) }
+    var pendingScheduleStartId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val isFocusSanctuaryFullscreen = activeSession != null && !showOnboarding && !showPermissions && !showSettings && !showInbox
 
@@ -232,7 +233,18 @@ private fun FocusShellApp(
                             },
                             onStartFocus = {
                                 plannerInitialSubTab = 1
+                                pendingScheduleStartId = null
                                 quickStartRequestId += 1
+                                selectedTab = FocusTab.PLANNER
+                            },
+                            onStartSchedule = { scheduleId ->
+                                plannerInitialSubTab = 0
+                                pendingScheduleStartId = scheduleId
+                                quickStartRequestId += 1
+                                selectedTab = FocusTab.PLANNER
+                            },
+                            onOpenPlanner = {
+                                plannerInitialSubTab = 0
                                 selectedTab = FocusTab.PLANNER
                             },
                             onOpenStreaks = {
@@ -244,6 +256,8 @@ private fun FocusShellApp(
                         FocusTab.PLANNER -> FocusHostScreen(
                             initialSubTab = plannerInitialSubTab,
                             autoStartToken = quickStartRequestId,
+                            autoStartScheduleId = pendingScheduleStartId,
+                            onConsumedScheduleStart = { pendingScheduleStartId = null },
                             modifier = contentModifier,
                         )
                         FocusTab.BLOCKS -> BlocksHostScreen(
@@ -282,7 +296,7 @@ private fun CalmObsidianBottomBar(
             .background(FocusPalette.NavBarSurface)
             .navigationBarsPadding(),
     ) {
-        HorizontalDivider(color = Color.White.copy(alpha = 0.06f), thickness = 1.dp)
+        HorizontalDivider(color = FocusPalette.BorderSubtle, thickness = 1.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()

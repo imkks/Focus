@@ -383,87 +383,87 @@ fun PermissionsScreen(
             }
         }
 
-        // 4. Before Focus vs With Focus Split
+        // 4. V2 Before -> After Attention Transformation Card (zero F- shame framing)
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            val reclaimedDays = selectedGoalHours * 6 + 2
+            val examTitle = toolsState.selectedExamStory?.exam?.name ?: "Deep Work"
+            BentoCard(
+                containerColor = FocusPalette.CardSurface,
+                borderColor = FocusPalette.BorderHairline,
+                ambientGlowColor = FocusPalette.Mint,
+                ambientGlowAlignment = Alignment.TopEnd,
+                contentPadding = PaddingValues(18.dp),
             ) {
-                BentoCard(
-                    modifier = Modifier.weight(1f),
-                    containerColor = FocusPalette.CoralContainer.copy(alpha = 0.6f),
-                    borderColor = FocusPalette.CoralBorder,
-                    contentPadding = PaddingValues(14.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    BentoCard(
+                        modifier = Modifier.weight(1f),
+                        containerColor = FocusPalette.CoralContainer.copy(alpha = 0.55f),
+                        borderColor = FocusPalette.CoralBorder,
+                        cornerRadius = 18.dp,
+                        contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
-                            text = "Before Focus",
+                            text = "Today · Autopilot",
                             color = FocusPalette.Coral,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                         )
-                        StatusPillBadge(
-                            text = "F-",
-                            accentColor = FocusPalette.Coral,
-                            containerColor = FocusPalette.CoralContainer,
-                            borderColor = FocusPalette.CoralBorder,
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "5h 40m",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Fragmented attention",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        RegaMascotVector(size = 56.dp, mood = RegaMood.WORRIED)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "6h+ Reels & distractions",
-                        color = FocusPalette.TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
 
-                BentoCard(
-                    modifier = Modifier.weight(1f),
-                    containerColor = FocusPalette.MintContainer.copy(alpha = 0.6f),
-                    borderColor = FocusPalette.MintBorder,
-                    contentPadding = PaddingValues(14.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Icon(
+                        imageVector = Icons.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = FocusPalette.TextMuted,
+                        modifier = Modifier.size(16.dp),
+                    )
+
+                    BentoCard(
+                        modifier = Modifier.weight(1f),
+                        containerColor = FocusPalette.MintContainer.copy(alpha = 0.55f),
+                        borderColor = FocusPalette.MintBorder,
+                        cornerRadius = 18.dp,
+                        contentPadding = PaddingValues(14.dp),
                     ) {
                         Text(
                             text = "With Focus",
                             color = FocusPalette.Mint,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                         )
-                        StatusPillBadge(
-                            text = "A+",
-                            accentColor = FocusPalette.Mint,
-                            containerColor = FocusPalette.MintContainer,
-                            borderColor = FocusPalette.MintBorder,
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "${selectedGoalHours}h Daily",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Deep flow daily",
+                            color = FocusPalette.Mint,
+                            style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        RegaMascotVector(size = 56.dp, mood = RegaMood.HAPPY)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "${selectedGoalHours}h Daily Deep Study",
-                        color = FocusPalette.TextPrimary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
                 }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "+$reclaimedDays extra days / year for $examTitle",
+                    color = FocusPalette.Gold,
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         }
 

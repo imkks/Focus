@@ -13,6 +13,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Slider
@@ -70,6 +71,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -98,6 +100,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -153,6 +156,7 @@ fun FocusTimerScreen(
             result = afterResult,
             todayTotalFocusMs = uiState.todayNetFocusMs,
             dailyGoalMins = uiState.config.dailyStudyGoalMins,
+            todaySessionCount = uiState.recentSessions.size.coerceAtLeast(1),
             tagLabel = uiState.tags.firstOrNull { it.id == uiState.config.selectedTagId }?.tagName ?: "Deep Work",
             onSaveStampUri = { uri, notes, shape ->
                 growthViewModel.saveStampFromUri(
@@ -311,8 +315,9 @@ private fun ActiveSanctuaryView(
             verticalArrangement = if (isLandscape) Arrangement.spacedBy(12.dp) else Arrangement.SpaceBetween,
         ) {
         // 1. Clean Single-Line Top Bar (Zero Wrapped Pills — V2 Active Sanctuary)
+        val totalRounds = uiState.config.pomodoroRoundsPerCycle.coerceAtLeast(1)
         val roundText = if (mode == FocusMode.POMODORO && pomState != null) {
-            "Round ${pomState.currentRound}"
+            "Round ${pomState.currentRound} of $totalRounds"
         } else {
             mode.name.lowercase().replaceFirstChar { it.uppercase() }
         }
@@ -402,17 +407,40 @@ private fun ActiveSanctuaryView(
                     style = Stroke(width = strokePx),
                 )
 
-                drawArc(
-                    brush = Brush.sweepGradient(
-                        colors = listOf(FocusPalette.Indigo, FocusPalette.Cyan, FocusPalette.Mint),
-                    ),
-                    startAngle = -90f,
-                    sweepAngle = 360f * animatedDialProgress,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
-                )
+                rotate(degrees = -90f, pivot = center) {
+                    // Subtle atmospheric arc halo
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            0.0f to FocusPalette.Mint.copy(alpha = 0.25f),
+                            0.45f to FocusPalette.Cyan.copy(alpha = 0.22f),
+                            0.85f to FocusPalette.Indigo.copy(alpha = 0.22f),
+                            1.0f to FocusPalette.Mint.copy(alpha = 0.25f),
+                            center = center,
+                        ),
+                        startAngle = 0f,
+                        sweepAngle = 360f * animatedDialProgress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx * 2.4f, cap = StrokeCap.Round),
+                    )
+                    // Primary luminous Sage -> Mist Ice -> Dusk Periwinkle chronometer arc
+                    drawArc(
+                        brush = Brush.sweepGradient(
+                            0.0f to FocusPalette.Mint,
+                            0.45f to FocusPalette.Cyan,
+                            0.85f to FocusPalette.Indigo,
+                            1.0f to FocusPalette.Mint,
+                            center = center,
+                        ),
+                        startAngle = 0f,
+                        sweepAngle = 360f * animatedDialProgress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                }
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -524,29 +552,61 @@ private fun ActiveSanctuaryView(
                             .clickable { showMusicPicker = true },
                     ) {
                         Text(
-                            text = uiState.musicPlayback.statusMessage.ifBlank { track?.title ?: "Rain on Glass" },
+                            text = track?.title ?: uiState.musicPlayback.statusMessage.ifBlank { "Rain on Glass" },
                             color = FocusPalette.TextPrimary,
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Slider(
-                            value = volumeLevel,
-                            onValueChange = { level ->
-                                volumeLevel = level
-                                val targetVol = (level * maxVol).toInt().coerceIn(0, maxVol)
-                                audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
-                            },
-                            colors = SliderDefaults.colors(
-                                thumbColor = FocusPalette.Cyan,
-                                activeTrackColor = FocusPalette.Cyan,
-                                inactiveTrackColor = FocusPalette.SurfaceControl,
-                            ),
+                        Spacer(modifier = Modifier.height(6.dp))
+                        // Precision custom sleek Mist Ice volume bar (zero clipped Material Slider padding)
+                        Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(18.dp),
-                        )
+                                .height(16.dp)
+                                .pointerInput(maxVol) {
+                                    detectTapGestures { offset ->
+                                        val next = (offset.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        volumeLevel = next
+                                        val targetVol = (next * maxVol).toInt().coerceIn(0, maxVol)
+                                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                                    }
+                                }
+                                .pointerInput(maxVol) {
+                                    detectHorizontalDragGestures { change, _ ->
+                                        change.consume()
+                                        val next = (change.position.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        volumeLevel = next
+                                        val targetVol = (next * maxVol).toInt().coerceIn(0, maxVol)
+                                        audioManager?.setStreamVolume(AudioManager.STREAM_MUSIC, targetVol, 0)
+                                    }
+                                },
+                        ) {
+                            val cy = size.height / 2f
+                            val trackH = 3.dp.toPx()
+                            val thumbR = 6.dp.toPx()
+                            val usableW = (size.width - thumbR * 2f).coerceAtLeast(1f)
+                            val thumbX = thumbR + usableW * volumeLevel.coerceIn(0f, 1f)
+                            drawLine(
+                                color = FocusPalette.SurfaceControl,
+                                start = Offset(thumbR, cy),
+                                end = Offset(size.width - thumbR, cy),
+                                strokeWidth = trackH,
+                                cap = StrokeCap.Round,
+                            )
+                            drawLine(
+                                color = FocusPalette.Cyan.copy(alpha = 0.65f),
+                                start = Offset(thumbR, cy),
+                                end = Offset(thumbX, cy),
+                                strokeWidth = trackH,
+                                cap = StrokeCap.Round,
+                            )
+                            drawCircle(
+                                color = FocusPalette.Cyan,
+                                radius = thumbR,
+                                center = Offset(thumbX, cy),
+                            )
+                        }
                     }
 
                     Surface(
@@ -593,8 +653,8 @@ private fun ActiveSanctuaryView(
                 }
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = FocusPalette.CardSurface.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, FocusPalette.OutlineVariant.copy(alpha = 0.35f)),
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
@@ -1202,6 +1262,7 @@ private fun AfterFocusCelebrationModal(
     result: AfterSessionResult,
     todayTotalFocusMs: Long,
     dailyGoalMins: Int,
+    todaySessionCount: Int,
     tagLabel: String,
     onSaveStampUri: (Uri, String, StudyStampShape) -> Unit,
     onSaveStampBitmap: (Bitmap, String, StudyStampShape) -> Unit,
@@ -1214,6 +1275,7 @@ private fun AfterFocusCelebrationModal(
     var selectedFlowMood by remember { mutableStateOf("Deep Flow") }
     var stampSaved by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
+    var showStampPickerDialog by remember { mutableStateOf(false) }
 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -1229,6 +1291,14 @@ private fun AfterFocusCelebrationModal(
     }
     val goalMs = dailyGoalMins.coerceAtLeast(1) * 60_000L
     val goalPct = ((todayTotalFocusMs.toFloat() / goalMs.toFloat()) * 100f).toInt().coerceIn(0, 100)
+    val remainingGoalMs = (goalMs - todayTotalFocusMs).coerceAtLeast(0L)
+    val focusScore = (62 + (goalPct * 0.35f).toInt()).coerceIn(64, 99)
+    val scoreDelta = ((result.sessionFocusMs / 600_000L).toInt()).coerceIn(2, 12)
+    val bankedHeadline = if (result.sessionFocusMs >= 60_000L) {
+        "${formatDurationMillis(result.sessionFocusMs)} of Deep Work Banked"
+    } else {
+        result.headline
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1238,32 +1308,25 @@ private fun AfterFocusCelebrationModal(
             modifier = Modifier
                 .fillMaxSize()
                 .background(FocusPalette.Canvas)
-                .statusBarsPadding(),
-            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 20.dp),
+                .statusBarsPadding()
+                .navigationBarsPadding(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item {
-                Spacer(modifier = Modifier.height(6.dp))
-                LuminousFocusEmblem(size = 98.dp)
-            }
-
+            // 1. Frameless Luminous Geometric Emblem + Headline + Amber Rhythm Pill
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    LuminousFocusEmblem(size = 96.dp)
+                    Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        text = result.headline,
+                        text = bankedHeadline,
                         color = FocusPalette.TextPrimary,
                         style = MaterialTheme.typography.headlineLarge,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = result.subtext,
-                        color = FocusPalette.TextSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     if (!result.noGoalConfigured) {
                         StatusPillBadge(
                             text = "${result.percentOfGoal}% of daily goal · Rhythm alive",
@@ -1276,9 +1339,158 @@ private fun AfterFocusCelebrationModal(
                 }
             }
 
-            // V2 Metacognitive Flow State Check-In ("How did your mind feel?")
+            // 2. 2-Up Bento Metric Row (FOCUS SCORE + TODAY TOTAL — 1:1 with Stitch 04)
+            if (!result.noGoalConfigured) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        BentoCard(
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(18.dp),
+                        ) {
+                            Text(
+                                text = "FOCUS SCORE",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                            )
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = "$focusScore",
+                                    color = FocusPalette.TextPrimary,
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontSize = 32.sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                                Text(
+                                    text = "+$scoreDelta",
+                                    color = FocusPalette.Mint,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                    modifier = Modifier.padding(bottom = 4.dp),
+                                )
+                            }
+                        }
+
+                        BentoCard(
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = 22.dp,
+                            contentPadding = PaddingValues(18.dp),
+                        ) {
+                            Text(
+                                text = "TODAY TOTAL",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = formatDurationMillis(todayTotalFocusMs),
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.headlineLarge.copy(
+                                    fontSize = 28.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = if (remainingGoalMs == 0L) {
+                                    "$todaySessionCount sessions · Goal met"
+                                } else {
+                                    "$todaySessionCount sessions · ${formatDurationMillis(remainingGoalMs)} left"
+                                },
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                // 3. Daily Goal Progress Bar Card (Sage -> Warm Amber gradient)
+                item {
+                    BentoCard(
+                        cornerRadius = 22.dp,
+                        contentPadding = PaddingValues(18.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Daily Goal · ${dailyGoalMins / 60}h %02dm".format(dailyGoalMins % 60),
+                                color = FocusPalette.TextPrimary,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = "$goalPct%",
+                                color = FocusPalette.Mint,
+                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(FocusPalette.ElevatedSurface),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((goalPct / 100f).coerceIn(0.06f, 1f))
+                                    .height(7.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(FocusPalette.Mint, FocusPalette.Gold),
+                                        ),
+                                    ),
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (remainingGoalMs == 0L) {
+                                "Daily goal reached — baseline permanently strengthened"
+                            } else {
+                                "Every focused minute rewires your baseline"
+                            },
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            } else {
+                item {
+                    BentoCard(contentPadding = PaddingValues(16.dp)) {
+                        Text(
+                            text = "No goal for today",
+                            color = FocusPalette.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "You focused ${formatDurationMillis(result.sessionFocusMs)} this session (total today ${formatDurationMillis(todayTotalFocusMs)}).",
+                            color = FocusPalette.TextSecondary,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+
+            // 4. V2 Metacognitive Flow State Check-In ("How did your mind feel?")
             item {
-                BentoCard(contentPadding = PaddingValues(16.dp)) {
+                BentoCard(
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(18.dp),
+                ) {
                     Text(
                         text = "How did your mind feel?",
                         color = FocusPalette.TextPrimary,
@@ -1300,11 +1512,11 @@ private fun AfterFocusCelebrationModal(
                                 color = if (selected) FocusPalette.MintContainer else FocusPalette.ElevatedSurface,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                                    if (selected) FocusPalette.Mint else Color.White.copy(alpha = 0.06f),
                                 ),
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 9.dp),
+                                    modifier = Modifier.padding(vertical = 10.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
@@ -1322,328 +1534,169 @@ private fun AfterFocusCelebrationModal(
                 }
             }
 
-            if (!result.noGoalConfigured) {
-                item {
+            // 5. Unified Tag + Study Stamp + Session Log Card (1:1 with Stitch 04)
+            item {
+                BentoCard(
+                    cornerRadius = 22.dp,
+                    contentPadding = PaddingValues(18.dp),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        BentoCard(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(16.dp),
-                        ) {
-                            Text(
-                                text = "GOAL PROGRESS",
-                                color = FocusPalette.TextMuted,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Text(
-                                    text = "${result.percentOfGoal}%",
-                                    color = FocusPalette.TextPrimary,
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                                )
-                                Text(
-                                    text = result.crossedMilestone?.let { "+$it%" } ?: "Banked",
-                                    color = FocusPalette.Mint,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    modifier = Modifier.padding(bottom = 3.dp),
-                                )
-                            }
-                        }
-
-                        BentoCard(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(16.dp),
-                        ) {
-                            Text(
-                                text = "TODAY TOTAL",
-                                color = FocusPalette.TextMuted,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = formatDurationMillis(todayTotalFocusMs),
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "Baseline rewiring",
-                                color = FocusPalette.TextMuted,
-                                style = MaterialTheme.typography.labelSmall,
-                            )
-                        }
+                        StatusPillBadge(
+                            text = "#$tagLabel",
+                            accentColor = Color(0xFFD5DAFF),
+                            containerColor = FocusPalette.IndigoContainer,
+                            borderColor = FocusPalette.IndigoBorder,
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Session tag",
+                            tint = FocusPalette.TextMuted,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
-                }
 
-                item {
-                    BentoCard(contentPadding = PaddingValues(16.dp)) {
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable { showStampPickerDialog = true }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f),
                         ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = FocusPalette.ElevatedSurface,
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.07f)),
+                                modifier = Modifier.size(36.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CameraAlt,
+                                        contentDescription = "Add Study Stamp",
+                                        tint = if (stampSaved) FocusPalette.Mint else FocusPalette.TextSecondary,
+                                        modifier = Modifier.size(17.dp),
+                                    )
+                                }
+                            }
                             Text(
-                                text = "Daily Goal",
-                                color = FocusPalette.TextPrimary,
+                                text = if (stampSaved) "Study Stamp Saved ✓" else "Add Study Stamp Photo",
+                                color = if (stampSaved) FocusPalette.Mint else FocusPalette.TextPrimary,
                                 style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                text = "Goal ${dailyGoalMins / 60}h ${dailyGoalMins % 60}m",
-                                color = FocusPalette.TextSecondary,
-                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(FocusPalette.ElevatedSurface),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth((goalPct / 100f).coerceIn(0.06f, 1f))
-                                    .height(8.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(FocusPalette.Mint, FocusPalette.Gold),
-                                        ),
-                                    ),
-                            )
-                        }
-                        val remainingGoalMs = (dailyGoalMins * 60_000L - todayTotalFocusMs).coerceAtLeast(0L)
-                        Spacer(modifier = Modifier.height(10.dp))
+
                         Text(
-                            text = if (remainingGoalMs == 0L) {
-                                "Daily goal crushed — unstoppable momentum!"
-                            } else {
-                                "Every focused minute rewires your baseline · ${formatDurationMillis(remainingGoalMs)} left"
+                            text = when (selectedShape) {
+                                StudyStampShape.SCALLOPED -> "Scalloped · Circle"
+                                StudyStampShape.CIRCLE -> "Circle · Ticket"
+                                StudyStampShape.TICKET -> "Ticket · Square"
+                                StudyStampShape.SQUARE -> "Square · Scalloped"
                             },
-                            color = FocusPalette.TextSecondary,
-                            style = MaterialTheme.typography.bodyMedium,
+                            color = FocusPalette.TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    val shapes = StudyStampShape.entries
+                                    selectedShape = shapes[(shapes.indexOf(selectedShape) + 1) % shapes.size]
+                                }
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
                         )
                     }
-                }
-            } else {
-                item {
-                    BentoCard(contentPadding = PaddingValues(16.dp)) {
-                        Text(
-                            text = "No goal for today",
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "You focused ${formatDurationMillis(result.sessionFocusMs)} this session (total today ${formatDurationMillis(todayTotalFocusMs)}). Set a daily study goal in Growth to track milestone streaks.",
-                            color = FocusPalette.TextSecondary,
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    OutlinedTextField(
+                        value = notes,
+                        onValueChange = { notes = it },
+                        placeholder = {
+                            Text(
+                                text = "Log what you finished...",
+                                color = FocusPalette.TextMuted,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = FocusPalette.Indigo,
+                            unfocusedBorderColor = Color.White.copy(alpha = 0.07f),
+                            focusedContainerColor = FocusPalette.ElevatedSurface,
+                            unfocusedContainerColor = FocusPalette.ElevatedSurface,
+                            focusedTextColor = FocusPalette.TextPrimary,
+                            unfocusedTextColor = FocusPalette.TextPrimary,
+                        ),
+                    )
                 }
             }
 
             if (result.sessionAppsCount > 0) {
                 item {
-                    BentoCard(contentPadding = PaddingValues(16.dp)) {
-                        Text(
-                            text = "App usage during focus",
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                    BentoCard(
+                        cornerRadius = 20.dp,
+                        contentPadding = PaddingValues(16.dp),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(
-                                text = "Productive apps",
-                                color = FocusPalette.Mint,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            Text("Productive apps", color = FocusPalette.Mint, style = MaterialTheme.typography.bodyMedium)
                             Text(
                                 text = formatDurationMillis(result.productiveAppUsageMs),
                                 color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = "Other / distracting apps",
-                                color = FocusPalette.Coral,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            Text(
-                                text = formatDurationMillis(result.distractingAppUsageMs),
-                                color = FocusPalette.TextPrimary,
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                BentoCard(contentPadding = PaddingValues(14.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Tag,
-                            contentDescription = null,
-                            tint = FocusPalette.TextMuted,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        StatusPillBadge(
-                            text = "#$tagLabel",
-                            accentColor = FocusPalette.Indigo,
-                            containerColor = FocusPalette.IndigoContainer,
-                            borderColor = FocusPalette.IndigoBorder,
-                        )
-                    }
-                }
-            }
-
-            item {
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it },
-                    placeholder = {
-                        Text(
-                            text = "What did you focus on? Add notes here",
-                            color = FocusPalette.TextMuted,
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = FocusPalette.Indigo,
-                        unfocusedBorderColor = FocusPalette.BorderHairline,
-                        focusedContainerColor = FocusPalette.CardSurface,
-                        unfocusedContainerColor = FocusPalette.CardSurface,
-                        focusedTextColor = FocusPalette.TextPrimary,
-                        unfocusedTextColor = FocusPalette.TextPrimary,
-                    ),
-                )
-            }
-
-            item {
-                BentoCard(contentPadding = PaddingValues(16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CameraAlt,
-                            contentDescription = null,
-                            tint = FocusPalette.Cyan,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = "Study Stamp Frame",
-                            color = FocusPalette.TextPrimary,
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        val shapeOptions = listOf(
-                            StudyStampShape.SCALLOPED to "Scalloped",
-                            StudyStampShape.CIRCLE to "Circle",
-                            StudyStampShape.TICKET to "Ticket",
-                            StudyStampShape.SQUARE to "Square",
-                        )
-                        shapeOptions.forEach { (shapeEnum, label) ->
-                            val selected = selectedShape == shapeEnum
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable { selectedShape = shapeEnum },
-                                shape = RoundedCornerShape(999.dp),
-                                color = if (selected) FocusPalette.CyanContainer else FocusPalette.ElevatedSurface,
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selected) FocusPalette.Cyan else FocusPalette.BorderHairline,
-                                ),
+                        if (result.distractingAppUsageMs > 0L) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Box(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = label,
-                                        color = if (selected) FocusPalette.Cyan else FocusPalette.TextSecondary,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                    )
-                                }
+                                Text("Other apps", color = FocusPalette.Coral, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    text = formatDurationMillis(result.distractingAppUsageMs),
+                                    color = FocusPalette.TextPrimary,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                )
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        StatusPillBadge(
-                            text = if (stampSaved) "Snap Saved ✓" else "Take Photo",
-                            accentColor = FocusPalette.Mint,
-                            containerColor = FocusPalette.MintContainer,
-                            borderColor = FocusPalette.MintBorder,
-                            onClick = { cameraLauncher.launch(null) },
-                        )
-                        StatusPillBadge(
-                            text = "Pick Gallery",
-                            accentColor = FocusPalette.Indigo,
-                            containerColor = FocusPalette.IndigoContainer,
-                            borderColor = FocusPalette.IndigoBorder,
-                            onClick = { galleryLauncher.launch("image/*") },
-                        )
-                    }
                 }
             }
 
+            // 6. Bottom Action Row (Discard | Bank Session)
             item {
+                Spacer(modifier = Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
+                    Text(
+                        text = "Discard",
+                        color = FocusPalette.TextSecondary,
+                        style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .clickable { showDiscardConfirm = true }
                             .padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = null,
-                            tint = FocusPalette.TextSecondary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            text = "Discard",
-                            color = FocusPalette.TextSecondary,
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                    )
 
                     SilkAlabasterButton(
                         text = "Bank Session",
@@ -1662,6 +1715,67 @@ private fun AfterFocusCelebrationModal(
                 }
             }
         }
+    }
+
+    if (showStampPickerDialog) {
+        AlertDialog(
+            onDismissRequest = { showStampPickerDialog = false },
+            containerColor = FocusPalette.CardSurface,
+            titleContentColor = FocusPalette.TextPrimary,
+            textContentColor = FocusPalette.TextSecondary,
+            title = { Text("Add Study Stamp Photo") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Choose frame shape:", style = MaterialTheme.typography.bodyMedium)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(
+                            StudyStampShape.SCALLOPED to "Scalloped",
+                            StudyStampShape.CIRCLE to "Circle",
+                            StudyStampShape.TICKET to "Ticket",
+                        ).forEach { (shapeEnum, label) ->
+                            val selected = selectedShape == shapeEnum
+                            StatusPillBadge(
+                                text = label,
+                                accentColor = if (selected) FocusPalette.Mint else FocusPalette.TextSecondary,
+                                containerColor = if (selected) FocusPalette.MintContainer else FocusPalette.ElevatedSurface,
+                                borderColor = if (selected) FocusPalette.Mint else FocusPalette.BorderHairline,
+                                onClick = { selectedShape = shapeEnum },
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        StatusPillBadge(
+                            text = "Take Photo",
+                            accentColor = FocusPalette.SilkAlabasterInk,
+                            containerColor = FocusPalette.SilkAlabaster,
+                            borderColor = FocusPalette.SilkAlabaster,
+                            onClick = {
+                                showStampPickerDialog = false
+                                cameraLauncher.launch(null)
+                            },
+                        )
+                        StatusPillBadge(
+                            text = "Pick Gallery",
+                            accentColor = FocusPalette.Indigo,
+                            containerColor = FocusPalette.IndigoContainer,
+                            borderColor = FocusPalette.IndigoBorder,
+                            onClick = {
+                                showStampPickerDialog = false
+                                galleryLauncher.launch("image/*")
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showStampPickerDialog = false }) {
+                    Text("Close", color = FocusPalette.TextSecondary)
+                }
+            },
+        )
     }
 
     if (showDiscardConfirm) {
@@ -1830,7 +1944,7 @@ private fun HoldToStopButton(
 
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = FocusPalette.CoralContainer.copy(alpha = 0.72f),
+        color = Color(0x1AE87584),
         border = BorderStroke(1.dp, FocusPalette.CoralBorder),
         modifier = Modifier
             .fillMaxWidth()
@@ -1853,19 +1967,26 @@ private fun HoldToStopButton(
                         .align(Alignment.CenterStart)
                         .fillMaxWidth(progress)
                         .height(height)
-                        .background(FocusPalette.Coral.copy(alpha = 0.28f)),
+                        .background(FocusPalette.Coral.copy(alpha = 0.22f)),
                 )
             }
-            // Subtle bottom hold-progress hairline track
+            // Exact Stitch 02 subtle hairline hold-progress track along base
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .fillMaxWidth(if (progress > 0f) progress else 0.25f)
+                    .fillMaxWidth()
                     .height(2.dp)
-                    .background(
-                        if (progress > 0f) FocusPalette.Coral else FocusPalette.Coral.copy(alpha = 0.35f),
-                    ),
-            )
+                    .background(FocusPalette.Coral.copy(alpha = 0.15f)),
+            ) {
+                if (progress > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(progress)
+                            .height(2.dp)
+                            .background(FocusPalette.Coral),
+                    )
+                }
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),

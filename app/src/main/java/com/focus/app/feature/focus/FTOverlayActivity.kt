@@ -35,8 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.focus.app.ui.components.BentoCard
-import com.focus.app.ui.components.RegaMascotVector
-import com.focus.app.ui.components.RegaMood
+import com.focus.app.ui.components.DesaturatedAppIconTile
 import com.focus.app.ui.components.SilkAlabasterButton
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
@@ -168,9 +167,15 @@ class FTOverlayActivity : ComponentActivity() {
                         borderColor = FocusPalette.IndigoBorder,
                         leadingIcon = Icons.Rounded.Shield,
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    RegaMascotVector(size = 108.dp, mood = RegaMood.HAPPY, showHalo = true)
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(22.dp))
+                    DesaturatedAppIconTile(
+                        packageName = blockedPkg.ifBlank { null },
+                        size = 72.dp,
+                        iconSize = 34.dp,
+                        cornerRadius = 20.dp,
+                        showLockBadge = true,
+                    )
+                    Spacer(modifier = Modifier.height(20.dp))
                     BentoCard(
                         containerColor = FocusPalette.ElevatedSurface,
                         borderColor = FocusPalette.BorderHairline,

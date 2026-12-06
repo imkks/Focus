@@ -187,7 +187,7 @@ class HomeViewModel @Inject constructor(
     fun formatScheduleWindow(schedule: FocusScheduleConfigEntity): String {
         val start = scheduleEngine.formatMinutesOfDay(schedule.startMinutesOfDay)
         val end = scheduleEngine.formatMinutesOfDay((schedule.startMinutesOfDay + schedule.durationMinutes) % 1440)
-        return "$start – $end · ${schedule.durationMinutes}m"
+        return "$start – $end"
     }
 
     fun refresh(forceRefresh: Boolean = true) {
