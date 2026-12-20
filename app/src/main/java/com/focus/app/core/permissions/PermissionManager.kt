@@ -2,6 +2,7 @@ package com.focus.app.core.permissions
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
@@ -26,6 +27,7 @@ data class PermissionSnapshot(
     val postNotifications: Boolean,
     val exactAlarms: Boolean,
     val batteryOptimizationIgnored: Boolean,
+    val fullScreenIntent: Boolean = true,
 ) {
     val grantedCount: Int
         get() = listOf(
@@ -36,9 +38,10 @@ data class PermissionSnapshot(
             postNotifications,
             exactAlarms,
             batteryOptimizationIgnored,
+            fullScreenIntent,
         ).count { it }
 
-    val totalCount: Int = 7
+    val totalCount: Int = 8
 }
 
 /**
@@ -58,6 +61,7 @@ class PermissionManager @Inject constructor(
             postNotifications = hasPostNotificationsPermission(),
             exactAlarms = hasExactAlarmPermission(),
             batteryOptimizationIgnored = isIgnoringBatteryOptimizations(),
+            fullScreenIntent = canUseFullScreenIntent(),
         )
     }
 
@@ -118,6 +122,17 @@ class PermissionManager @Inject constructor(
         }
     }
 
+    fun canUseFullScreenIntent(): Boolean {
+        // USE_FULL_SCREEN_INTENT is auto-granted before Android 14; from
+        // API 34 most apps must be granted it by the user in Settings.
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            nm?.canUseFullScreenIntent() ?: false
+        } else {
+            true
+        }
+    }
+
     fun isIgnoringBatteryOptimizations(): Boolean {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
         return pm.isIgnoringBatteryOptimizations(context.packageName)
@@ -157,6 +172,17 @@ class PermissionManager @Inject constructor(
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Intent(
                 Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.parse("package:${context.packageName}"),
+            )
+        } else {
+            appDetailsIntent()
+        }
+    }
+
+    fun fullScreenIntentSettingsIntent(): Intent {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            Intent(
+                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                 Uri.parse("package:${context.packageName}"),
             )
         } else {

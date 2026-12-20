@@ -6,6 +6,45 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 
+enum class PhaseTransitionAction {
+    NONE,
+    START_BREAK,
+    RESUME_FROM_BREAK,
+    END_SESSION,
+}
+
+/**
+ * Pure, phase-aware decision for what should happen when a phase alarm /
+ * overdue check fires. Break-end resumes for every mode; focus-end ends
+ * only a TIMER session (Pomodoro starts a break, Stopwatch keeps running).
+ * A phase is due when its remaining time has run out (small grace for
+ * alarm delivery jitter).
+ */
+object PhaseTransitionDecider {
+    const val DUE_GRACE_MS = 1_500L
+
+    fun decide(
+        mode: FocusMode,
+        phase: PomodoroPhase,
+        remainingPhaseMs: Long,
+    ): PhaseTransitionAction {
+        if (phase == PomodoroPhase.PAUSED || phase == PomodoroPhase.COMPLETED) {
+            return PhaseTransitionAction.NONE
+        }
+        if (remainingPhaseMs > DUE_GRACE_MS) return PhaseTransitionAction.NONE
+        return when (phase) {
+            PomodoroPhase.SHORT_BREAK, PomodoroPhase.LONG_BREAK ->
+                PhaseTransitionAction.RESUME_FROM_BREAK
+            PomodoroPhase.FOCUS -> when (mode) {
+                FocusMode.TIMER -> PhaseTransitionAction.END_SESSION
+                FocusMode.POMODORO -> PhaseTransitionAction.START_BREAK
+                FocusMode.STOPWATCH -> PhaseTransitionAction.NONE
+            }
+            PomodoroPhase.PAUSED, PomodoroPhase.COMPLETED -> PhaseTransitionAction.NONE
+        }
+    }
+}
+
 /**
  * Pure JVM port of Regain's Pomodoro state machine (LT3/b.e + LPm/B) and AlarmManager request codes.
  */
@@ -54,6 +93,9 @@ class PomodoroEngine @Inject constructor() {
         var breaksUsed = 0
         var phaseStartMs = session.startTime
         var accumulatedInCurrentPhaseMs = 0L
+        // TIMER focus elapsed before the current break, so resuming a break
+        // does not refill the whole timer duration.
+        var focusAccumulatedBeforeBreakMs = 0L
         var cursorMs = session.startTime
 
         for (ev in sorted) {
@@ -70,7 +112,12 @@ class PomodoroEngine @Inject constructor() {
                 FocusEventType.FT_RESUME_EVENT -> {
                     if (phase == PomodoroPhase.SHORT_BREAK || phase == PomodoroPhase.LONG_BREAK) {
                         currentRound += 1
-                        accumulatedInCurrentPhaseMs = 0L
+                        accumulatedInCurrentPhaseMs =
+                            if (FocusMode.fromString(session.mode) == FocusMode.TIMER) {
+                                focusAccumulatedBeforeBreakMs
+                            } else {
+                                0L
+                            }
                         phase = PomodoroPhase.FOCUS
                         phaseStartMs = ev.timestamp
                     } else if (phase == PomodoroPhase.PAUSED) {
@@ -79,9 +126,13 @@ class PomodoroEngine @Inject constructor() {
                     }
                 }
                 FocusEventType.FT_START_BREAK_EVENT -> {
-                    if (phase == PomodoroPhase.FOCUS ||
-                        (phase == PomodoroPhase.PAUSED && activePhaseBeforePause == PomodoroPhase.FOCUS)
+                    if (phase == PomodoroPhase.FOCUS) {
+                        focusAccumulatedBeforeBreakMs = accumulatedInCurrentPhaseMs + delta
+                        completedFocusRounds += 1
+                    } else if (phase == PomodoroPhase.PAUSED &&
+                        activePhaseBeforePause == PomodoroPhase.FOCUS
                     ) {
+                        focusAccumulatedBeforeBreakMs = accumulatedInCurrentPhaseMs
                         completedFocusRounds += 1
                     }
                     breaksUsed += 1
@@ -90,9 +141,13 @@ class PomodoroEngine @Inject constructor() {
                     phaseStartMs = ev.timestamp
                 }
                 FocusEventType.FT_START_LONG_BREAK_EVENT -> {
-                    if (phase == PomodoroPhase.FOCUS ||
-                        (phase == PomodoroPhase.PAUSED && activePhaseBeforePause == PomodoroPhase.FOCUS)
+                    if (phase == PomodoroPhase.FOCUS) {
+                        focusAccumulatedBeforeBreakMs = accumulatedInCurrentPhaseMs + delta
+                        completedFocusRounds += 1
+                    } else if (phase == PomodoroPhase.PAUSED &&
+                        activePhaseBeforePause == PomodoroPhase.FOCUS
                     ) {
+                        focusAccumulatedBeforeBreakMs = accumulatedInCurrentPhaseMs
                         completedFocusRounds += 1
                     }
                     breaksUsed += 1
@@ -124,10 +179,14 @@ class PomodoroEngine @Inject constructor() {
         } else {
             max(0L, targetPhaseDurationMs - totalInPhase)
         }
-        val phaseEndMs = if (phase == PomodoroPhase.PAUSED || remainingPhaseMs == 0L && FocusMode.fromString(session.mode) == FocusMode.STOPWATCH) {
-            0L
-        } else {
-            nowMs + remainingPhaseMs
+        val isStopwatchFocus = FocusMode.fromString(session.mode) == FocusMode.STOPWATCH &&
+            phase == PomodoroPhase.FOCUS
+        val phaseEndMs = when {
+            phase == PomodoroPhase.PAUSED || isStopwatchFocus -> 0L
+            remainingPhaseMs > 0L -> nowMs + remainingPhaseMs
+            // Overdue: report when the phase was actually due, not "now",
+            // so overdue checks do not flap on every poll.
+            else -> cursorMs + max(0L, targetPhaseDurationMs - accumulatedInCurrentPhaseMs)
         }
 
         return PomodoroState(

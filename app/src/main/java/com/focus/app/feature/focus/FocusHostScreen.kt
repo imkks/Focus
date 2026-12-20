@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -38,7 +39,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.focus.app.core.permissions.PermissionGrantWatcher
+import com.focus.app.core.permissions.PermissionManager
+import com.focus.app.feature.permissions.FocusPermissionGateDialog
 import com.focus.app.ui.components.SegmentedPillTabs
 import com.focus.app.ui.components.StatusPillBadge
 import com.focus.app.ui.theme.FocusPalette
@@ -46,16 +53,21 @@ import com.focus.app.ui.theme.FocusPalette
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FocusHostScreen(
+    permissionManager: PermissionManager,
+    permissionGrantWatcher: PermissionGrantWatcher? = null,
     modifier: Modifier = Modifier,
     initialSubTab: Int = 0,
     autoStartToken: Int = 0,
     autoStartScheduleId: Long? = null,
+    autoStartOverrideDurationMs: Long? = null,
     onConsumedScheduleStart: () -> Unit = {},
     viewModel: FocusViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var subTabIndex by rememberSaveable { mutableIntStateOf(initialSubTab.coerceIn(0, 1)) }
-    var lastHandledStartToken by rememberSaveable { mutableIntStateOf(autoStartToken) }
+    // Start at 0, not autoStartToken: if Planner first composes after Home
+    // already incremented the token, the start request must still fire.
+    var lastHandledStartToken by rememberSaveable { mutableIntStateOf(0) }
     var showMusicPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialSubTab) {
@@ -65,11 +77,25 @@ fun FocusHostScreen(
     LaunchedEffect(autoStartToken) {
         if (autoStartToken > lastHandledStartToken) {
             lastHandledStartToken = autoStartToken
-            if (uiState.activeSession == null) {
-                viewModel.startSession(autoStartScheduleId)
-            }
+            // ViewModel re-checks for a live session and applies the
+            // permission gate; uiState may not have emitted yet here.
+            viewModel.startSession(autoStartScheduleId, autoStartOverrideDurationMs)
             onConsumedScheduleStart()
         }
+    }
+
+    // Returning from Settings (or re-entering the app): continue a pending
+    // start/resume if permissions were granted, otherwise refresh the gate
+    // dialog / surface degraded protection for a live session.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshPermissionsOnResume()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // If a focus session is actively running, immerse directly in the Focus Sanctuary
@@ -79,6 +105,7 @@ fun FocusHostScreen(
             viewModel = viewModel,
             modifier = modifier,
         )
+        PermissionGateHost(viewModel, permissionManager, permissionGrantWatcher)
         return
     }
 
@@ -195,4 +222,25 @@ fun FocusHostScreen(
             },
         )
     }
+
+    PermissionGateHost(viewModel, permissionManager, permissionGrantWatcher)
+}
+
+@Composable
+private fun PermissionGateHost(
+    viewModel: FocusViewModel,
+    permissionManager: PermissionManager,
+    permissionGrantWatcher: PermissionGrantWatcher?,
+) {
+    val gate by viewModel.permissionGateState.collectAsStateWithLifecycle()
+    val currentGate = gate ?: return
+    FocusPermissionGateDialog(
+        gate = currentGate,
+        permissionManager = permissionManager,
+        permissionGrantWatcher = permissionGrantWatcher,
+        onContinueAnyway = { viewModel.continuePastPermissionGate() },
+        onDismiss = { viewModel.dismissPermissionGate() },
+        onEndSession = { viewModel.endSessionFromPermissionGate() },
+        onRecheck = { viewModel.refreshPermissionsOnResume() },
+    )
 }

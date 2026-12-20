@@ -38,7 +38,11 @@ import androidx.lifecycle.lifecycleScope
 import com.focus.app.MainActivity
 import com.focus.app.core.focus.FocusAlarmReceiver
 import com.focus.app.core.focus.FocusAlarmScheduler
+import com.focus.app.core.focus.FocusMode
 import com.focus.app.core.focus.FocusRepository
+import com.focus.app.core.permissions.FocusPermissionGate
+import com.focus.app.core.permissions.PermissionGateRequest
+import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.ui.components.BentoCard
 import com.focus.app.ui.components.RegaMascotVector
 import com.focus.app.ui.components.RegaMood
@@ -60,6 +64,9 @@ import javax.inject.Inject
 class C68AlarmActivity : ComponentActivity() {
 
     @Inject lateinit var focusRepository: FocusRepository
+    @Inject lateinit var permissionManager: PermissionManager
+
+    private var startHandled = false
     @Inject lateinit var soundEffectsManager: com.focus.app.core.media.FocusSoundEffectsManager
 
     companion object {
@@ -246,12 +253,38 @@ class C68AlarmActivity : ComponentActivity() {
     }
 
     private fun startFocusFromAlarm(scheduleId: Long, durationMs: Long) {
+        // Slider fires repeatedly past the threshold; handle once.
+        if (startHandled) return
+        startHandled = true
         lifecycleScope.launch {
             if (focusRepository.getActiveSession() == null) {
-                focusRepository.startSessionFromConfig(
-                    scheduleId = scheduleId.takeIf { it > 0L },
-                    overrideDurationMs = durationMs.takeIf { it > 0L },
+                val schedule = scheduleId.takeIf { it > 0L }
+                    ?.let { focusRepository.getSchedule(it) }
+                val gate = FocusPermissionGate.evaluate(
+                    permissionManager.getSnapshot(),
+                    PermissionGateRequest(
+                        mode = FocusMode.STOPWATCH,
+                        isScheduled = true,
+                        notificationsBlocked = schedule?.isNotificationsBlocked
+                            ?: focusRepository.getConfig().isNotificationsBlocked,
+                    ),
                 )
+                if (!gate.canStart) {
+                    // Do not start unshielded; send the user into Focus,
+                    // where starting from Planner shows the fix dialog.
+                    FocusAlarmReceiver.postAlertNotification(
+                        context = this@C68AlarmActivity,
+                        title = "Focus didn't start",
+                        message = "Missing " +
+                            gate.missingRequired.joinToString(", ") { it.label } +
+                            ". Open Focus to fix permissions, then start the session.",
+                    )
+                } else {
+                    focusRepository.startSessionFromConfig(
+                        scheduleId = scheduleId.takeIf { it > 0L },
+                        overrideDurationMs = durationMs.takeIf { it > 0L },
+                    )
+                }
             }
             val main = Intent(this@C68AlarmActivity, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

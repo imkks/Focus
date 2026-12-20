@@ -857,6 +857,20 @@ fun OnboardingFlowScreen(
                             intentProvider = { permissionManager.appNotificationsIntent() },
                         ),
                         OnboardingPermissionStep(
+                            title = "Alarms & Reminders",
+                            description = "Triggers exact Pomodoro & schedule alarms.",
+                            granted = snapshot.exactAlarms,
+                            disclosureType = null,
+                            intentProvider = { permissionManager.exactAlarmIntent() },
+                        ),
+                        OnboardingPermissionStep(
+                            title = "Full-Screen Alarms",
+                            description = "Lets scheduled alarms wake the screen (Android 14+).",
+                            granted = snapshot.fullScreenIntent,
+                            disclosureType = null,
+                            intentProvider = { permissionManager.fullScreenIntentSettingsIntent() },
+                        ),
+                        OnboardingPermissionStep(
                             title = "Battery Settings",
                             description = "Keeps focus timers reliable in background.",
                             granted = snapshot.batteryOptimizationIgnored,
@@ -905,6 +919,10 @@ fun OnboardingFlowScreen(
                                                     notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                                 } else if (row.title == "Battery Settings") {
                                                     launchGuidedPermission(context, permissionManager, permissionGrantWatcher, GuidedPermissionType.BATTERY)
+                                                } else if (row.title == "Alarms & Reminders") {
+                                                    launchGuidedPermission(context, permissionManager, permissionGrantWatcher, GuidedPermissionType.EXACT_ALARMS)
+                                                } else if (row.title == "Full-Screen Alarms") {
+                                                    launchGuidedPermission(context, permissionManager, permissionGrantWatcher, GuidedPermissionType.FULL_SCREEN_INTENT)
                                                 } else {
                                                     launchIntent(row.intentProvider())
                                                 }

@@ -68,6 +68,11 @@ class LocalFocusRepository @Inject constructor(
     )
 
     private val initMutex = Mutex()
+    // Serializes session mutations so alarm/monitor/notification/UI actions
+    // cannot interleave. Public entry points take the lock and delegate to
+    // *Locked helpers, which never call public entry points (Mutex is not
+    // re-entrant).
+    private val sessionMutex = Mutex()
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     override suspend fun ensureInitialized() = withContext(Dispatchers.IO) {
@@ -263,6 +268,9 @@ class LocalFocusRepository @Inject constructor(
 
     override suspend fun getActiveSession(): FocusTimerSessionEntity? = focusDao.getActiveSession()
 
+    override suspend fun getSchedule(scheduleId: Long): FocusScheduleConfigEntity? =
+        focusDao.getScheduleById(scheduleId)
+
     override suspend fun getEventsForSession(sessionId: Long): List<FocusTimerEventEntity> {
         return focusDao.getEventsForSession(sessionId)
     }
@@ -333,11 +341,18 @@ class LocalFocusRepository @Inject constructor(
     override suspend fun startSessionFromConfig(
         scheduleId: Long?,
         overrideDurationMs: Long?,
+    ): FocusTimerSessionEntity = sessionMutex.withLock {
+        startSessionLocked(scheduleId, overrideDurationMs)
+    }
+
+    private suspend fun startSessionLocked(
+        scheduleId: Long?,
+        overrideDurationMs: Long?,
     ): FocusTimerSessionEntity = withContext(Dispatchers.IO) {
         ensureInitialized()
         val existing = focusDao.getActiveSession()
         if (existing != null) {
-            endSession(existing.id, markDeleted = false)
+            endSessionLocked(existing.id, markDeleted = false)
         }
 
         val config = getConfig()
@@ -348,7 +363,7 @@ class LocalFocusRepository @Inject constructor(
         } else {
             FocusMode.fromString(config.defaultMode)
         }
-        val durationMs = overrideDurationMs ?: when {
+        val durationMs = overrideDurationMs?.takeIf { it > 0L } ?: when {
             schedule != null -> schedule.durationMinutes.coerceAtLeast(5) * 60_000L
             mode == FocusMode.POMODORO -> config.pomodoroFocusDurationMs
             mode == FocusMode.TIMER -> config.timerDurationMs
@@ -413,10 +428,22 @@ class LocalFocusRepository @Inject constructor(
         savedSession
     }
 
-    override suspend fun pauseSession(sessionId: Long) = withContext(Dispatchers.IO) {
+    override suspend fun pauseSession(sessionId: Long) {
+        sessionMutex.withLock { pauseSessionLocked(sessionId) }
+    }
+
+    private suspend fun pauseSessionLocked(sessionId: Long) = withContext(Dispatchers.IO) {
         val session = focusDao.getSessionById(sessionId) ?: return@withContext
         if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
         val now = System.currentTimeMillis()
+        val state = pomodoroEngine.evaluateCurrentPhase(
+            session,
+            focusDao.getEventsForSession(sessionId),
+            now,
+        )
+        if (state.phase == PomodoroPhase.PAUSED || state.phase == PomodoroPhase.COMPLETED) {
+            return@withContext
+        }
         focusDao.insertEvent(
             FocusTimerEventEntity(
                 sessionId = sessionId,
@@ -428,10 +455,23 @@ class LocalFocusRepository @Inject constructor(
         stopFocusMusicService(paused = true)
     }
 
-    override suspend fun resumeSession(sessionId: Long) = withContext(Dispatchers.IO) {
+    override suspend fun resumeSession(sessionId: Long) {
+        sessionMutex.withLock { resumeSessionLocked(sessionId) }
+    }
+
+    private suspend fun resumeSessionLocked(sessionId: Long) = withContext(Dispatchers.IO) {
         val session = focusDao.getSessionById(sessionId) ?: return@withContext
         if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
         val now = System.currentTimeMillis()
+        val eventsBefore = focusDao.getEventsForSession(sessionId)
+        val stateBefore = pomodoroEngine.evaluateCurrentPhase(session, eventsBefore, now)
+        // Resume is only valid from pause or from a break (ending it early).
+        if (stateBefore.phase != PomodoroPhase.PAUSED &&
+            stateBefore.phase != PomodoroPhase.SHORT_BREAK &&
+            stateBefore.phase != PomodoroPhase.LONG_BREAK
+        ) {
+            return@withContext
+        }
         focusDao.insertEvent(
             FocusTimerEventEntity(
                 sessionId = sessionId,
@@ -442,19 +482,47 @@ class LocalFocusRepository @Inject constructor(
         FocusAlarmReceiver.cancelAlertNotifications(context)
         val events = focusDao.getEventsForSession(sessionId)
         val phaseState = pomodoroEngine.evaluateCurrentPhase(session, events, now)
-        val updatedSession = if (FocusMode.fromString(session.mode) == FocusMode.TIMER && phaseState.phaseEndMs > now) {
-            session.copy(expectedEndTime = phaseState.phaseEndMs).also { focusDao.updateSession(it) }
+        // expectedEndTime tracks the end of the phase resumed into: focus
+        // end for TIMER/POMODORO, break end when resuming a paused break,
+        // null for open-ended Stopwatch focus (scheduled sessions keep
+        // their schedule end, ended by the schedule alarm).
+        val newExpectedEnd: Long? = when {
+            phaseState.phase == PomodoroPhase.FOCUS &&
+                FocusMode.fromString(session.mode) == FocusMode.STOPWATCH ->
+                if (session.scheduleId != null) session.expectedEndTime else null
+            phaseState.phaseEndMs > 0L -> phaseState.phaseEndMs
+            else -> null
+        }
+        val updatedSession = if (newExpectedEnd != session.expectedEndTime) {
+            session.copy(expectedEndTime = newExpectedEnd).also { focusDao.updateSession(it) }
         } else {
             session
         }
-        val triggerAt = if (phaseState.phaseEndMs > now) phaseState.phaseEndMs else null
+        val triggerAt = phaseState.phaseEndMs.takeIf { it > now }
         alarmScheduler.scheduleSessionAlarms(updatedSession, triggerAt, isPaused = false)
     }
 
-    override suspend fun startBreak(sessionId: Long, isLongBreak: Boolean) = withContext(Dispatchers.IO) {
+    override suspend fun startBreak(sessionId: Long, isLongBreak: Boolean) {
+        sessionMutex.withLock { startBreakLocked(sessionId, isLongBreak, bypassBreakLimit = false) }
+    }
+
+    private suspend fun startBreakLocked(
+        sessionId: Long,
+        isLongBreak: Boolean,
+        bypassBreakLimit: Boolean,
+    ) = withContext(Dispatchers.IO) {
         val session = focusDao.getSessionById(sessionId) ?: return@withContext
         if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
         val now = System.currentTimeMillis()
+        val state = pomodoroEngine.evaluateCurrentPhase(
+            session,
+            focusDao.getEventsForSession(sessionId),
+            now,
+        )
+        // Breaks only start from focus; manual breaks respect the allowance.
+        // Automatic Pomodoro cycle breaks bypass it (a manual-break limit).
+        if (state.phase != PomodoroPhase.FOCUS) return@withContext
+        if (!bypassBreakLimit && state.breaksUsed >= session.breaksAllowed) return@withContext
         val type = if (isLongBreak) {
             FocusEventType.FT_START_LONG_BREAK_EVENT
         } else {
@@ -469,10 +537,17 @@ class LocalFocusRepository @Inject constructor(
                 durationMs = breakLen,
             ),
         )
-        alarmScheduler.scheduleSessionAlarms(session, now + breakLen, isPaused = false)
+        val breakEnd = now + breakLen
+        val updatedSession = session.copy(expectedEndTime = breakEnd)
+            .also { focusDao.updateSession(it) }
+        alarmScheduler.scheduleSessionAlarms(updatedSession, breakEnd, isPaused = false)
     }
 
-    override suspend fun endBreak(sessionId: Long) = withContext(Dispatchers.IO) {
+    override suspend fun endBreak(sessionId: Long) {
+        sessionMutex.withLock { endBreakLocked(sessionId) }
+    }
+
+    private suspend fun endBreakLocked(sessionId: Long) = withContext(Dispatchers.IO) {
         val session = focusDao.getSessionById(sessionId) ?: return@withContext
         if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext
         val now = System.currentTimeMillis()
@@ -481,77 +556,98 @@ class LocalFocusRepository @Inject constructor(
         if (state.phase != PomodoroPhase.SHORT_BREAK && state.phase != PomodoroPhase.LONG_BREAK) {
             return@withContext
         }
-        resumeSession(sessionId)
+        resumeSessionLocked(sessionId)
     }
 
-    override suspend fun handlePhaseAlarmTransition(sessionId: Long): String? = withContext(Dispatchers.IO) {
-        val session = focusDao.getSessionById(sessionId) ?: return@withContext null
-        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext null
-        val now = System.currentTimeMillis()
-        val mode = FocusMode.fromString(session.mode)
-        val events = focusDao.getEventsForSession(sessionId)
-        val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+    override suspend fun handlePhaseAlarmTransition(sessionId: Long): String? =
+        sessionMutex.withLock { handlePhaseAlarmTransitionLocked(sessionId) }
 
-        return@withContext when (mode) {
-            FocusMode.TIMER -> {
-                endSession(sessionId, markDeleted = false)
-                "Focus Timer Complete!"
+    private suspend fun handlePhaseAlarmTransitionLocked(sessionId: Long): String? =
+        withContext(Dispatchers.IO) {
+            val session = focusDao.getSessionById(sessionId) ?: return@withContext null
+            if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) {
+                return@withContext null
             }
-            FocusMode.POMODORO -> {
-                when (state.phase) {
-                    PomodoroPhase.FOCUS -> {
-                        val nextPhase = pomodoroEngine.nextPhaseAfterFocus(
-                            completedFocusRounds = state.completedFocusRounds + 1,
-                            roundsPerCycle = session.pomodoroRoundsPerCycle,
-                        )
-                        startBreak(sessionId, isLongBreak = nextPhase == PomodoroPhase.LONG_BREAK)
-                        if (nextPhase == PomodoroPhase.LONG_BREAK) {
-                            "Round complete — Long Break started"
-                        } else {
-                            "Round complete — Short Break started"
-                        }
+            val now = System.currentTimeMillis()
+            val mode = FocusMode.fromString(session.mode)
+            val events = focusDao.getEventsForSession(sessionId)
+            val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+
+            // Phase-aware: due break resumes for every mode; due focus ends
+            // only TIMER, starts a break for POMODORO, never ends STOPWATCH.
+            // Paused/completed/not-yet-due is a no-op, so stale alarms or
+            // monitor polls cannot flap phases.
+            when (PhaseTransitionDecider.decide(mode, state.phase, state.remainingPhaseMs)) {
+                PhaseTransitionAction.NONE -> null
+                PhaseTransitionAction.END_SESSION -> {
+                    endSessionLocked(sessionId, markDeleted = false)
+                    "Focus Timer Complete!"
+                }
+                PhaseTransitionAction.START_BREAK -> {
+                    val nextPhase = pomodoroEngine.nextPhaseAfterFocus(
+                        completedFocusRounds = state.completedFocusRounds + 1,
+                        roundsPerCycle = session.pomodoroRoundsPerCycle,
+                    )
+                    startBreakLocked(
+                        sessionId,
+                        isLongBreak = nextPhase == PomodoroPhase.LONG_BREAK,
+                        bypassBreakLimit = true,
+                    )
+                    if (nextPhase == PomodoroPhase.LONG_BREAK) {
+                        "Round complete — Long Break started"
+                    } else {
+                        "Round complete — Short Break started"
                     }
-                    PomodoroPhase.SHORT_BREAK, PomodoroPhase.LONG_BREAK -> {
-                        resumeSession(sessionId)
-                        "Break finished — Back to Focus!"
-                    }
-                    PomodoroPhase.PAUSED, PomodoroPhase.COMPLETED -> null
+                }
+                PhaseTransitionAction.RESUME_FROM_BREAK -> {
+                    resumeSessionLocked(sessionId)
+                    "Break finished — Back to Focus!"
                 }
             }
-            FocusMode.STOPWATCH -> null
         }
-    }
 
-    override suspend fun checkAndAutoPauseForInactivity(sessionId: Long): Boolean = withContext(Dispatchers.IO) {
-        val session = focusDao.getSessionById(sessionId) ?: return@withContext false
-        if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext false
-        val now = System.currentTimeMillis()
-        val events = focusDao.getEventsForSession(sessionId)
-        val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
-        if (state.phase == PomodoroPhase.PAUSED) return@withContext false
+    override suspend fun checkAndAutoPauseForInactivity(sessionId: Long): Boolean =
+        sessionMutex.withLock { checkAndAutoPauseForInactivityLocked(sessionId) }
 
-        val lastFtTs = events.lastOrNull()?.timestamp ?: session.startTime
-        val productivePkgs = usageDao.getInstalledProductiveAppIds()
-        val lastProductiveTs = if (productivePkgs.isNotEmpty()) {
-            usageDao.getLatestEventTimestampForPackages(productivePkgs) ?: 0L
-        } else {
-            0L
+    private suspend fun checkAndAutoPauseForInactivityLocked(sessionId: Long): Boolean =
+        withContext(Dispatchers.IO) {
+            val session = focusDao.getSessionById(sessionId) ?: return@withContext false
+            if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) {
+                return@withContext false
+            }
+            val now = System.currentTimeMillis()
+            val events = focusDao.getEventsForSession(sessionId)
+            val state = pomodoroEngine.evaluateCurrentPhase(session, events, now)
+            if (state.phase == PomodoroPhase.PAUSED) return@withContext false
+
+            val lastFtTs = events.lastOrNull()?.timestamp ?: session.startTime
+            val productivePkgs = usageDao.getInstalledProductiveAppIds()
+            val lastProductiveTs = if (productivePkgs.isNotEmpty()) {
+                usageDao.getLatestEventTimestampForPackages(productivePkgs) ?: 0L
+            } else {
+                0L
+            }
+            val lastActivityTs = maxOf(lastFtTs, lastProductiveTs)
+
+            if (statsEngine.shouldAutoPauseForInactivity(lastActivityTs, now)) {
+                pauseSessionLocked(sessionId)
+                true
+            } else {
+                val thresholdMs = FocusDefaults.FT_INACTIVITY_THRESHOLD_HOURS * 3_600_000L
+                val remainingToIdleMs = (thresholdMs - (now - lastActivityTs)).coerceAtLeast(60_000L)
+                alarmScheduler.rescheduleInactivityCheck(sessionId, now + remainingToIdleMs + 300_000L)
+                false
+            }
         }
-        val lastActivityTs = maxOf(lastFtTs, lastProductiveTs)
-
-        if (statsEngine.shouldAutoPauseForInactivity(lastActivityTs, now)) {
-            pauseSession(sessionId)
-            true
-        } else {
-            val thresholdMs = FocusDefaults.FT_INACTIVITY_THRESHOLD_HOURS * 3_600_000L
-            val remainingToIdleMs = (thresholdMs - (now - lastActivityTs)).coerceAtLeast(60_000L)
-            alarmScheduler.rescheduleInactivityCheck(sessionId, now + remainingToIdleMs + 300_000L)
-            false
-        }
-    }
 
     override suspend fun endSession(sessionId: Long, markDeleted: Boolean): AfterSessionResult? =
-        withContext(Dispatchers.IO) {
+        sessionMutex.withLock { endSessionLocked(sessionId, markDeleted) }
+
+    private suspend fun endSessionLocked(
+        sessionId: Long,
+        markDeleted: Boolean,
+    ): AfterSessionResult? =
+withContext(Dispatchers.IO) {
             val session = focusDao.getSessionById(sessionId) ?: return@withContext null
             if (FocusSessionStatus.fromString(session.status) != FocusSessionStatus.ACTIVE) return@withContext null
 
@@ -681,11 +777,13 @@ class LocalFocusRepository @Inject constructor(
             )
         }
 
-    override suspend fun discardCompletedSession(sessionId: Long) = withContext(Dispatchers.IO) {
+    override suspend fun discardCompletedSession(sessionId: Long) = sessionMutex.withLock {
+        withContext(Dispatchers.IO) {
         val session = focusDao.getSessionById(sessionId) ?: return@withContext
         focusDao.updateSession(session.copy(status = FocusSessionStatus.DELETED.name))
         focusDao.deleteSessionStatsForSession(sessionId)
-        focusDao.deleteSessionAppUsageForSession(sessionId)
+            focusDao.deleteSessionAppUsageForSession(sessionId)
+        }
     }
 
     override suspend fun saveSessionNotes(sessionId: Long, notes: String) = withContext(Dispatchers.IO) {
@@ -693,9 +791,9 @@ class LocalFocusRepository @Inject constructor(
         focusDao.updateSessionNotes(sessionId, notes.trim())
     }
 
-    override suspend fun endActiveSessionOnClockTamper(): Boolean = withContext(Dispatchers.IO) {
-        val active = focusDao.getActiveSession() ?: return@withContext false
-        endSession(active.id, markDeleted = false)
+    override suspend fun endActiveSessionOnClockTamper(): Boolean = sessionMutex.withLock {
+        val active = focusDao.getActiveSession() ?: return@withLock false
+        endSessionLocked(active.id, markDeleted = false)
         true
     }
 

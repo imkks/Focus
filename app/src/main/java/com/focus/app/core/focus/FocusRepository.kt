@@ -34,6 +34,7 @@ interface FocusRepository {
     suspend fun setAppRestriction(appId: String, type: AppRestrictionType, enabled: Boolean)
 
     suspend fun getActiveSession(): FocusTimerSessionEntity?
+    suspend fun getSchedule(scheduleId: Long): FocusScheduleConfigEntity?
     suspend fun getEventsForSession(sessionId: Long): List<FocusTimerEventEntity>
     suspend fun getActiveFocusSessionSnapshot(nowMs: Long = System.currentTimeMillis()): ActiveFocusSessionSnapshot
 

@@ -20,7 +20,11 @@ import com.focus.app.core.config.FocusDefaults
 import com.focus.app.core.database.dao.AppLimitDao
 import com.focus.app.core.database.dao.FeatureStatusDao
 import com.focus.app.core.database.entity.AppHeartbeatEntity
+import com.focus.app.core.focus.FocusMode
 import com.focus.app.core.focus.FocusRepository
+import com.focus.app.core.focus.PhaseTransitionAction
+import com.focus.app.core.focus.PhaseTransitionDecider
+import com.focus.app.core.focus.PomodoroEngine
 import com.focus.app.core.limits.OverlayAction
 import com.focus.app.core.permissions.PermissionManager
 import com.focus.app.core.usage.PhoneLockUnlockReceiver
@@ -56,6 +60,7 @@ class FocusMonitorService : Service() {
     @Inject lateinit var phoneLockUnlockReceiver: PhoneLockUnlockReceiver
     @Inject lateinit var monitorStateHolder: MonitorStateHolder
     @Inject lateinit var focusRepository: FocusRepository
+    @Inject lateinit var pomodoroEngine: PomodoroEngine
     @Inject lateinit var prefs: SharedPreferences
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -162,13 +167,23 @@ class FocusMonitorService : Service() {
 
     private suspend fun checkOverdueActiveFocusPhase(now: Long) {
         val activeSession = focusRepository.getActiveSession() ?: return
-        val expectedEnd = activeSession.expectedEndTime ?: return
-        if (expectedEnd > 0L && now >= expectedEnd + 2_000L) {
-            val events = focusRepository.getEventsForSession(activeSession.id)
-            val paused = events.lastOrNull()?.eventType == com.focus.app.core.focus.FocusEventType.FT_PAUSE_EVENT.code
-            if (!paused) {
-                focusRepository.handlePhaseAlarmTransition(activeSession.id)
-            }
+        val events = focusRepository.getEventsForSession(activeSession.id)
+        val state = pomodoroEngine.evaluateCurrentPhase(activeSession, events, now)
+        // Phase-aware overdue check (not expectedEndTime alone, which is
+        // stale across break/focus transitions): only act when the current
+        // phase is actually due and the decider says a transition applies.
+        // Paused, Stopwatch-focus and not-yet-due phases are no-ops.
+        if (state.remainingPhaseMs > 0L) return
+        val action = PhaseTransitionDecider.decide(
+            mode = FocusMode.fromString(activeSession.mode),
+            phase = state.phase,
+            remainingPhaseMs = state.remainingPhaseMs,
+        )
+        if (action != PhaseTransitionAction.NONE &&
+            state.phaseEndMs > 0L &&
+            now >= state.phaseEndMs + 2_000L
+        ) {
+            focusRepository.handlePhaseAlarmTransition(activeSession.id)
         }
     }
 
