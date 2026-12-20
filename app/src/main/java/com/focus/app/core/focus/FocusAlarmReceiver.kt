@@ -8,7 +8,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import com.focus.app.MainActivity
 import com.focus.app.core.database.dao.FocusDao
+import com.focus.app.core.permissions.FocusPermissionGate
+import com.focus.app.core.permissions.PermissionGateRequest
+import com.focus.app.core.permissions.PermissionGateResult
+import com.focus.app.core.permissions.PermissionManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +30,7 @@ class FocusAlarmReceiver : BroadcastReceiver() {
     @Inject lateinit var focusRepository: FocusRepository
     @Inject lateinit var focusDao: FocusDao
     @Inject lateinit var alarmScheduler: FocusAlarmScheduler
+    @Inject lateinit var permissionManager: PermissionManager
 
     companion object {
         const val ALERT_CHANNEL_ID = "focus_alerts_channel"
@@ -57,10 +63,20 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                     ),
                 )
             }
+            val openAppPi = PendingIntent.getActivity(
+                context,
+                notificationId + 7000,
+                Intent(context, MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
             val builder = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(title)
                 .setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setContentIntent(openAppPi)
                 .setAutoCancel(true)
             if (resumeSessionId != null && resumeSessionId > 0L) {
                 val resumeIntent = Intent(context, FocusAlarmReceiver::class.java).apply {
@@ -155,8 +171,29 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                     FocusAlarmScheduler.ACTION_FT_RESUME -> {
                         val sessionId = intent.getLongExtra(FocusAlarmScheduler.EXTRA_SESSION_ID, -1L)
                         if (sessionId > 0L) {
-                            focusRepository.resumeSession(sessionId)
-                            cancelAlertNotifications(context)
+                            val active = focusRepository.getActiveSession()
+                            val gate = active?.takeIf { it.id == sessionId }?.let {
+                                FocusPermissionGate.evaluate(
+                                    permissionManager.getSnapshot(),
+                                    PermissionGateRequest(
+                                        mode = FocusMode.fromString(it.mode),
+                                        isScheduled = it.scheduleId != null,
+                                        notificationsBlocked = it.isNotificationsBlocked,
+                                    ),
+                                )
+                            }
+                            if (gate != null && !gate.canStart) {
+                                postAlertNotification(
+                                    context = context,
+                                    title = "Focus not resumed",
+                                    message = "Missing ${missingLabels(gate)}. " +
+                                        "Open Focus to fix permissions, then resume.",
+                                    notificationId = INACTIVITY_NOTIFICATION_ID,
+                                )
+                            } else {
+                                focusRepository.resumeSession(sessionId)
+                                cancelAlertNotifications(context)
+                            }
                         }
                     }
                     FocusAlarmScheduler.ACTION_SCHEDULE_REMINDER -> {
@@ -186,11 +223,32 @@ class FocusAlarmReceiver : BroadcastReceiver() {
                                 postFullScreenScheduleAlarm(context, schedule.name, scheduleId.toInt(), alarmIntent)
                                 runCatching { context.startActivity(alarmIntent) }
                             } else {
-                                focusRepository.startSessionFromConfig(
-                                    scheduleId = scheduleId,
-                                    overrideDurationMs = if (durationMs > 0L) durationMs else null,
+                                // Background start must not silently run
+                                // unshielded: if required permissions were
+                                // revoked, do not start and tell the user why.
+                                val gate = FocusPermissionGate.evaluate(
+                                    permissionManager.getSnapshot(),
+                                    PermissionGateRequest(
+                                        mode = FocusMode.STOPWATCH,
+                                        isScheduled = true,
+                                        notificationsBlocked = schedule?.isNotificationsBlocked
+                                            ?: focusRepository.getConfig().isNotificationsBlocked,
+                                    ),
                                 )
-                                postAlertNotification(context, "Focus", "$scheduleName started.")
+                                if (!gate.canStart) {
+                                    postAlertNotification(
+                                        context = context,
+                                        title = "$scheduleName didn't start",
+                                        message = "Missing ${missingLabels(gate)}. " +
+                                            "Open Focus to fix permissions, then start the session.",
+                                    )
+                                } else {
+                                    focusRepository.startSessionFromConfig(
+                                        scheduleId = scheduleId,
+                                        overrideDurationMs = if (durationMs > 0L) durationMs else null,
+                                    )
+                                    postAlertNotification(context, "Focus", "$scheduleName started.")
+                                }
                             }
                         }
                     }
@@ -214,4 +272,7 @@ class FocusAlarmReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    private fun missingLabels(gate: PermissionGateResult): String =
+        gate.missingRequired.joinToString(", ") { it.label }
 }

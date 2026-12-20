@@ -9,6 +9,7 @@ enum class GuidedPermissionType(val label: String) {
     NOTIFICATION_LISTENER("Notification Access"),
     EXACT_ALARMS("Alarms & Reminders"),
     BATTERY("Battery Settings"),
+    FULL_SCREEN_INTENT("Full-Screen Alarms"),
 }
 
 data class OemGuideSpec(
@@ -94,6 +95,11 @@ object OemPermissionGuide {
             GuidedPermissionType.BATTERY -> listOf(
                 "Find 'Focus' (switch filter to 'All apps')",
                 "Select 'Unrestricted' or 'Don't optimize'",
+            )
+
+            GuidedPermissionType.FULL_SCREEN_INTENT -> listOf(
+                "Find 'Focus' in the list",
+                "Turn on 'Allow full-screen notifications'",
             )
         }
 

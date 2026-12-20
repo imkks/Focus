@@ -146,6 +146,7 @@ private fun FocusShellApp(
     var progressInitialSubTab by rememberSaveable { mutableIntStateOf(0) }
     var quickStartRequestId by rememberSaveable { mutableIntStateOf(0) }
     var pendingScheduleStartId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingOverrideDurationMs by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val isFocusSanctuaryFullscreen = activeSession != null && !showOnboarding && !showPermissions && !showSettings && !showInbox
 
@@ -212,6 +213,8 @@ private fun FocusShellApp(
             }
             isFocusSanctuaryFullscreen -> {
                 FocusHostScreen(
+                    permissionManager = permissionManager,
+                    permissionGrantWatcher = permissionGrantWatcher,
                     initialSubTab = 1,
                     autoStartToken = quickStartRequestId,
                     modifier = contentModifier,
@@ -231,15 +234,17 @@ private fun FocusShellApp(
                                 progressInitialSubTab = 0
                                 selectedTab = FocusTab.PROGRESS
                             },
-                            onStartFocus = {
+                            onStartFocus = { overrideDurationMs ->
                                 plannerInitialSubTab = 1
                                 pendingScheduleStartId = null
+                                pendingOverrideDurationMs = overrideDurationMs
                                 quickStartRequestId += 1
                                 selectedTab = FocusTab.PLANNER
                             },
                             onStartSchedule = { scheduleId ->
                                 plannerInitialSubTab = 0
                                 pendingScheduleStartId = scheduleId
+                                pendingOverrideDurationMs = null
                                 quickStartRequestId += 1
                                 selectedTab = FocusTab.PLANNER
                             },
@@ -254,10 +259,16 @@ private fun FocusShellApp(
                             modifier = contentModifier,
                         )
                         FocusTab.PLANNER -> FocusHostScreen(
+                            permissionManager = permissionManager,
+                            permissionGrantWatcher = permissionGrantWatcher,
                             initialSubTab = plannerInitialSubTab,
                             autoStartToken = quickStartRequestId,
                             autoStartScheduleId = pendingScheduleStartId,
-                            onConsumedScheduleStart = { pendingScheduleStartId = null },
+                            autoStartOverrideDurationMs = pendingOverrideDurationMs,
+                            onConsumedScheduleStart = {
+                                pendingScheduleStartId = null
+                                pendingOverrideDurationMs = null
+                            },
                             modifier = contentModifier,
                         )
                         FocusTab.BLOCKS -> BlocksHostScreen(

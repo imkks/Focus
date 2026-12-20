@@ -32,6 +32,10 @@ import com.focus.app.core.focus.PomodoroPhase
 import com.focus.app.core.focus.PomodoroState
 import com.focus.app.core.focus.ScheduleConfigStatus
 import com.focus.app.core.focus.ScheduleType
+import com.focus.app.core.permissions.FocusPermissionGate
+import com.focus.app.core.permissions.PermissionGateRequest
+import com.focus.app.core.permissions.PermissionGateResult
+import com.focus.app.core.permissions.PermissionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,6 +50,17 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+enum class PermissionGateAction { START, RESUME, END_BREAK, DEGRADED }
+
+data class PermissionGateUiState(
+    val action: PermissionGateAction,
+    val result: PermissionGateResult,
+    val request: PermissionGateRequest,
+    val scheduleId: Long? = null,
+    val overrideDurationMs: Long? = null,
+    val sessionId: Long? = null,
+)
 
 data class FocusUiState(
     val config: FocusTimerConfigEntity = FocusTimerConfigEntity(),
@@ -75,9 +90,17 @@ class FocusViewModel @Inject constructor(
     private val scheduleEngine: FocusScheduleEngine,
     private val musicStateHolder: FocusMusicStateHolder,
     private val soundEffects: com.focus.app.core.media.FocusSoundEffectsManager,
+    private val permissionManager: PermissionManager,
 ) : ViewModel() {
 
     private val afterSessionResultFlow = MutableStateFlow<AfterSessionResult?>(null)
+
+    private val permissionGateFlow = MutableStateFlow<PermissionGateUiState?>(null)
+    val permissionGateState: StateFlow<PermissionGateUiState?> = permissionGateFlow
+
+    // Session+missing-set the user chose to continue unprotected for, so the
+    // degraded dialog does not reappear on every ON_RESUME for the same set.
+    private var dismissedDegradedKey: String? = null
     private val musicCatalogFlow = MutableStateFlow<List<MusicTrack>>(emptyList())
 
     private val tickerFlow = flow {
@@ -266,21 +289,187 @@ class FocusViewModel @Inject constructor(
         viewModelScope.launch { focusRepository.updateConfig { it.copy(isNotificationsBlocked = enabled) } }
     }
 
-    fun startSession(scheduleId: Long? = null) {
+    fun startSession(scheduleId: Long? = null, overrideDurationMs: Long? = null) {
         viewModelScope.launch {
-            val catalog = musicCatalogFlow.value.ifEmpty {
-                focusRepository.getMusicCatalog().also { musicCatalogFlow.value = it }
+            // Auto-start / double-tap guard: never replace a live session.
+            if (focusRepository.getActiveSession() != null) return@launch
+            val request = gateRequestForStart(scheduleId)
+            val result = FocusPermissionGate.evaluate(permissionManager.getSnapshot(), request)
+            if (result.canStart && (!result.hasWarnings || warningsDismissed(result))) {
+                executeStart(scheduleId, overrideDurationMs)
+            } else {
+                permissionGateFlow.value = PermissionGateUiState(
+                    action = PermissionGateAction.START,
+                    result = result,
+                    request = request,
+                    scheduleId = scheduleId,
+                    overrideDurationMs = overrideDurationMs,
+                )
             }
-            val session = focusRepository.startSessionFromConfig(scheduleId = scheduleId)
-            soundEffects.playSessionStart()
-            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
-            val cfg = focusRepository.getConfig()
-            val track = catalog.firstOrNull { it.id == cfg.selectedMusicId }
-            if (track != null && track.id != "NO_SOUND") {
-                startMusicService(track)
-            }
-            session.id
         }
+    }
+
+    private suspend fun executeStart(scheduleId: Long?, overrideDurationMs: Long?) {
+        if (focusRepository.getActiveSession() != null) return
+        val catalog = musicCatalogFlow.value.ifEmpty {
+            focusRepository.getMusicCatalog().also { musicCatalogFlow.value = it }
+        }
+        focusRepository.startSessionFromConfig(
+            scheduleId = scheduleId,
+            overrideDurationMs = overrideDurationMs,
+        )
+        soundEffects.playSessionStart()
+        com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+        val cfg = focusRepository.getConfig()
+        val track = catalog.firstOrNull { it.id == cfg.selectedMusicId }
+        if (track != null && track.id != "NO_SOUND") {
+            startMusicService(track)
+        }
+    }
+
+    private suspend fun gateRequestForStart(scheduleId: Long?): PermissionGateRequest {
+        val config = focusRepository.getConfig()
+        val schedule = scheduleId?.let { focusRepository.getSchedule(it) }
+        return if (scheduleId != null) {
+            PermissionGateRequest(
+                mode = FocusMode.STOPWATCH,
+                isScheduled = true,
+                notificationsBlocked = schedule?.isNotificationsBlocked
+                    ?: config.isNotificationsBlocked,
+            )
+        } else {
+            PermissionGateRequest(
+                mode = FocusMode.fromString(config.defaultMode),
+                isScheduled = false,
+                notificationsBlocked = config.isNotificationsBlocked,
+            )
+        }
+    }
+
+    private fun gateRequestForActive(session: FocusTimerSessionEntity): PermissionGateRequest {
+        return PermissionGateRequest(
+            mode = FocusMode.fromString(session.mode),
+            isScheduled = session.scheduleId != null,
+            notificationsBlocked = session.isNotificationsBlocked,
+        )
+    }
+
+    private fun warningsDismissed(result: PermissionGateResult): Boolean {
+        val signature = result.missingWarnings.joinToString(",") { it.name }
+        val prefs = context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
+        return prefs.getString("permission_warning_dismissed_signature", null) == signature
+    }
+
+    private fun rememberWarningsDismissed(result: PermissionGateResult) {
+        val signature = result.missingWarnings.joinToString(",") { it.name }
+        context.getSharedPreferences("focus_ui_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("permission_warning_dismissed_signature", signature)
+            .apply()
+    }
+
+    /** "Start/Resume anyway" — only reachable when no required permission is missing. */
+    fun continuePastPermissionGate() {
+        val gate = permissionGateFlow.value ?: return
+        if (gate.action == PermissionGateAction.DEGRADED) {
+            dismissPermissionGate()
+            return
+        }
+        if (!gate.result.canStart) return
+        rememberWarningsDismissed(gate.result)
+        permissionGateFlow.value = null
+        viewModelScope.launch { executeGateAction(gate) }
+    }
+
+    fun dismissPermissionGate() {
+        val gate = permissionGateFlow.value
+        if (gate?.action == PermissionGateAction.DEGRADED) {
+            dismissedDegradedKey = degradedKey(gate)
+        }
+        permissionGateFlow.value = null
+    }
+
+    fun endSessionFromPermissionGate() {
+        val gate = permissionGateFlow.value
+        permissionGateFlow.value = null
+        val activeId = gate?.sessionId ?: uiState.value.activeSession?.id ?: return
+        viewModelScope.launch {
+            val result = focusRepository.endSession(activeId, markDeleted = false)
+            stopMusic()
+            soundEffects.playSessionEnd()
+            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+            afterSessionResultFlow.value = result
+        }
+    }
+
+    private suspend fun executeGateAction(gate: PermissionGateUiState) {
+        when (gate.action) {
+            PermissionGateAction.START -> executeStart(gate.scheduleId, gate.overrideDurationMs)
+            PermissionGateAction.RESUME -> gate.sessionId?.let {
+                focusRepository.resumeSession(it)
+                com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+            }
+            PermissionGateAction.END_BREAK -> gate.sessionId?.let {
+                focusRepository.endBreak(it)
+            }
+            PermissionGateAction.DEGRADED -> Unit
+        }
+    }
+
+    /**
+     * Called on ON_RESUME (returning from Settings / re-entering the app):
+     * continues a pending start/resume once required permissions are
+     * granted, refreshes a still-blocked dialog, and surfaces a
+     * degraded-protection warning if a required permission was revoked
+     * mid-session.
+     */
+    fun refreshPermissionsOnResume() {
+        viewModelScope.launch {
+            val gate = permissionGateFlow.value
+            if (gate != null && gate.action != PermissionGateAction.DEGRADED) {
+                val result = FocusPermissionGate.evaluate(
+                    permissionManager.getSnapshot(),
+                    gate.request,
+                )
+                if (result.canStart && (!result.hasWarnings || warningsDismissed(result))) {
+                    permissionGateFlow.value = null
+                    executeGateAction(gate)
+                } else {
+                    permissionGateFlow.value = gate.copy(result = result)
+                }
+                return@launch
+            }
+            val active = focusRepository.getActiveSession()
+            if (active == null) {
+                if (gate?.action == PermissionGateAction.DEGRADED) {
+                    permissionGateFlow.value = null
+                }
+                return@launch
+            }
+            val request = gateRequestForActive(active)
+            val result = FocusPermissionGate.evaluate(permissionManager.getSnapshot(), request)
+            if (result.missingRequired.isEmpty()) {
+                if (gate?.action == PermissionGateAction.DEGRADED) {
+                    permissionGateFlow.value = null
+                }
+                dismissedDegradedKey = null
+                return@launch
+            }
+            val degraded = PermissionGateUiState(
+                action = PermissionGateAction.DEGRADED,
+                result = result,
+                request = request,
+                sessionId = active.id,
+            )
+            if (degradedKey(degraded) != dismissedDegradedKey) {
+                permissionGateFlow.value = degraded
+            }
+        }
+    }
+
+    private fun degradedKey(gate: PermissionGateUiState): String {
+        return "${gate.sessionId}:" +
+            gate.result.missingRequired.joinToString(",") { it.name }
     }
 
     fun pauseSession() {
@@ -292,10 +481,21 @@ class FocusViewModel @Inject constructor(
     }
 
     fun resumeSession() {
-        val activeId = uiState.value.activeSession?.id ?: return
+        val active = uiState.value.activeSession ?: return
         viewModelScope.launch {
-            focusRepository.resumeSession(activeId)
-            com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+            val request = gateRequestForActive(active)
+            val result = FocusPermissionGate.evaluate(permissionManager.getSnapshot(), request)
+            if (result.canStart && (!result.hasWarnings || warningsDismissed(result))) {
+                focusRepository.resumeSession(active.id)
+                com.focus.app.feature.widgets.FocusWidgetUpdater.refreshAll(context)
+            } else {
+                permissionGateFlow.value = PermissionGateUiState(
+                    action = PermissionGateAction.RESUME,
+                    result = result,
+                    request = request,
+                    sessionId = active.id,
+                )
+            }
         }
     }
 
@@ -324,9 +524,20 @@ class FocusViewModel @Inject constructor(
     }
 
     fun endBreak() {
-        val activeId = uiState.value.activeSession?.id ?: return
+        val active = uiState.value.activeSession ?: return
         viewModelScope.launch {
-            focusRepository.endBreak(activeId)
+            val request = gateRequestForActive(active)
+            val result = FocusPermissionGate.evaluate(permissionManager.getSnapshot(), request)
+            if (result.canStart && (!result.hasWarnings || warningsDismissed(result))) {
+                focusRepository.endBreak(active.id)
+            } else {
+                permissionGateFlow.value = PermissionGateUiState(
+                    action = PermissionGateAction.END_BREAK,
+                    result = result,
+                    request = request,
+                    sessionId = active.id,
+                )
+            }
         }
     }
 

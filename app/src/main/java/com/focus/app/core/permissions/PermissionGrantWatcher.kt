@@ -40,6 +40,7 @@ class PermissionGrantWatcher @Inject constructor(
             GuidedPermissionType.NOTIFICATION_LISTENER -> permissionManager.isNotificationListenerEnabled()
             GuidedPermissionType.EXACT_ALARMS -> permissionManager.hasExactAlarmPermission()
             GuidedPermissionType.BATTERY -> permissionManager.isIgnoringBatteryOptimizations()
+            GuidedPermissionType.FULL_SCREEN_INTENT -> permissionManager.canUseFullScreenIntent()
         }
     }
 

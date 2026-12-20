@@ -192,6 +192,18 @@ fun PermissionsScreen(
             },
         ),
         PermissionRowItem(
+            title = "Full-Screen Alarms",
+            description = "Lets scheduled alarms wake the screen (Android 14+).",
+            granted = snapshot.fullScreenIntent,
+            onOpen = {
+                if (permissionGrantWatcher != null) {
+                    launchGuidedPermission(context, permissionManager, permissionGrantWatcher, GuidedPermissionType.FULL_SCREEN_INTENT)
+                } else {
+                    launch(permissionManager.fullScreenIntentSettingsIntent())
+                }
+            },
+        ),
+        PermissionRowItem(
             title = "Unrestricted Battery",
             description = "Keeps shields active in the background.",
             granted = snapshot.batteryOptimizationIgnored,
@@ -702,6 +714,7 @@ fun PermissionsScreen(
                         GuidedPermissionType.NOTIFICATION_LISTENER -> permissionManager.notificationListenerIntent()
                         GuidedPermissionType.EXACT_ALARMS -> permissionManager.exactAlarmIntent()
                         GuidedPermissionType.BATTERY -> permissionManager.batteryOptimizationIntent()
+                        GuidedPermissionType.FULL_SCREEN_INTENT -> permissionManager.fullScreenIntentSettingsIntent()
                     }
                     launch(intent)
                 }

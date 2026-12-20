@@ -76,7 +76,7 @@ fun HomeScreen(
     onOpenPermissions: () -> Unit,
     onOpenUsage: () -> Unit,
     onOpenInbox: () -> Unit = {},
-    onStartFocus: () -> Unit = {},
+    onStartFocus: (overrideDurationMs: Long) -> Unit = {},
     onStartSchedule: (Long) -> Unit = {},
     onOpenPlanner: () -> Unit = {},
     onOpenStreaks: () -> Unit = {},
@@ -317,8 +317,10 @@ fun HomeScreen(
                     text = "Start ${state.selectedQuickMinutes}m Deep Focus",
                     leadingIcon = Icons.Rounded.PlayArrow,
                     onClick = {
+                        // Persist for next time, but pass the duration as an
+                        // override so start does not race the config write.
                         viewModel.selectQuickDuration(state.selectedQuickMinutes)
-                        onStartFocus()
+                        onStartFocus(state.selectedQuickMinutes * 60_000L)
                     },
                 )
 

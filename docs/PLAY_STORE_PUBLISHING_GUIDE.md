@@ -16,7 +16,7 @@ Verify these settings in [app/build.gradle.kts](file:///Users/krish/Developer/Re
 | `versionCode` / `versionName` | `1` / `"0.1.0"` | Bump `versionCode` monotonically (`1`, `2`, `3`, …) on every upload; use `"1.0.0"` for Production. |
 | `isMinifyEnabled` (release) | `false` | Recommended: enable `isMinifyEnabled = true` and `isShrinkResources = true` after adding proper R8 keep rules below. |
 | `INTERNET` permission | **Absent** | Keeps Data Safety strictly at *"No data collected or shared"* and guarantees 100% offline privacy. |
-| Restricted Permissions | **Removed** | `USE_EXACT_ALARM`, `USE_FULL_SCREEN_INTENT`, and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` have already been removed. |
+| Restricted Permissions | **Declared — needs Play declaration** | `USE_FULL_SCREEN_INTENT` is declared in the manifest for scheduled focus alarms and is user-grantable on Android 14+ (checked via `canUseFullScreenIntent()`); `SCHEDULE_EXACT_ALARM` is used for exact phase/schedule alarms. `USE_EXACT_ALARM` and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` are not declared. |
 | AAB Size Budget | ~27 MB | 6 bundled MP3s (~24.5 MB) + 12 Sanctuary JPEGs (~2.2 MB) + code are well under Play Store's 200 MB compressed download limit for base bundles. |
 
 ### Recommended R8 / ProGuard Rules (`app/proguard-rules.pro`)

@@ -278,6 +278,7 @@ fun launchGuidedPermission(
         GuidedPermissionType.NOTIFICATION_LISTENER -> permissionManager.notificationListenerIntent()
         GuidedPermissionType.EXACT_ALARMS -> permissionManager.exactAlarmIntent()
         GuidedPermissionType.BATTERY -> permissionManager.batteryOptimizationIntent()
+        GuidedPermissionType.FULL_SCREEN_INTENT -> permissionManager.fullScreenIntentSettingsIntent()
     }
 
     watcher.startWatching(type)
